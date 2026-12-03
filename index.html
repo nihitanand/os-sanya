@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Salon OS Reminders</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a collections clerk's desk — exact, calm, figures first.
+   IDEA: a ledger reminder slip you hand to the salon, one per party.
+   PICTURE: the rendered slip itself (PNG) + the 30+ total on a yellow slab.
+   COLOUR/TYPE: white, ink #101418, slate, yellow #ffd84a only behind key figures; Manrope.
+   LAYOUT: figure band, sticky tabs, list -> sheet with slip, text, actions. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#eef1f4);--sl:light-dark(#5b6672,#9aa6b2);--ln:light-dark(#e3e7eb,#25303a);--pn:light-dark(#f5f7f9,#17202a);--y:#ffd84a;--red:light-dark(#b3261e,#ff8a80);--ok:light-dark(#1d6b3a,#7fd49b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,4vw,48px) max(5vw,16px)}
+h1{font-size:clamp(26px,5vw,40px);line-height:1.05;margin:0 0 6px;text-wrap:balance}
+.sub{color:var(--sl);font-size:14px;margin:0}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:18px}
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.filters{border:1px solid var(--ln);border-radius:12px;padding:6px 14px;margin-bottom:14px;background:var(--bg)}
+.frow{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--ln)}
+.frow:last-child{border-bottom:0}
+.frow>.fl{font-size:13px;font-weight:700;color:var(--sl)}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.chips::-webkit-scrollbar{display:none}
+.chips .chip{flex:none;min-height:36px;padding:6px 12px;font-size:13px}
+.frow .srch{display:flex;gap:8px}.frow .srch input{flex:1 1 auto;min-width:0}
+@media(max-width:600px){.frow{grid-template-columns:1fr;gap:6px}.frow .srch{flex-wrap:wrap}.frow .srch input{flex:1 1 100%}.frow .srch select{flex:1 1 100%}}
+.cnt{opacity:.65;font-weight:600;margin-left:3px}
+.k{border:1px solid var(--ln);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.k span{font-size:13px;color:var(--sl);font-weight:600}
+.k b{font-size:clamp(20px,3.4vw,32px);line-height:1.05;font-weight:800;white-space:nowrap}
+.k.hl{background:var(--y);border-color:var(--y)}.k.hl span,.k.hl b{color:#101418}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--ln);display:flex;gap:4px;padding:0 max(5vw,16px);overflow-x:auto}
+nav button{flex:none;background:none;border:0;border-bottom:3px solid transparent;color:var(--sl);font:700 15px Manrope,sans-serif;padding:14px 10px;min-height:48px;cursor:pointer}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+input[type=search],input[type=number],input[type=text],input[type=tel],select{font:16px Manrope,sans-serif;padding:10px 12px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+input[type=search]{flex:1 1 200px}
+.chip{border:1px solid var(--ln);background:var(--bg);color:var(--ink);border-radius:99px;padding:8px 14px;font:600 14px Manrope,sans-serif;min-height:40px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn{border:1px solid var(--ink);background:var(--ink);color:var(--bg);border-radius:8px;padding:10px 14px;font:700 14px Manrope,sans-serif;min-height:44px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn.o{background:var(--bg);color:var(--ink)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.list{border-top:1px solid var(--ln)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 4px;border-bottom:1px solid var(--ln);cursor:pointer;width:100%;text-align:left;background:none;border-left:0;border-right:0;border-top:0;color:inherit;font:inherit}
+.row:hover{background:var(--pn)}
+.row .n{font-weight:700}.row .m{font-size:13px;color:var(--sl)}
+.row .a{font-weight:800;text-align:right;white-space:nowrap}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:4px;background:var(--pn);margin-right:4px}
+.tag.d{background:var(--y);color:#101418}.tag.s{color:var(--ok)}.tag.x{color:var(--red)}
+table{border-collapse:collapse;width:100%}
+th,td{padding:9px 8px;border-bottom:1px solid var(--ln);text-align:left;font-size:15px}
+th{font-size:13px;color:var(--sl);font-weight:700}
+td.r,th.r{text-align:right;white-space:nowrap}
+tfoot td{font-weight:800;border-bottom:0;border-top:2px solid var(--ink)}
+.empty{color:var(--sl);padding:24px 4px}
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(10,14,18,.55);display:none;justify-content:center;align-items:flex-start;overflow-y:auto;padding:max(2vh,8px) 8px}
+.sheet.on{display:flex}
+.panel{background:var(--bg);border-radius:14px;max-width:760px;width:100%;padding:18px;position:relative}
+.panel h2{font-size:22px;line-height:1.15;margin:0 40px 4px 0}
+.x{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:1px solid var(--ln);background:var(--bg);color:var(--ink);font-size:20px;cursor:pointer}
+.slip{width:100%;border:1px solid var(--ln);border-radius:8px;display:block;margin:12px 0;background:#fff}
+pre{white-space:pre-wrap;background:var(--pn);border-radius:8px;padding:12px;font:13px/1.5 ui-monospace,Menlo,monospace;max-height:280px;overflow:auto}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.note{font-size:13px;color:var(--sl)}
+.drop{border:2px dashed var(--ln);border-radius:12px;padding:28px;text-align:center;cursor:pointer}
+.drop.hot{border-color:var(--ink);background:var(--pn)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+label.f{display:grid;gap:4px;font-size:14px;font-weight:600}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-weight:700;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:600px){th,td{font-size:13px;padding:8px 5px}.panel{padding:14px}}
+</style></head><body>
+<header class="band">
+  <h1 id="ttl">Salon overdue reminders</h1>
+  <p class="sub" id="asof">Loading…</p>
+  <div class="kpis" id="kpis"></div>
+</header>
+<nav role="tablist">
+  <button role="tab" data-v="rem" aria-selected="true">Party reminders</button>
+  <button role="tab" data-v="gl" aria-selected="false">Brand glance</button>
+  <button role="tab" data-v="bk" aria-selected="false">Bulk download</button>
+  <button role="tab" data-v="fs" aria-selected="false">Full OS statement</button>
+  <button role="tab" data-v="up" aria-selected="false">Update data &amp; settings</button>
+</nav>
+<main class="band" id="main"></main>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="panel" id="panel"></div></div>
+<div class="toast" id="toast"></div>
+<script id="seed" type="application/json">[]</script>
+<script id="seedst" type="application/json">{}</script>
+<script>
+{
+// Shared parser: lines[] (strings) -> {firm, asOf, brandCode, parties:[...]}
+function parseOS(lines){
+  const MON={Jan:1,Feb:2,Mar:3,Apr:4,May:5,Jun:6,Jul:7,Aug:8,Sep:9,Oct:10,Nov:11,Dec:12};
+  let firm='',asOf='',brand='',cur=null;const parties=[];
+  const num=s=>parseFloat(String(s).replace(/,/g,''));
+  const isoFromDMY=s=>{const[d,m,y]=s.split('/');return '20'+y+'-'+m+'-'+d};
+  for(let raw of lines){
+    const L=raw.replace(/\s+/g,' ').trim();if(!L)continue;
+    if(!firm&&/^(SANYA|SHIVIT|[A-Z][A-Z .&]+)$/.test(L)&&!/PAGE|BILL|AGEING/.test(L)){firm=L;continue}
+    if(!asOf){const m=L.match(/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s*(\d{1,2}),\s*(\d{4})/);if(m){asOf=m[3]+'-'+String(MON[m[1]]).padStart(2,'0')+'-'+m[2].padStart(2,'0')}}
+    let m=L.match(/^PARTY NAME\s*:\s*(.*)$/);
+    if(m){
+      const rest=m[1];
+      const pm=rest.match(/^(.*)\(([A-Z]{2})\s*[-\/]\s*([^)]*)\)\s*,?\s*([^,]*?)\s*(?:,|Ph:|Mo:|$)(.*)$/);
+      let name=rest,code='',bc='',city='';
+      if(pm){name=pm[1].trim();bc=pm[2];code=pm[2]+'-'+pm[3].trim();city=pm[4].replace(/(Ph|Mo):.*/,'').trim()}
+      if(bc&&!brand)brand=bc;
+      const phones=[...new Set((rest.match(/\b\d{10}\b/g)||[]))];
+      cur={name:name.replace(/[.\s]+$/,'').trim(),code,brandCode:bc,city,phones,bills:[]};parties.push(cur);continue}
+    if(!cur)continue;
+    m=L.match(/^(\d{2}\/\d{2}\/\d{2})\s+(\S+)\s+(\d{2}\/\d{2}\/\d{2})\s+(-?\d+)\s+([\d,.]+)\s+.*?(-?[\d,]+\.\d+)\s*(Cr|Dr)?$/);
+    if(m){let net=num(m[6]);if(m[7]==='Cr')net=-net;cur.bills.push({date:isoFromDMY(m[1]),no:m[2],days:parseInt(m[4]),amt:num(m[5]),os:net});continue}
+    m=L.match(/^On A\/c Bal\.?\s+([\d,.]+)(Dr|Cr).*?([\d,.]+)(Dr|Cr)$/);
+    if(m){let net=num(m[3]);if(m[4]==='Cr')net=-net;cur.bills.push({date:'',no:'On A/c Bal.',days:181,amt:num(m[1]),os:net,onac:true});continue}
+    m=L.match(/^Party Total.*?([\d,.]+)(Dr|Cr)$/);
+    if(m){cur.total=num(m[1])*(m[2]==='Cr'?-1:1);continue}
+    m=L.match(/^Grand Total.*?([\d,.]+)(Dr|Cr)$/);
+    if(m){cur=null;parties.grand=num(m[1])*(m[2]==='Cr'?-1:1)}
+  }
+  return {firm,asOf,brandCode:brand,parties,grand:parties.grand};
+}
+// pdf.js text content -> lines
+async function pdfToLines(pdf){
+  const out=[];
+  for(let p=1;p<=pdf.numPages;p++){
+    const page=await pdf.getPage(p);const tc=await page.getTextContent();
+    const rows=[];
+    for(const it of tc.items){if(!it.str||!it.str.trim())continue;const y=it.transform[5],x=it.transform[4];
+      let r=rows.find(r=>Math.abs(r.y-y)<2.5);if(!r){r={y,items:[]};rows.push(r)}r.items.push({x,s:it.str})}
+    rows.sort((a,b)=>b.y-a.y);
+    for(const r of rows){r.items.sort((a,b)=>a.x-b.x);out.push(r.items.map(i=>i.s).join(' '))}
+  }
+  return out;
+}
+
+
+const BRANDS={VB:'O3 Plus',WI:'Wella',DF:'Defab'};
+const FIRMNAME=f=>/SHIVIT/i.test(f)?'Shivit Corporation':/SANYA/i.test(f)?'Sanya Pharma':f.replace(/\b\w+/g,w=>w[0]+w.slice(1).toLowerCase());
+const bn=c=>BRANDS[c]||c;
+const sameName=(a,b)=>a.toUpperCase().replace(/[^A-Z0-9]/g,'')===b.toUpperCase().replace(/[^A-Z0-9]/g,'');
+const inr=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dmy=iso=>{if(!iso)return 'Old bal.';const[y,m,d]=iso.split('-');return d+'-'+m+'-'+y.slice(2)};
+const longDate=iso=>{if(!iso)return '';const d=new Date(iso+'T00:00:00');return d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})};
+const todayISO=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const $=s=>document.querySelector(s);
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1800)};
+
+const OFFLINE=false,WEB=true;
+const FB_CONFIG={apiKey:"AIzaSyBJcohYrAYOMn-C_qdbPXMwOeMyGy8Sw1M",authDomain:"fintech-nd.firebaseapp.com",databaseURL:"https://fintech-nd-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"fintech-nd",storageBucket:"fintech-nd.firebasestorage.app",messagingSenderId:"577595905463",appId:"1:577595905463:web:69beb0a824b0d972560432"};
+const FB_PATH='salonos/v1',APP_PIN='sanya';
+let fbRef=null;
+let S={reports:JSON.parse($('#seed').textContent),sent:{},settings:{min:500,od:30,sign:'Nihit Dalmia',excluded:[],links:[]}};
+if(OFFLINE){
+  const seedSt=JSON.parse(document.getElementById('seedst').textContent||'{}');
+  if(seedSt.settings)S.settings={...S.settings,...seedSt.settings};if(seedSt.sent)S.sent=seedSt.sent;
+  try{const g=k=>JSON.parse(localStorage.getItem('salonos_'+k)||'null');const a=g('reports'),b=g('sent'),c=g('settings');
+    if(a&&a.length)S.reports=a;if(b)S.sent=b;if(c)S.settings={...S.settings,...c}}catch(e){}
+}
+const DEF_LINKS=[['DF-KK','DF-LXM'],['WI-RMT','VB-NG']];
+let typeF='all',sentF='all',view='rem',brandF='ALL',q='',sortBy='amt',glBrand='VB',db=null,dl=null,groups=[];
+if(OFFLINE||WEB)dl={save:async({filename,data})=>{const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),8000);return{status:'saved'}}};
+
+function build(){bkSel=null;
+  const L=[];
+  for(const r of S.reports)for(const p of r.parties)L.push({...p,firm:FIRMNAME(r.firm),asOf:r.asOf});
+  const norm=s=>s.toUpperCase().replace(/\(.*?\)/g,'').replace(/[^A-Z0-9]/g,'');
+  const par=L.map((_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i]));
+  for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){
+    const ph=L[i].phones.some(x=>L[j].phones.includes(x));
+    if(ph||(L[i].brandCode!==L[j].brandCode&&norm(L[i].name)===norm(L[j].name)))par[f(i)]=f(j)}
+  const un=S.settings.unlinked||[];
+  for(const [a,b] of [...DEF_LINKS.filter(p=>!un.includes(p.join('|'))),...(S.settings.links||[])]){const i=L.findIndex(p=>p.code===a),j=L.findIndex(p=>p.code===b);if(i>=0&&j>=0)par[f(i)]=f(j)}
+  const G={};L.forEach((p,i)=>(G[f(i)]=G[f(i)]||[]).push(p));
+  groups=Object.values(G).map(ls=>{
+    ls.sort((a,b)=>a.code.localeCompare(b.code));
+    const name=ls.slice().sort((a,b)=>a.name.length-b.name.length)[0].name;
+    const codes=ls.map(l=>l.code),phones=[...new Set(ls.flatMap(l=>l.phones))];
+    return {key:codes[0],name,codes,phones,ledgers:ls}});
+}
+// overdue view of one ledger at threshold od
+function ledOD(l,od){const b=l.bills.filter(x=>x.days>od);const amt=b.reduce((a,x)=>a+x.os,0);const tot=l.bills.reduce((a,x)=>a+x.os,0);return{bills:b,amt,tot}}
+function groupOD(g){
+  const od=S.settings.od,min=S.settings.min;
+  const led=g.ledgers.filter(l=>brandF==='ALL'||l.brandCode===brandF).map(l=>({l,...ledOD(l,od)})).filter(x=>x.amt>=min);
+  const amt=led.reduce((a,x)=>a+x.amt,0),maxd=Math.max(0,...led.flatMap(x=>x.bills.map(b=>b.days)));
+  const tot=g.ledgers.filter(l=>brandF==='ALL'||l.brandCode===brandF).reduce((a,l)=>a+l.bills.reduce((s,b)=>s+b.os,0),0);
+  const wd=amt?led.flatMap(x=>x.bills).reduce((a,b)=>a+b.days*b.os,0)/amt:0;
+  return{led,amt,maxd,tot,wd}}
+
+const tc=s=>s.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
+// locality label for a branch ledger: saved value > tag in brackets > city
+function locOf(l,sibs){
+  const sv=(S.settings.loc||{})[l.code];if(sv)return sv;
+  const m=l.name.match(/\(([^()]*)\)\s*$/);
+  if(m&&!/^9 ?TO ?9$|^JHHB$|^WELLA PLUS$/i.test(m[1].trim())){const t=m[1].replace(/JHHB|THE JAWED HABIB SALON/gi,'').trim()||m[1].trim();return t.length<=5?t.toUpperCase():tc(t)}
+  if(!sibs||sibs.length<2)return tc(l.city||'');
+  const br=n=>n.replace(/\s*\([^()]*\)\s*$/,'');
+  if(new Set(sibs.map(s=>s.city)).size>1)return tc(l.city||'');
+  return sibs.filter(s=>sameName(br(s.name),br(l.name))).length>1?tc(l.city||'')+' · '+l.code:'';
+}
+const grpOf=c=>groups.find(g=>g.codes.includes(c));
+// a ledger needs a locality when its salon has more than one ledger in the same brand
+const multi=l=>{const g=grpOf(l.code);return g?g.ledgers.filter(x=>x.brandCode===l.brandCode):[l]};
+const stripLoc=(n,loc)=>loc?n.replace(/\s*\(([^()]*)\)\s*$/,(a,t)=>t.toUpperCase().includes(loc.toUpperCase().split(' · ')[0])?'':a):n;
+const locIfMulti=l=>{const s=multi(l);return s.length>1?locOf(l,s):''};
+const cleanMob=s=>{const d=String(s||'').replace(/\D/g,'');return d.length>=10?d.slice(-10):''};
+const mobOf=g=>{const m=S.settings.mob||{};for(const c of g.codes)if(m[c])return m[c];return g.phones[0]||''};
+async function setMob(g,v){const n=cleanMob(v);S.settings.mob=S.settings.mob||{};g.codes.forEach(c=>delete S.settings.mob[c]);if(n&&n!==g.phones[0])S.settings.mob[g.codes[0]]=n;await save('settings');return n}
+const waLink=(ph,txt)=>'https://wa.me/91'+ph+'?text='+encodeURIComponent(txt);
+const lastSent=g=>g.codes.map(c=>S.sent[c]).filter(Boolean).sort().pop();
+const INTER=/^(SHIVIT CORPORATION|SANYA PHARMA)\b/i;
+const ledExcl=l=>S.settings.excluded.includes(l.code)||(INTER.test(l.name)&&!(S.settings.included||[]).includes(l.code));
+const isExcl=g=>g.codes.every(c=>S.settings.excluded.includes(c))||(INTER.test(g.name)&&!g.codes.some(c=>(S.settings.included||[]).includes(c)));
+
+function header(){
+  if(!S.reports.length){$('#asof').textContent=WEB&&!fbRef?'Connecting…':'No reports yet – upload the ageing PDFs to begin.';$('#kpis').innerHTML='';return}
+  const as=[...new Set(S.reports.map(r=>r.asOf))].map(longDate).join(', ');
+  $('#asof').textContent='As on '+as+' · '+S.reports.map(r=>bn(r.brandCode)).join(', ')+' · excluded parties not counted';
+  let od=0,o50=0,n=0,tot=0;
+  for(const g of groups){if(isExcl(g))continue;let any=false;for(const l of g.ledgers){if(ledExcl(l))continue;tot+=l.bills.reduce((a,b)=>a+b.os,0);const x=ledOD(l,S.settings.od);if(x.amt>=S.settings.min){od+=x.amt;any=true;o50+=l.bills.filter(b=>b.days>=50).reduce((a,b)=>a+b.os,0)}}if(any)n++}
+  $('#kpis').innerHTML=`<div class="k"><span>Total outstanding</span><b>${inr(tot)}</b></div><div class="k hl"><span>Overdue above ${S.settings.od} days</span><b>${inr(od)}</b></div><div class="k"><span>Of which 50+ days</span><b>${inr(o50)}</b></div><div class="k"><span>Parties to remind</span><b>${n}</b></div>`;
+}
+
+function chips(cur,attr){return ['ALL',...S.reports.map(r=>r.brandCode)].map(c=>`<button class="chip" data-${attr}="${esc(c)}" aria-pressed="${c===cur}">${c==='ALL'?'All brands':esc(bn(c))}</button>`).join('')}
+
+function shape(g){
+  const L=g.ledgers.filter(l=>!ledExcl(l)&&ledOD(l,S.settings.od).amt>=S.settings.min);
+  const per={};L.forEach(l=>per[l.brandCode]=(per[l.brandCode]||0)+1);
+  return{nb:Object.keys(per).length,br:Math.max(0,...Object.values(per))>1}
+}
+const asOfMax=()=>S.reports.map(r=>r.asOf).sort().pop()||'';
+const sentNow=g=>{const ls=lastSent(g);return !!ls&&ls>=asOfMax()};
+function renderRem(){
+  let rows=groups.map(g=>({g,...groupOD(g),...shape(g)})).filter(x=>x.amt>0&&(!q||x.g.name.toLowerCase().includes(q)||x.g.codes.join(' ').toLowerCase().includes(q)));
+  const TF={all:x=>true,mb:x=>x.nb>1,br:x=>x.br,any:x=>x.nb>1||x.br,single:x=>x.nb<=1&&!x.br};
+  const SF={all:x=>true,pending:x=>!sentNow(x.g),sent:x=>sentNow(x.g)};
+  const base=rows.filter(x=>!isExcl(x.g));
+  const cnt=(t,s)=>base.filter(x=>TF[t](x)&&SF[s](x)).length;
+  rows=rows.filter(x=>TF[typeF](x)&&SF[sentF](x));
+  const ex=rows.filter(x=>isExcl(x.g));rows=rows.filter(x=>!isExcl(x.g));
+  rows.sort((a,b)=>sortBy==='amt'?b.amt-a.amt:sortBy==='days'?b.maxd-a.maxd:a.g.name.localeCompare(b.g.name));
+  const item=x=>{const ls=lastSent(x.g);return `<button class="row" data-g="${esc(x.g.key)}"><span><span class="n">${esc(x.g.name)}</span><br><span class="m">${[...new Set(x.led.map(l=>bn(l.l.brandCode)))].map(b=>`<span class="tag">${esc(b)}</span>`).join('')}${x.maxd>=50?'<span class="tag d">'+x.maxd+' days oldest</span>':'<span class="tag">'+x.maxd+' days oldest</span>'}${x.nb>1?'<span class="tag">'+x.nb+' brands</span>':''}${x.br?'<span class="tag">Branches</span>':''}${ls?'<span class="tag '+(sentNow(x.g)?'s':'')+'">Sent '+esc(dmy(ls))+'</span>':''}</span></span><span class="a">${inr(x.amt)}<br><span class="m">of ${inr(x.tot)} OS</span></span></button>`};
+  $('#main').innerHTML=`<div class="filters">
+  <div class="frow"><span class="fl">Find</span><div class="srch"><input type="search" id="q" placeholder="Search salon or code" value="${esc(q)}" aria-label="Search">
+  <select id="sort" aria-label="Sort"><option value="amt">Highest overdue</option><option value="days">Oldest bill</option><option value="name">Name A–Z</option></select></div></div>
+  <div class="frow"><span class="fl">Brand</span><div class="chips">${chips(brandF,'b')}</div></div>
+  <div class="frow"><span class="fl">Salon type</span><div class="chips">${[['all','All'],['any','Multi brand / branch'],['mb','Multi-brand'],['br','Multi-branch'],['single','Single']].map(([k,l])=>`<button class="chip" data-tf="${k}" aria-pressed="${typeF===k}">${l}<span class="cnt">${cnt(k,sentF)}</span></button>`).join('')}</div></div>
+  <div class="frow"><span class="fl">Reminder</span><div class="chips">${[['all','All'],['pending','Not sent yet'],['sent','Sent']].map(([k,l])=>`<button class="chip" data-sf="${k}" aria-pressed="${sentF===k}">${l}<span class="cnt">${cnt(typeF,k)}</span></button>`).join('')}</div></div>
+  </div>
+  <p class="note"><b style="color:var(--ink)">${rows.length} parties</b> with bills over ${S.settings.od} days · ledgers under ${inr(S.settings.min)} hidden · "Sent" = marked on or after ${esc(dmy(asOfMax()))}. Tap a party for its slip.</p>
+  <div class="list">${rows.map(item).join('')||'<p class="empty">No overdue parties.</p>'}</div>
+  ${ex.length?`<details style="margin-top:18px"><summary class="note">Excluded (${ex.length})</summary><div class="list">${ex.map(item).join('')}</div></details>`:''}`;
+  $('#sort').value=sortBy;
+}
+
+// ---- slip / text ----
+function reminderData(g,o={}){
+  const od=o.minDays??S.settings.od,min=S.settings.min;
+  const led=g.ledgers.filter(l=>(!o.brand||l.brandCode===o.brand)&&!(o.skipExcl&&ledExcl(l))).map(l=>({l,...ledOD(l,od)})).filter(x=>x.amt>=min);
+  return {led,amt:led.reduce((a,x)=>a+x.amt,0),tot:led.reduce((a,x)=>a+x.tot,0),asOf:g.ledgers[0].asOf};
+}
+function byBrand(R,g){
+  const out=[];for(const x of R.led){const k=x.l.firm+'|'+x.l.brandCode;let b=out.find(z=>z.k===k);if(!b){b={k,firm:x.l.firm,brand:bn(x.l.brandCode),led:[],amt:0};out.push(b)}b.led.push(x);b.amt+=x.amt}
+  for(const b of out){const many=b.led.length>1;b.led.forEach(x=>{x.showName=many||!sameName(x.l.name,g.name);x.loc=locIfMulti(x.l)})}
+  return out;
+}
+function fullData(g,o={}){
+  const od=S.settings.od,min=S.settings.min;
+  const led=g.ledgers.filter(l=>(!o.brand||l.brandCode===o.brand)&&!(o.skipExcl&&ledExcl(l))).map(l=>{
+    const ob=l.bills.filter(b=>b.days>od),db_=l.bills.filter(b=>b.days<=od);
+    const oa=ob.reduce((a,b)=>a+b.os,0),da=db_.reduce((a,b)=>a+b.os,0);
+    return{l,bills:l.bills,ob,db:db_,oa,da,amt:oa+da}}).filter(x=>x.amt>=min);
+  const oa=led.reduce((a,x)=>a+x.oa,0),da=led.reduce((a,x)=>a+x.da,0);
+  return{led,oa,da,amt:oa+da,asOf:g.ledgers[0].asOf};
+}
+function fullText(g,o={}){
+  const R=fullData(g,o),od=S.settings.od,out=[],ln=b=>b.no+' | '+dmy(b.date)+' | '+(b.onac?'181+':b.days)+' | '+inr(b.os);
+  out.push('*Outstanding statement as on '+longDate(R.asOf)+'*','*'+g.name+'*','');
+  for(const b of byBrand(R,g)){
+    const bo=b.led.reduce((a,x)=>a+x.oa,0),bd=b.led.reduce((a,x)=>a+x.da,0);
+    out.push('*━ '+b.firm+' – '+b.brand+' ━*');
+    for(const x of b.led){
+      if(x.showName)out.push('▸ _'+x.l.name+(x.loc?' – '+x.loc:'')+'_');
+      out.push('Bill no. | Bill date | Days | Amount');
+      if(x.ob.length){out.push('_Overdue (above '+od+' days)_');x.ob.forEach(y=>out.push(ln(y)))}
+      if(x.db.length){out.push('_Due (up to '+od+' days)_');x.db.forEach(y=>out.push(ln(y)))}
+      if(b.led.length>1)out.push('Subtotal: Overdue '+inr(x.oa)+' · Due '+inr(x.da)+' · Total '+inr(x.amt),'');
+    }
+    out.push('*'+b.brand+': Overdue '+inr(bo)+' · Due '+inr(bd)+' · Total '+inr(bo+bd)+'*','');
+  }
+  out.push('*Summary*','Total outstanding: *'+inr(R.amt)+'*','Overdue (above '+od+' days): *'+inr(R.oa)+'*','Due (up to '+od+' days): '+inr(R.da));
+  out.push('','Kindly clear the overdue amount at the earliest and share the payment details. Please ignore if already paid.','','Regards,',S.settings.sign);
+  return out.join('\n');
+}
+async function fullSlip(g,o={}){
+  const R=fullData(g,o),BB=byBrand(R,g),od=S.settings.od;
+  try{await document.fonts.load('800 20px Manrope');await document.fonts.load('500 20px Manrope')}catch(e){}
+  const W=1080,P=56,RH=48,F='Manrope,system-ui,sans-serif';
+  let H=900;for(const b of BB){H+=260;for(const x of b.led)H+=120+x.bills.length*RH+60}
+  const c=document.createElement('canvas');c.width=W;c.height=H;const k=c.getContext('2d');
+  k.fillStyle='#fff';k.fillRect(0,0,W,H);k.fillStyle='#101418';k.fillRect(0,0,W,14);
+  const fit=(t,w)=>{if(k.measureText(t).width<=w)return t;while(t.length>3&&k.measureText(t+'…').width>w)t=t.slice(0,-1);return t+'…'};
+  let y=P+30;k.fillStyle='#5b6672';k.font='700 24px '+F;k.fillText('OUTSTANDING STATEMENT · as on '+longDate(R.asOf),P,y);y+=58;
+  k.fillStyle='#101418';k.font='800 44px '+F;k.fillText(fit(g.name,W-2*P),P,y);y+=36;
+  const cx=[P,P+330,P+620,W-P];
+  const seg=(t,col,bg)=>{y+=40;k.fillStyle=bg;k.fillRect(P,y-27,W-2*P,36);k.fillStyle=col;k.font='800 19px '+F;k.fillText(t,P+10,y)};
+  for(const b of BB){
+    const bo=b.led.reduce((a,x)=>a+x.oa,0),bd=b.led.reduce((a,x)=>a+x.da,0);
+    y+=30;k.fillStyle='#101418';k.fillRect(P-8,y,W-2*P+16,54);k.fillStyle='#fff';k.font='800 28px '+F;k.fillText(b.firm+' · '+b.brand,P+8,y+37);y+=54;
+    y+=34;k.font='700 20px '+F;k.fillStyle='#5b6672';['Bill no.','Bill date','Days','Amount'].forEach((t,i)=>{k.textAlign=i>=2?'right':'left';k.fillText(t,cx[i],y)});k.textAlign='left';y+=6;
+    for(const x of b.led){
+      if(x.showName){y+=46;k.fillStyle='#101418';k.font='800 25px '+F;const nm=fit('▸ '+x.l.name,W-2*P-200);k.fillText(nm,P,y);
+        if(x.loc){const w=k.measureText(nm).width;k.font='600 22px '+F;k.fillStyle='#5b6672';k.fillText('· '+x.loc,P+w+12,y)}y+=4}
+      const rows=(arr,hot)=>arr.forEach(bl=>{y+=RH;k.font='500 25px '+F;k.fillStyle='#101418';
+        const v=[bl.no,dmy(bl.date),String(bl.onac?'181+':bl.days),inr(bl.os)];
+        if(hot&&bl.days>=50){const w=k.measureText(v[2]).width+16;k.fillStyle='#ffd84a';k.fillRect(cx[2]-w+8,y-32,w,42);k.fillStyle='#101418'}
+        v.forEach((t,i)=>{k.textAlign=i>=2?'right':'left';k.fillText(t,i===0?cx[0]+(x.showName?28:10):cx[i],y)});k.textAlign='left';
+        k.fillStyle='#eef1f4';k.fillRect(P,y+16,W-2*P,1)});
+      if(x.ob.length){seg('OVERDUE · ABOVE '+od+' DAYS','#9a1c14','#fdecea');y-=4;rows(x.ob,true)}
+      if(x.db.length){seg('DUE · UP TO '+od+' DAYS','#3c4752','#eef1f4');y-=4;rows(x.db,false)}
+      if(b.led.length>1){y+=42;k.textAlign='right';k.font='700 22px '+F;k.fillStyle='#5b6672';k.fillText(fit(x.l.name,300)+'  ·  Overdue '+inr(x.oa)+'  ·  Due '+inr(x.da)+'  ·  '+inr(x.amt),W-P,y);k.textAlign='left'}
+    }
+    y+=20;k.fillStyle='#101418';k.fillRect(P,y,W-2*P,2);y+=40;k.textAlign='right';k.font='800 25px '+F;
+    k.fillText(b.brand+'   Overdue '+inr(bo)+'  ·  Due '+inr(bd)+'  ·  Total '+inr(bo+bd),W-P,y);k.textAlign='left';
+  }
+  y+=44;const bx=P-8,bw=W-2*P+16;
+  k.fillStyle='#101418';k.fillRect(bx,y,bw,3);
+  const line=(lbl,val,big,bg)=>{if(bg){k.fillStyle=bg;k.fillRect(bx,y,bw,66)}k.fillStyle='#101418';k.font=(big?'800 30px ':'700 26px ')+F;k.fillText(lbl,P+12,y+44);k.textAlign='right';k.font=(big?'800 38px ':'800 30px ')+F;k.fillText(val,W-P-12,y+46);k.textAlign='left';y+=66};
+  y+=3;line('Total outstanding',inr(R.amt),true,'#f5f7f9');line('Overdue (above '+od+' days)',inr(R.oa),false,'#ffd84a');line('Due (up to '+od+' days)',inr(R.da),false,'#fff');
+  k.fillStyle='#101418';k.fillRect(bx,y,bw,3);y+=50;
+  k.font='500 22px '+F;k.fillStyle='#5b6672';k.fillText('Kindly clear the overdue amount at the earliest. Please ignore if already paid.',P,y);y+=P;
+  const out=document.createElement('canvas');out.width=W;out.height=Math.min(H,y);out.getContext('2d').drawImage(c,0,0);return out;
+}
+const slipFor=(kind,g,o)=>kind==='full'?fullSlip(g,o):partySlip(g,o);
+const textFor=(kind,g,o)=>kind==='full'?fullText(g,o):waText(g,o);
+const dataFor=(kind,g,o)=>kind==='full'?fullData(g,o):reminderData(g,o);
+function waText(g,o={}){
+  const R=reminderData(g,o),out=[];
+  out.push('*Payment reminder – outstanding as on '+longDate(R.asOf)+'*','*'+g.name+'*','');
+  const BB=byBrand(R,g);
+  for(const b of BB){
+    out.push('*━ '+b.firm+' – '+b.brand+' ━*');
+    for(const x of b.led){
+      if(x.showName)out.push('▸ _'+x.l.name+(x.loc?' – '+x.loc:'')+'_');
+      out.push('Bill no. | Bill date | Days | Amount');
+      for(const y of x.bills)out.push(y.no+' | '+dmy(y.date)+' | '+(y.onac?'181+':y.days)+' | '+inr(y.os));
+      if(b.led.length>1)out.push('Subtotal: '+inr(x.amt),'');
+    }
+    out.push('*'+b.brand+' total: '+inr(b.amt)+'*','');
+  }
+  out.push('*'+(BB.length>1?'Grand total':'Total')+' overdue (above '+S.settings.od+' days): '+inr(R.amt)+'*');
+  if(R.tot-R.amt>1)out.push('Bills within '+S.settings.od+' days (not yet overdue): '+inr(R.tot-R.amt));
+  out.push('','Kindly arrange the payment at the earliest and share the payment details. Please ignore if already paid.','','Regards,',S.settings.sign);
+  return out.join('\n');
+}
+async function slipCanvas(title,sub,sections,totalLbl,total,foot){
+  try{await document.fonts.load('800 20px Manrope');await document.fonts.load('500 20px Manrope')}catch(e){}
+  const W=1080,P=56,RH=50,F='Manrope,system-ui,sans-serif';
+  let H=P+64+44+40+30;for(const s of sections)H+=58+46+s.rows.length*RH+56+24;H+=120+(foot?70:0)+P;
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#101418';x.fillRect(0,0,W,14);
+  let y=P+30;x.fillStyle='#5b6672';x.font='700 24px '+F;x.fillText(sub,P,y);y+=58;
+  x.fillStyle='#101418';x.font='800 44px '+F;
+  let t=title;while(x.measureText(t).width>W-2*P&&t.length>4)t=t.slice(0,-2);if(t!==title)t=t.slice(0,-1)+'…';x.fillText(t,P,y);y+=40;
+  for(const s of sections){
+    y+=30;x.fillStyle='#101418';x.font='800 28px '+F;x.fillText(s.head,P,y);
+    if(s.note){const hw=x.measureText(s.head).width;x.fillStyle='#5b6672';x.font='500 22px '+F;let n=s.note;while(x.measureText(n).width>W-2*P-hw-24&&n.length>4)n=n.slice(0,-2);x.fillText(n,P+hw+20,y)}
+    y+=24;
+    const cols=s.cols;x.font='700 20px '+F;x.fillStyle='#5b6672';y+=26;
+    cols.forEach(cl=>{x.textAlign=cl.r?'right':'left';x.fillText(cl.h,cl.x,y)});y+=14;
+    x.fillStyle='#d5dbe1';x.fillRect(P,y,W-2*P,2);
+    for(const r of s.rows){y+=RH;x.font='500 25px '+F;x.fillStyle='#101418';
+      cols.forEach((cl,i)=>{x.textAlign=cl.r?'right':'left';const v=String(r[i]);
+        if(cl.hl&&r.hot){const w=x.measureText(v).width+16;x.fillStyle='#ffd84a';x.fillRect(cl.r?cl.x-w+8:cl.x-8,y-32,w,42);x.fillStyle='#101418'}
+        x.fillText(v,cl.x,y)});
+      x.fillStyle='#eef1f4';x.fillRect(P,y+16,W-2*P,1)}
+    y+=56;x.textAlign='right';x.font='800 26px '+F;x.fillStyle='#101418';x.fillText(s.subLbl+'  '+s.sub,W-P,y);x.textAlign='left';
+  }
+  y+=40;x.fillStyle='#ffd84a';x.fillRect(P-8,y,W-2*P+16,84);x.fillStyle='#101418';x.font='700 26px '+F;x.fillText(totalLbl,P+12,y+52);
+  x.font='800 40px '+F;x.textAlign='right';x.fillText(total,W-P-12,y+56);x.textAlign='left';y+=84;
+  if(foot){y+=50;x.font='500 22px '+F;x.fillStyle='#5b6672';x.fillText(foot,P,y)}
+  y+=P;const o=document.createElement('canvas');o.width=W;o.height=Math.min(H,y);o.getContext('2d').drawImage(c,0,0);return o;
+}
+async function partySlip(g,o={}){
+  const R=reminderData(g,o),all=(o.minDays??0)<0,BB=byBrand(R,g);
+  try{await document.fonts.load('800 20px Manrope');await document.fonts.load('500 20px Manrope')}catch(e){}
+  const W=1080,P=56,RH=48,F='Manrope,system-ui,sans-serif';
+  let H=P+140;for(const b of BB){H+=70+44;for(const x of b.led)H+=(x.showName?58:0)+x.bills.length*RH+(b.led.length>1?50:0);H+=70}H+=200+P;
+  const c=document.createElement('canvas');c.width=W;c.height=H;const k=c.getContext('2d');
+  k.fillStyle='#fff';k.fillRect(0,0,W,H);k.fillStyle='#101418';k.fillRect(0,0,W,14);
+  let y=P+30;k.fillStyle='#5b6672';k.font='700 24px '+F;k.fillText((all?'OUTSTANDING STATEMENT':'PAYMENT REMINDER')+' · as on '+longDate(R.asOf),P,y);y+=58;
+  const fit=(t,w)=>{if(k.measureText(t).width<=w)return t;while(t.length>3&&k.measureText(t+'…').width>w)t=t.slice(0,-1);return t+'…'};
+  k.fillStyle='#101418';k.font='800 44px '+F;k.fillText(fit(g.name,W-2*P),P,y);y+=36;
+  const cx=[P,P+330,P+620,W-P];
+  for(const b of BB){
+    y+=30;k.fillStyle='#101418';k.fillRect(P-8,y,W-2*P+16,54);k.fillStyle='#fff';k.font='800 28px '+F;k.fillText(b.firm+' · '+b.brand,P+8,y+37);y+=54;
+    y+=34;k.font='700 20px '+F;k.fillStyle='#5b6672';['Bill no.','Bill date','Days','Amount'].forEach((t,i)=>{k.textAlign=i>=2?'right':'left';k.fillText(t,cx[i],y)});k.textAlign='left';y+=10;
+    for(const x of b.led){
+      if(x.showName){y+=48;k.fillStyle='#101418';k.font='800 25px '+F;const nm='▸ '+x.l.name;k.fillText(fit(nm,W-2*P-200),P,y);
+        if(x.loc){const w=k.measureText(fit(nm,W-2*P-200)).width;k.font='600 22px '+F;k.fillStyle='#5b6672';k.fillText('· '+x.loc,P+w+12,y)}y+=10}
+      for(const bl of x.bills){y+=RH;k.font='500 25px '+F;k.fillStyle='#101418';
+        const v=[bl.no,dmy(bl.date),String(bl.onac?'181+':bl.days),inr(bl.os)];
+        if(bl.days>=50&&!all){const w=k.measureText(v[2]).width+16;k.fillStyle='#ffd84a';k.fillRect(cx[2]-w+8,y-32,w,42);k.fillStyle='#101418'}
+        v.forEach((t,i)=>{k.textAlign=i>=2?'right':'left';k.fillText(t,i===0&&x.showName?cx[0]+28:cx[i],y)});k.textAlign='left';
+        k.fillStyle='#eef1f4';k.fillRect(P,y+16,W-2*P,1)}
+      if(b.led.length>1){y+=44;k.textAlign='right';k.font='700 23px '+F;k.fillStyle='#5b6672';k.fillText('Subtotal · '+fit(x.l.name,420)+'   '+inr(x.amt),W-P,y);k.textAlign='left'}
+    }
+    y+=20;k.fillStyle='#101418';k.fillRect(P,y,W-2*P,2);y+=40;k.textAlign='right';k.font='800 27px '+F;k.fillText(b.brand+' '+(all?'outstanding':'overdue')+'   '+inr(b.amt),W-P,y);k.textAlign='left';
+  }
+  y+=40;k.fillStyle='#ffd84a';k.fillRect(P-8,y,W-2*P+16,84);k.fillStyle='#101418';k.font='700 26px '+F;
+  k.fillText(all?'Grand total outstanding':(BB.length>1?'Grand total overdue':'Total overdue')+' above '+S.settings.od+' days',P+12,y+52);
+  k.font='800 40px '+F;k.textAlign='right';k.fillText(inr(R.amt),W-P-12,y+56);k.textAlign='left';y+=84;
+  y+=50;k.font='500 22px '+F;k.fillStyle='#5b6672';k.fillText('Kindly arrange payment at the earliest. Please ignore if already paid.',P,y);y+=P;
+  const out=document.createElement('canvas');out.width=W;out.height=Math.min(H,y);out.getContext('2d').drawImage(c,0,0);return out;
+}
+let curBlob=null,curName='';
+async function showImg(canvas,name){
+  curName=name;const im=$('#slipimg');
+  curBlob=await new Promise(r=>canvas.toBlob(r,'image/png'));im.src=URL.createObjectURL(curBlob);
+}
+let pKind='od';
+async function openParty(key){
+  const g=groups.find(x=>x.key===key)||groups.find(x=>x.codes.includes(key));if(!g)return;key=g.key;
+  const txt=textFor(pKind,g,{}),ls=lastSent(g),ph=mobOf(g);
+  $('#panel').innerHTML=`<button class="x" id="close" aria-label="Close">×</button><h2>${esc(g.name)}</h2>
+  <div class="bar" style="margin:6px 0"><button class="chip" data-pk="od" aria-pressed="${pKind==='od'}">Overdue reminder</button><button class="chip" data-pk="full" aria-pressed="${pKind==='full'}">Full OS statement</button></div>
+  <p class="note">${g.ledgers.map(l=>esc(l.code)).join(' · ')}${g.phones.length?' · Report mob '+g.phones.map(esc).join(', '):''}${ls?' · <b>Last sent '+esc(dmy(ls))+'</b>':''}</p>
+  <img class="slip" id="slipimg" alt="Reminder slip for ${esc(g.name)}">
+  <p class="note">On phone: long-press the slip to save or share it.</p>
+  <div class="acts"><button class="btn" id="cpimg">Copy image</button>${dl?'<button class="btn o" id="dlimg">Download PNG</button>':''}<button class="btn" id="cptxt">Copy WhatsApp text</button>
+  ${ph?`<a class="btn o" href="${esc(waLink(ph,txt))}" target="_blank" rel="noopener">Open WhatsApp (${esc(ph)})</a>`:''}</div>
+  <div class="bar"><label class="f" style="flex:1 1 220px">WhatsApp number for reminders<input type="tel" id="mobin" inputmode="numeric" value="${esc(ph)}" placeholder="10-digit mobile"></label><button class="btn o" id="mobsave" style="align-self:end">Save number</button></div>
+  ${g.ledgers.length>1?`<details style="margin:8px 0"><summary class="note">Branch localities (shown when a salon has more than one branch)</summary><div class="grid2" style="margin-top:8px">${g.ledgers.map(l=>`<label class="f">${esc(l.code)} · ${esc(l.name)}<input type="text" data-loc="${esc(l.code)}" value="${esc(locOf(l,g.ledgers.filter(x=>x.brandCode===l.brandCode)))}"></label>`).join('')}</div><div class="acts"><button class="btn o" id="savloc">Save localities</button></div></details>`:''}
+  <details style="margin:8px 0"><summary class="note">Same owner as another party? Link them into one reminder</summary>
+  <div class="bar" style="margin-top:8px"><select id="lnksel" aria-label="Party to link" style="flex:1 1 220px"><option value="">Choose party…</option>${groups.filter(x=>x!==g).sort((a,b)=>a.name.localeCompare(b.name)).map(x=>`<option value="${esc(x.codes[0])}">${esc(x.name)} (${esc(x.codes.join(', '))})</option>`).join('')}</select><button class="btn o" id="lnkbtn">Link</button></div>
+  ${[...DEF_LINKS.filter(p=>!(S.settings.unlinked||[]).includes(p.join('|'))),...(S.settings.links||[])].filter(p=>g.codes.includes(p[0])||g.codes.includes(p[1])).map((p,i)=>`<div class="bar"><span class="note">Linked: ${esc(p[0])} + ${esc(p[1])}</span><button class="btn o" data-unlink="${esc(p[0]+'|'+p[1])}">Unlink</button></div>`).join('')}
+  </details>
+  <pre id="wtxt"></pre>
+  <div class="acts"><button class="btn" id="sent">Mark sent today</button><button class="btn o" id="excl">${isExcl(g)?'Include in reminders':'Exclude from reminders'}</button></div>`;
+  $('#wtxt').textContent=txt;$('#sheet').classList.add('on');
+  $('#close').onclick=closeSheet;
+  document.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{pKind=b.dataset.pk;openParty(g.codes[0])});
+  $('#cptxt').onclick=()=>copyText(txt);
+  $('#cpimg').onclick=copyImg;if($('#dlimg'))$('#dlimg').onclick=dlImg;
+  $('#lnkbtn').onclick=async()=>{const c=$('#lnksel').value;if(!c)return;S.settings.links=[...(S.settings.links||[]),[g.codes[0],c]];await save('settings');build();render();toast('Linked');openParty(g.codes[0])};
+  document.querySelectorAll('[data-unlink]').forEach(bt=>bt.onclick=async()=>{const k=bt.dataset.unlink;S.settings.links=(S.settings.links||[]).filter(p=>p[0]+'|'+p[1]!==k);if(DEF_LINKS.some(p=>p.join('|')===k))S.settings.unlinked=[...(S.settings.unlinked||[]),k];await save('settings');build();render();toast('Unlinked');openParty(g.codes[0])});
+  $('#mobsave').onclick=async()=>{const n=await setMob(g,$('#mobin').value);toast(n?'Number saved: '+n:'Using report number');openParty(g.codes[0])};
+  if($('#savloc'))$('#savloc').onclick=async()=>{S.settings.loc=S.settings.loc||{};document.querySelectorAll('[data-loc]').forEach(i=>{const v=i.value.trim();if(v)S.settings.loc[i.dataset.loc]=v;else delete S.settings.loc[i.dataset.loc]});await save('settings');toast('Localities saved');openParty(key)};
+  $('#sent').onclick=async()=>{const d=todayISO();g.codes.forEach(c=>S.sent[c]=d);await save('sent');toast('Marked sent');closeSheet();render()};
+  $('#excl').onclick=async()=>{const e=new Set(S.settings.excluded),inc=new Set(S.settings.included||[]);if(isExcl(g)){g.codes.forEach(c=>{e.delete(c);inc.add(c)})}else g.codes.forEach(c=>{e.add(c);inc.delete(c)});S.settings.excluded=[...e];S.settings.included=[...inc];await save('settings');closeSheet();render()};
+  showImg(await slipFor(pKind,g,{}),g.name.replace(/[^\w]+/g,'_')+(pKind==='full'?'_Full_OS.png':'_OS.png'));
+}
+function closeSheet(){$('#sheet').classList.remove('on')}
+async function copyText(t){try{await navigator.clipboard.writeText(t);toast('Text copied')}catch(e){toast('Select the text and copy')}}
+async function copyImg(){if(!curBlob){toast('Image still loading…');return}try{await navigator.clipboard.write([new ClipboardItem({'image/png':curBlob})]);toast('Image copied')}catch(e){toast(dl?'Copy blocked here – use Download':'Copy blocked – long-press the image')}}
+async function dlImg(){try{await dl.save({filename:curName,data:curBlob});}catch(e){toast('Download cancelled')}}
+
+// ---- brand glance ----
+const BK=[{id:'50',lbl:'50 days & above',f:d=>d>=50},{id:'30',lbl:'30–49 days',f:d=>d>=30&&d<50},{id:'0',lbl:'Under 30 days',f:d=>d<30}];
+function glance(bc){
+  const r=S.reports.find(x=>x.brandCode===bc);if(!r)return null;
+  const min=S.settings.min,gk=c=>(groups.find(g=>g.codes.includes(c))||{key:c}).key;
+  const led=r.parties.filter(p=>!ledExcl(p)&&p.bills.reduce((a,b)=>a+b.os,0)>=min);
+  const G={};led.forEach(p=>(G[gk(p.code)]=G[gk(p.code)]||[]).push(p));
+  const out={'50':[],'30':[],'0':[]};
+  for(const ls of Object.values(G)){
+    // band by the oldest real bill (ignoring tiny residuals) across all branches of the salon
+    const maxd=Math.max(0,...ls.flatMap(p=>p.bills.filter(b=>b.os>=min).map(b=>b.days)));
+    const band=maxd>=50?'50':maxd>=30?'30':'0';
+    const rows=ls.map(p=>{const b=band==='0'?p.bills:p.bills.filter(x=>x.days>=30);const amt=b.reduce((a,x)=>a+x.os,0);
+      return{name:p.name,code:p.code,amt,avg:amt?b.reduce((a,x)=>a+x.days*x.os,0)/amt:0}}).filter(x=>x.amt>0).sort((a,b)=>b.amt-a.amt);
+    if(!rows.length)continue;
+    const gkey=gk(ls[0].code);rows.forEach((x,i)=>{x.gkey=gkey;x.sub=i>0;x.loc=rows.length>1?locOf(ls.find(p=>p.code===x.code),ls):'';x.name=stripLoc(x.name,x.loc)});
+    out[band].push({rows,tot:rows.reduce((a,x)=>a+x.amt,0)});
+  }
+  return {r,buckets:BK.map(k=>{const gs=out[k.id].sort((a,b)=>b.tot-a.tot);const rows=gs.flatMap(g=>g.rows);
+    return{...k,rows,n:gs.length,tot:rows.reduce((a,x)=>a+x.amt,0)}})};
+}
+let glTab='50',glSel=new Set();
+function renderGl(){
+  const G=glance(glBrand)||(S.reports[0]&&glance(S.reports[0].brandCode));if(!G){$('#main').innerHTML='<p class="empty">Upload a report first.</p>';return}
+  glBrand=G.r.brandCode;const B=G.buckets.find(b=>b.id===glTab);
+  $('#main').innerHTML=`<div class="bar">${S.reports.map(r=>`<button class="chip" data-gb="${esc(r.brandCode)}" aria-pressed="${r.brandCode===glBrand}">${esc(bn(r.brandCode))}</button>`).join('')}</div>
+  <div class="grid2" style="margin-bottom:14px">${G.buckets.map(b=>`<button class="row" style="border:1px solid var(--ln);border-radius:10px;padding:12px;${b.id===glTab?'outline:2px solid var(--ink)':''}" data-gt="${b.id}"><span><span class="n">${b.lbl}</span><br><span class="m">${b.n} salons</span></span><span class="a" ${b.id==='50'?'style="background:var(--y);color:#101418;padding:2px 6px;border-radius:4px;align-self:start"':''}>${inr(b.tot)}</span></button>`).join('')}</div>
+  <p class="note">${esc(FIRMNAME(G.r.firm))} · ${esc(bn(glBrand))} · as on ${esc(longDate(G.r.asOf))}. Each salon sits in the band of its oldest bill; its branches and all its 30+ day bills move with it (↳ = branch). Avg days is weighted by amount. Parties you excluded in Party reminders are left out here too${(()=>{const n=G.r.parties.filter(ledExcl).length;return n?' ('+n+' excluded)':''})()}.</p>
+  <div class="bar"><button class="btn o" id="selall">Select all</button><button class="btn o" id="selnone">Clear</button>${dl?`<button class="btn" id="bulkgl">Download selected slips (${B.rows.filter(x=>!x.sub&&glSel.has(x.gkey)).length}) – ZIP</button>`:'<span class="note">Downloads are not available in this view.</span>'}</div><p class="note" id="bulkmsg" aria-live="polite"></p>
+  <div class="scroll"><table><thead><tr><th style="width:36px"></th><th>Salon</th><th class="r">Avg days</th><th class="r">Overdue</th></tr></thead><tbody>
+  ${B.rows.map(x=>`<tr data-g="${esc(x.code)}" style="cursor:pointer"><td>${x.sub?'':`<input type="checkbox" class="gsel" data-k="${esc(x.gkey)}" ${glSel.has(x.gkey)?'checked':''} aria-label="Select ${esc(x.name)}" style="width:20px;height:20px">`}</td><td>${x.sub?'↳ ':''}${esc(x.name)}${x.loc?' <span class="m" style="color:var(--sl);font-size:13px">· '+esc(x.loc)+'</span>':''}</td><td class="r">${Math.round(x.avg)}</td><td class="r">${inr(x.amt)}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">None</td></tr>'}</tbody>
+  <tfoot><tr><td></td><td>Total (${B.n} salons)</td><td></td><td class="r">${inr(B.tot)}</td></tr></tfoot></table></div>
+  <img class="slip" id="slipimg" alt="Brand glance list">
+  <div class="acts"><button class="btn" id="cpimg">Copy image</button>${dl?'<button class="btn o" id="dlimg">Download PNG</button>':''}<button class="btn" id="cptxt">Copy text</button><button class="btn o" id="cpall">Copy text – all 3 bands</button></div>`;
+  const txt=bs=>['*'+FIRMNAME(G.r.firm)+' – '+bn(glBrand)+' overdue list as on '+longDate(G.r.asOf)+'*',...bs.flatMap(b=>['','*'+b.lbl+'*','Salon | Avg days | Overdue',...b.rows.map(x=>(x.sub?'  ↳ ':'')+x.name+(x.loc?' – '+x.loc:'')+' | '+Math.round(x.avg)+' | '+inr(x.amt)),'*Total: '+inr(b.tot)+'*'])].join('\n');
+  const keys=[...new Set(B.rows.map(x=>x.gkey))];
+  $('#selall').onclick=()=>{keys.forEach(k=>glSel.add(k));renderGl()};$('#selnone').onclick=()=>{keys.forEach(k=>glSel.delete(k));renderGl()};
+  document.querySelectorAll('.gsel').forEach(c=>c.onchange=()=>{c.checked?glSel.add(c.dataset.k):glSel.delete(c.dataset.k);const b=$('#bulkgl');if(b)b.textContent='Download selected slips ('+keys.filter(k=>glSel.has(k)).length+') – ZIP'});
+  if($('#bulkgl'))$('#bulkgl').onclick=()=>{const sel=keys.filter(k=>glSel.has(k)).map(k=>groups.find(g=>g.key===k)).filter(Boolean);
+    bulkZip(sel.map((g,i)=>({kind:glTab==='0'?'full':'od',g,o:{brand:glBrand,minDays:glTab==='0'?-1:S.settings.od,skipExcl:true},path:String(i+1).padStart(2,'0')+'_'+fn(g.name)+'.png'})),bn(glBrand)+'_'+B.lbl.replace(/[^\w]+/g,'_')+'_slips_'+G.r.asOf+'.zip',$('#bulkmsg'))};
+  $('#cptxt').onclick=()=>copyText(txt([B]));$('#cpall').onclick=()=>copyText(txt(G.buckets)+'\n\n*Grand total: '+inr(G.buckets.reduce((a,b)=>a+b.tot,0))+'*');
+  $('#cpimg').onclick=copyImg;if($('#dlimg'))$('#dlimg').onclick=dlImg;
+  const P=56,W=1080;
+  slipCanvas(bn(glBrand)+' – salon overdues','OVERDUE LIST · '+FIRMNAME(G.r.firm).toUpperCase()+' · as on '+longDate(G.r.asOf),
+    [{head:B.lbl,cols:[{h:'Salon',x:P},{h:'Avg days',x:P+700,r:1,hl:1},{h:'Overdue',x:W-P,r:1}],
+      rows:B.rows.map(x=>{let n=x.name;const lc=x.loc?' – '+x.loc:'';const mx=40-lc.length-(x.sub?2:0);if(n.length>mx)n=n.slice(0,mx-1)+'…';n=(x.sub?'↳ ':'')+n+lc;return Object.assign([n,Math.round(x.avg),inr(x.amt)],{hot:x.avg>=50})}),subLbl:B.n+' salons',sub:''}],
+    'Total overdue · '+B.lbl,inr(B.tot),'').then(c=>showImg(c,bn(glBrand)+'_'+glTab+'_days_OS.png'));
+}
+
+// ---- bulk download ----
+const fn=s=>s.replace(/[^\w&.-]+/g,'_').replace(/^_+|_+$/g,'').slice(0,60);
+async function bulkZip(items,zipName,msg){
+  if(!items.length){msg.textContent='Select at least one salon.';return}
+  if(!dl){msg.textContent='Downloads are not available in this view.';return}
+  try{
+    if(!window.JSZip){msg.textContent='Loading…';await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js')}
+    const z=new JSZip();let n=0;
+    for(const it of items){msg.textContent='Building slip '+(++n)+' of '+items.length+'…';
+      const R=dataFor(it.kind,it.g,it.o);if(!R.led.length)continue;
+      const c=await slipFor(it.kind,it.g,it.o);z.file(it.path,await new Promise(r=>c.toBlob(r,'image/png')));
+      await new Promise(r=>setTimeout(r,0))}
+    msg.textContent='Zipping…';
+    const blob=await z.generateAsync({type:'blob',compression:'STORE'});
+    msg.textContent='Ready – confirm the download ('+Object.keys(z.files).length+' slips).';
+    await dl.save({filename:zipName,data:blob});msg.textContent='Downloaded '+Object.keys(z.files).length+' slips.';return true;
+  }catch(e){msg.textContent=e&&e.code==='declined'?'Download cancelled.':'Could not download: '+(e&&e.message||e)}
+}
+let bkMode='salon',bkBrands=null,bkDays=30,fsDays=0,bkSel=null,bkQ='',bkT='all',bkS='all',bkDone=null;
+function bulkList(kind){
+  const brands=bkBrands||new Set(S.reports.map(r=>r.brandCode)),days=kind==='full'?fsDays:bkDays;
+  return groups.filter(g=>!isExcl(g)).map(g=>{
+    const per=[...brands].map(b=>{const R=dataFor(kind,g,{brand:b,skipExcl:true});const mx=Math.max(0,...R.led.flatMap(x=>x.bills.filter(y=>y.os>0).map(y=>y.days)));return{b,amt:R.amt,oa:kind==='full'?R.oa:R.amt,mx}}).filter(x=>x.amt>0&&x.mx>=days);
+    return{g,per,amt:per.reduce((a,x)=>a+x.amt,0),oa:per.reduce((a,x)=>a+x.oa,0),...shape(g)}}).filter(x=>x.per.length).sort((a,b)=>b.amt-a.amt);
+}
+function renderBulk(){
+  const kind=view==='fs'?'full':'od',days=kind==='full'?fsDays:bkDays;
+  const all=S.reports.map(r=>r.brandCode);if(!bkBrands)bkBrands=new Set(all);
+  const TF={all:x=>true,mb:x=>x.nb>1,br:x=>x.br,any:x=>x.nb>1||x.br,single:x=>x.nb<=1&&!x.br};
+  const SF={all:x=>true,pending:x=>!sentNow(x.g),sent:x=>sentNow(x.g)};
+  const L0=bulkList(kind),cnt=(t,s)=>L0.filter(x=>TF[t](x)&&SF[s](x)).length;
+  const L=L0.filter(x=>TF[bkT](x)&&SF[bkS](x));if(!bkSel)bkSel=new Set(L0.map(x=>x.g.key));
+  const vis=L.filter(x=>!bkQ||x.g.name.toLowerCase().includes(bkQ));
+  const nSel=L.filter(x=>bkSel.has(x.g.key));const nFiles=bkMode==='salon'?nSel.length:nSel.reduce((a,x)=>a+x.per.length,0);
+  const dayOpts=kind==='full'?[[0,'All salons with OS'],[S.settings.od+1,'Has overdue (above '+S.settings.od+' days)'],[50,'50 days &amp; above']]:[[30,'Above '+S.settings.od+' days (all overdue)'],[50,'50 days &amp; above']];
+  $('#main').innerHTML=`<h2 style="margin-top:0">${kind==='full'?'Full OS statements – overdue and due bills':'Download many slips at once'}</h2>
+  ${kind==='full'?`<p class="note">Each statement lists every open bill: overdue (above ${S.settings.od} days) and due (up to ${S.settings.od} days), with brand subtotals and a closing breakup of total OS, overdue and due.</p>`:''}
+  <div class="filters">
+  <div class="frow"><span class="fl">Brands on slip</span><div class="chips"><button class="chip" data-bball="1" aria-pressed="${bkBrands.size===all.length}">All brands</button>${all.map(b=>`<button class="chip" data-bb="${esc(b)}" aria-pressed="${bkBrands.size<all.length&&bkBrands.has(b)}">${esc(bn(b))}</button>`).join('')}</div></div>
+  <div class="frow"><span class="fl">Oldest bill</span><div class="chips">${dayOpts.map(([d,l])=>`<button class="chip" data-bd="${d}" aria-pressed="${days===d}">${l}</button>`).join('')}</div></div>
+  <div class="frow"><span class="fl">Salon type</span><div class="chips">${[['all','All'],['any','Multi brand / branch'],['mb','Multi-brand'],['br','Multi-branch'],['single','Single']].map(([k,l])=>`<button class="chip" data-bt="${k}" aria-pressed="${bkT===k}">${l}<span class="cnt">${cnt(k,bkS)}</span></button>`).join('')}</div></div>
+  <div class="frow"><span class="fl">Reminder</span><div class="chips">${[['all','All'],['pending','Not sent yet'],['sent','Sent']].map(([k,l])=>`<button class="chip" data-bs="${k}" aria-pressed="${bkS===k}">${l}<span class="cnt">${cnt(bkT,k)}</span></button>`).join('')}</div></div>
+  <div class="frow"><span class="fl">Find</span><div class="srch"><input type="search" id="bq" placeholder="Search salon" value="${esc(bkQ)}" aria-label="Search salon"></div></div>
+  </div>
+  <div class="bar"><button class="btn o" id="bkall">Select all</button><button class="btn o" id="bknone">Clear</button><span class="note">${nSel.length} of ${L.length} selected</span></div>
+  <div class="acts">${dl?`<button class="btn" id="bkgo">Download ${nFiles} slip${nFiles===1?'':'s'} – ZIP</button>`:'<span class="note">Downloads are not available in this view. Open the page on claude.ai in a browser.</span>'}<button class="btn" id="bkq" style="background:#1d6b3a;border-color:#1d6b3a;color:#fff">Start WhatsApp send queue (${nFiles})</button></div>
+  ${bkDone&&bkDone.length?`<div class="acts"><button class="btn o" id="bkmark">Mark these ${bkDone.length} salons as sent today</button></div>`:''}
+  <p class="note" id="bkmsg" aria-live="polite">One slip per salon covering ${bkBrands.size===all.length?'all brands':[...bkBrands].map(bn).join(' + ')} – pick one brand for brand-only slips. Tap a salon's name to open and send it on its own. ${kind==='full'?'Statements show all open bills.':'Slips show bills above '+S.settings.od+' days.'} Excluded parties are left out.</p>
+  <div class="list">${vis.map(x=>`<div class="row" style="grid-template-columns:auto minmax(0,1fr) auto;align-items:center;cursor:default"><input type="checkbox" class="bsel" data-k="${esc(x.g.key)}" ${bkSel.has(x.g.key)?'checked':''} aria-label="Select ${esc(x.g.name)}" style="width:22px;height:22px"><span data-open="${esc(x.g.key)}" style="cursor:pointer" role="button" tabindex="0"><span class="n" style="text-decoration:underline;text-underline-offset:3px">${esc(x.g.name)}</span><br><span class="m">${x.per.map(p=>`<span class="tag ${p.mx>=50?'d':''}">${esc(bn(p.b))} · ${p.mx}d</span>`).join('')}</span></span><span class="a">${inr(x.amt)}${kind==='full'?'<br><span class="m">overdue '+inr(x.oa)+'</span>':''}</span></div>`).join('')||'<p class="empty">No salons match.</p>'}</div>`;
+  $('#bq').oninput=e=>{bkQ=e.target.value.toLowerCase();const p=e.target.selectionStart;renderBulk();const n=$('#bq');n.focus();n.setSelectionRange(p,p)};
+  $('#bkall').onclick=()=>{vis.forEach(x=>bkSel.add(x.g.key));renderBulk()};$('#bknone').onclick=()=>{vis.forEach(x=>bkSel.delete(x.g.key));renderBulk()};
+  document.querySelectorAll('.bsel').forEach(c=>c.onchange=()=>{c.checked?bkSel.add(c.dataset.k):bkSel.delete(c.dataset.k);renderBulk()});
+  document.querySelectorAll('[data-bt]').forEach(b=>b.onclick=()=>{bkT=b.dataset.bt;renderBulk()});
+  document.querySelectorAll('[data-bs]').forEach(b=>b.onclick=()=>{bkS=b.dataset.bs;renderBulk()});
+  if($('#bkmark'))$('#bkmark').onclick=async()=>{const d=todayISO();bkDone.forEach(g=>g.codes.forEach(c=>S.sent[c]=d));await save('sent');toast(bkDone.length+' marked sent');bkDone=null;renderBulk()};
+  const one=x=>{const bs=new Set(x.per.map(p=>p.b));return{kind,g:{...x.g,ledgers:x.g.ledgers.filter(l=>bs.has(l.brandCode))},src:x.g,o:{skipExcl:true},lbl:bkBrands.size<all.length?[...bkBrands].map(bn).join(' + '):''}};
+  document.querySelectorAll('[data-open]').forEach(s=>{const go=()=>{const x=L.find(z=>z.g.key===s.dataset.open);if(x)startQueue([one(x)])};s.onclick=go;s.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
+  if($('[data-bball]'))$('[data-bball]').onclick=()=>{bkBrands=new Set(all);bkSel=null;renderBulk()};
+  document.querySelectorAll('[data-bb]').forEach(b=>b.onclick=()=>{const k=b.dataset.bb;if(bkBrands.size===all.length)bkBrands=new Set([k]);else{bkBrands.has(k)?bkBrands.delete(k):bkBrands.add(k);if(!bkBrands.size)bkBrands=new Set(all)}bkSel=null;renderBulk()});
+  document.querySelectorAll('[data-bd]').forEach(b=>b.onclick=()=>{if(kind==='full')fsDays=+b.dataset.bd;else bkDays=+b.dataset.bd;bkSel=null;renderBulk()});
+  $('#bkq').onclick=()=>{const items=[];
+    if(bkMode==='salon')nSel.forEach(x=>{const bs=new Set(x.per.map(p=>p.b));items.push({kind,g:{...x.g,ledgers:x.g.ledgers.filter(l=>bs.has(l.brandCode))},src:x.g,o:{skipExcl:true},lbl:''})});
+    else for(const b of all){if(!bkBrands.has(b))continue;nSel.filter(x=>x.per.some(p=>p.b===b)).forEach(x=>items.push({kind,g:x.g,src:x.g,o:{brand:b,skipExcl:true},lbl:bn(b)}))}
+    startQueue(items)};
+  if($('#bkgo'))$('#bkgo').onclick=()=>{
+    const items=[];
+    if(bkMode==='salon'){nSel.forEach((x,i)=>{const bs=new Set(x.per.map(p=>p.b));const g={...x.g,ledgers:x.g.ledgers.filter(l=>bs.has(l.brandCode))};items.push({kind,g,o:{skipExcl:true},path:String(i+1).padStart(2,'0')+'_'+fn(x.g.name)+'.png'})})}
+    else{for(const b of all){if(!bkBrands.has(b))continue;nSel.filter(x=>x.per.some(p=>p.b===b)).sort((p,q)=>q.per.find(z=>z.b===b).amt-p.per.find(z=>z.b===b).amt).forEach((x,i)=>items.push({kind,g:x.g,o:{brand:b,skipExcl:true},path:fn(bn(b))+'/'+String(i+1).padStart(2,'0')+'_'+fn(x.g.name)+'.png'}))}}
+    bulkZip(items,(kind==='full'?'Full_OS_':'OS_slips_')+(bkBrands.size===all.length?'all-brands':[...bkBrands].map(b=>fn(bn(b))).join('+'))+'_'+(S.reports[0]?.asOf||todayISO())+'.zip',$('#bkmsg')).then(ok=>{if(ok){const m=$('#bkmsg').textContent;bkDone=nSel.map(x=>x.g);renderBulk();$('#bkmsg').textContent=m}})};
+}
+
+// ---- WhatsApp send queue ----
+let Q=null;
+function startQueue(items){if(!items.length){toast('Select at least one salon');return}Q={items,i:0,sent:0,skip:0};showQ()}
+async function showQ(){
+  if(!Q)return;
+  if(Q.i>=Q.items.length&&Q.items.length===1){Q=null;closeSheet();render();toast('Marked sent');return}
+  if(Q.i>=Q.items.length){$('#panel').innerHTML=`<button class="x" id="close" aria-label="Close">×</button><h2>Queue finished</h2><p>${Q.sent} sent · ${Q.skip} skipped out of ${Q.items.length}.</p><div class="acts"><button class="btn" id="qdone">Done</button></div>`;
+    $('#sheet').classList.add('on');$('#close').onclick=$('#qdone').onclick=()=>{Q=null;closeSheet();render()};return}
+  const it=Q.items[Q.i],g=it.src,txt=textFor(it.kind,it.g,it.o),ph=mobOf(g),R=dataFor(it.kind,it.g,it.o);
+  $('#panel').innerHTML=`<button class="x" id="close" aria-label="Stop queue">×</button>
+  <p class="note" style="margin:0 44px 4px 0">${Q.items.length===1?'Send on WhatsApp':'Sending '+(Q.i+1)+' of '+Q.items.length+' · '+Q.sent+' sent · '+Q.skip+' skipped'}</p>
+  <div style="${Q.items.length===1?'display:none;':''}height:6px;background:var(--pn);border-radius:3px;margin-bottom:10px"><div style="height:6px;border-radius:3px;background:#1d6b3a;width:${Math.round(Q.i/Q.items.length*100)}%"></div></div>
+  <h2>${esc(g.name)}${it.lbl?' · '+esc(it.lbl):''}</h2>
+  <p class="note">${it.kind==='full'?'Full OS '+inr(R.amt)+' · overdue '+inr(R.oa):'Overdue '+inr(R.amt)}${lastSent(g)?' · last sent '+esc(dmy(lastSent(g))):''}</p>
+  <div class="bar"><label class="f" style="flex:1 1 200px">WhatsApp number<input type="tel" id="qmob" inputmode="numeric" value="${esc(ph)}" placeholder="10-digit mobile"></label><button class="btn o" id="qmobsave" style="align-self:end">Save number</button></div>
+  ${ph?'':'<p class="note" style="color:var(--red)">No mobile number in the report – type one above and save, or skip.</p>'}
+  <div class="acts"><button class="btn" id="qcp">1 · Copy slip image</button><button class="btn o" id="qct">Copy WhatsApp text</button><a class="btn" id="qwa" ${ph?`href="${esc(waLink(ph,txt))}"`:'aria-disabled="true" style="opacity:.4;pointer-events:none"'} target="_blank" rel="noopener" style="background:#1d6b3a;border-color:#1d6b3a;color:#fff">2 · Open WhatsApp with text</a></div>
+  <p class="note">In the chat: paste the image (Ctrl+V / long-press › Paste), check the text, send. Then come back here.</p>
+  <div class="acts"><button class="btn" id="qok">${Q.items.length===1?'✓ Mark sent':'✓ Sent – next'}</button><button class="btn o" id="qskip">Skip</button>${Q.i>0?'<button class="btn o" id="qback">Back</button>':''}${dl?'<button class="btn o" id="dlimg">Save image</button>':''}</div>
+  <img class="slip" id="slipimg" alt="Slip for ${esc(g.name)}">
+  <details><summary class="note">Message text</summary><pre id="wtxt"></pre></details>`;
+  $('#wtxt').textContent=txt;$('#sheet').classList.add('on');
+  $('#close').onclick=()=>{Q=null;closeSheet();render()};
+  $('#qmobsave').onclick=async()=>{await setMob(g,$('#qmob').value);toast('Number saved');showQ()};
+  $('#qcp').onclick=copyImg;$('#qct').onclick=()=>copyText(txt);if($('#dlimg'))$('#dlimg').onclick=dlImg;
+  $('#qwa').onclick=()=>{Q.opened=true};
+  $('#qok').onclick=async()=>{const d=todayISO();g.codes.forEach(c=>S.sent[c]=d);Q.sent++;Q.i++;Q.opened=false;await save('sent');showQ()};
+  $('#qskip').onclick=()=>{Q.skip++;Q.i++;Q.opened=false;showQ()};
+  if($('#qback'))$('#qback').onclick=()=>{Q.i--;showQ()};
+  curBlob=null;await showImg(await slipFor(it.kind,it.g,it.o),fn(g.name)+(it.lbl?'_'+fn(it.lbl):'')+'_OS.png');
+}
+document.addEventListener('visibilitychange',()=>{if(Q&&Q.opened&&!document.hidden){const b=$('#qok');if(b){b.focus();b.style.outline='3px solid #ffd84a'}}});
+
+// ---- upload & settings ----
+function renderUp(){
+  $('#main').innerHTML=`<h2 style="margin-top:0">Upload new ageing reports</h2>
+  <p class="note">Export AGEWISE/PARTYWISE/BILLWISE OUTSTANDING as PDF from SwilERP (one per brand). Drop one or all; each replaces that brand's data. Current: ${S.reports.map(r=>esc(bn(r.brandCode))+' '+esc(dmy(r.asOf))).join(' · ')}</p>
+  <label class="drop" id="drop" tabindex="0">Tap to choose PDFs, or drop them here<input type="file" id="file" accept="application/pdf" multiple hidden></label>
+  <p id="upmsg" class="note" aria-live="polite"></p>
+  <h2>Settings</h2>
+  <div class="grid2">
+  <label class="f">Overdue after (days)<input type="number" id="s_od" min="0" value="${S.settings.od}"></label>
+  <label class="f">Hide ledgers below (₹)<input type="number" id="s_min" min="0" value="${S.settings.min}"></label>
+  <label class="f">Sign-off name<input type="text" id="s_sign" value="${esc(S.settings.sign)}"></label></div>
+  <div class="acts"><button class="btn" id="s_save">Save settings</button></div>
+  <p class="note">${WEB?'Data, sent marks and settings are saved online and shared by everyone using this app.':OFFLINE?'Offline copy: data, sent marks and settings are saved in this browser on this computer only.':db?'Data, sent marks and settings are saved with this page and show on any device you open it on.':'Saving is unavailable in this view – changes last until you close the page.'}</p>
+  <h2>Share settings between copies</h2>
+  <p class="note">Numbers, links, localities, exclusions and sent marks. Export from one copy, import in the other (online page ↔ operator's offline file). Sent marks are merged, keeping the latest date.</p>
+  <div class="acts">${dl?'<button class="btn o" id="exst">Export settings file</button>':'<button class="btn o" id="exst">Copy settings text</button>'}<label class="btn o" tabindex="0">Import settings file<input type="file" id="imst" accept=".json,application/json" hidden></label></div>
+  <p class="note" id="stmsg" aria-live="polite"></p>`;
+  const fi=$('#file'),dr=$('#drop');
+  dr.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fi.click()}};
+  dr.ondragover=e=>{e.preventDefault();dr.classList.add('hot')};dr.ondragleave=()=>dr.classList.remove('hot');
+  dr.ondrop=e=>{e.preventDefault();dr.classList.remove('hot');ingest([...e.dataTransfer.files])};
+  fi.onchange=()=>ingest([...fi.files]);
+  $('#exst').onclick=async()=>{const js=JSON.stringify({kind:'salon-os-settings',at:todayISO(),settings:S.settings,sent:S.sent});
+    if(dl){try{await dl.save({filename:'salon_os_settings_'+todayISO()+'.json',data:js});$('#stmsg').textContent='Settings exported.'}catch(e){$('#stmsg').textContent='Export cancelled.'}}else copyText(js)};
+  $('#imst').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(d.kind!=='salon-os-settings')throw new Error('Not a settings file');
+    S.settings={...S.settings,...d.settings};for(const [c,v] of Object.entries(d.sent||{}))if(!S.sent[c]||S.sent[c]<v)S.sent[c]=v;
+    await save('settings');await save('sent');build();render();toast('Settings imported')}catch(err){$('#stmsg').textContent='Could not import: '+err.message}};
+  $('#s_save').onclick=async()=>{S.settings.od=+$('#s_od').value||30;S.settings.min=+$('#s_min').value||0;S.settings.sign=$('#s_sign').value.trim()||'Accounts';await save('settings');build();render();toast('Settings saved')};
+}
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+async function ingest(files){
+  const msg=$('#upmsg');msg.textContent='Loading PDF reader…';
+  try{
+    if(!window.pdfjsLib){const V='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';await loadScript(V+'pdf.worker.min.js');await loadScript(V+'pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc=V+'pdf.worker.min.js'}
+    const done=[];
+    for(const f of files){msg.textContent='Reading '+f.name+'…';
+      const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;
+      const r=parseOS(await pdfToLines(pdf));
+      if(!r.brandCode||!r.parties.length){done.push(f.name+': not recognised');continue}
+      const sum=r.parties.reduce((a,p)=>a+p.bills.reduce((s,b)=>s+b.os,0),0);
+      const chk=r.grand!=null&&Math.abs(sum-r.grand)<1?'✓ matches grand total '+inr(r.grand):'⚠ total '+inr(sum)+' vs grand '+inr(r.grand||0);
+      const rec={firm:r.firm,asOf:r.asOf,brandCode:r.brandCode,parties:r.parties.map(p=>({name:p.name,code:p.code,brandCode:p.brandCode,city:p.city,phones:p.phones,bills:p.bills}))};
+      const i=S.reports.findIndex(x=>x.brandCode===r.brandCode);if(i>=0)S.reports[i]=rec;else S.reports.push(rec);
+      done.push(bn(r.brandCode)+' as on '+dmy(r.asOf)+': '+r.parties.length+' parties, '+chk)}
+    await save('reports');build();header();msg.textContent=done.join(' · ');
+  }catch(e){msg.textContent='Could not read the PDF: '+(e&&e.message||e)}
+}
+async function save(what){
+  if(WEB){if(!fbRef){toast('Not connected – change not saved');return}try{await fbRef.child(what).set({json:JSON.stringify(what==='reports'?S.reports:what==='sent'?S.sent:S.settings),at:Date.now(),by:localStorage.getItem('salonos_who')||''})}catch(e){toast('Could not save: '+(e.message||e))}return}
+  if(OFFLINE){try{localStorage.setItem('salonos_'+what,JSON.stringify(what==='reports'?S.reports:what==='sent'?S.sent:S.settings))}catch(e){toast('Could not save in this browser')}return}
+  if(!db)return;
+  try{if(what==='reports')await db.doc('os/reports').set({reports:S.reports});
+      if(what==='sent')await db.doc('os/sent').set({sent:S.sent});
+      if(what==='settings')await db.doc('os/settings').set({settings:S.settings});}catch(e){toast('Could not save')}
+}
+
+function render(){if(!S.reports.length&&view!=='up')view='up';header();document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===view));
+  if(view==='rem')renderRem();else if(view==='gl')renderGl();else if(view==='bk'||view==='fs')renderBulk();else renderUp()}
+document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b){if(view!==b.dataset.v){bkSel=null;bkDone=null}view=b.dataset.v;render()}};
+$('#main').addEventListener('click',e=>{if(e.target.matches('input[type=checkbox]'))return;const tf=e.target.closest('[data-tf],[data-sf]');if(tf){if(tf.dataset.tf)typeF=tf.dataset.tf;else sentF=tf.dataset.sf;renderRem();return}const t=e.target.closest('[data-g],[data-b],[data-gb],[data-gt]');if(!t)return;
+  if(t.dataset.g)openParty(t.dataset.g);else if(t.dataset.b){brandF=t.dataset.b;renderRem()}else if(t.dataset.gb){glBrand=t.dataset.gb;renderGl()}else{glTab=t.dataset.gt;renderGl()}});
+$('#main').addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value.toLowerCase();const p=e.target.selectionStart;renderRem();const n=$('#q');n.focus();n.setSelectionRange(p,p)}});
+$('#main').addEventListener('change',e=>{if(e.target.id==='sort'){sortBy=e.target.value;renderRem()}});
+$('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+build();render();
+
+(async()=>{
+  if(WEB){
+    const gate=()=>new Promise(res=>{if(localStorage.getItem('salonos_ok')===APP_PIN)return res();
+      const d=document.createElement('div');d.className='sheet on';d.innerHTML=`<div class="panel" style="max-width:380px;margin-top:12vh"><h2>Salon OS</h2><p class="note">Sanya Pharma · Shivit Corporation</p><label class="f">Your name<input type="text" id="lg_who" autocomplete="name"></label><label class="f" style="margin-top:10px">Password<input type="password" id="lg_pw"></label><p class="note" id="lg_err" style="color:var(--red)"></p><div class="acts"><button class="btn" id="lg_go">Sign in</button></div></div>`;
+      document.body.appendChild(d);const go=()=>{if($('#lg_pw').value===APP_PIN){localStorage.setItem('salonos_ok',APP_PIN);localStorage.setItem('salonos_who',$('#lg_who').value.trim());d.remove();res()}else $('#lg_err').textContent='Wrong password'};
+      $('#lg_go').onclick=go;$('#lg_pw').onkeydown=e=>{if(e.key==='Enter')go()};$('#lg_who').value=localStorage.getItem('salonos_who')||''});
+    await gate();
+    try{
+      await loadScript('https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js');
+      await loadScript('https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js');
+      const app=firebase.apps.length?firebase.app():firebase.initializeApp(FB_CONFIG);
+      fbRef=app.database().ref(FB_PATH);
+      fbRef.on('value',snap=>{const v=snap.val()||{};const P=k=>{try{return v[k]&&v[k].json?JSON.parse(v[k].json):null}catch(e){return null}};
+        const A=P('reports'),B=P('sent'),C=P('settings');
+        S.reports=Array.isArray(A)?A:[];S.sent=B||{};if(C)S.settings={...S.settings,...C};
+        build();if($('#sheet').classList.contains('on')||(view==='up'&&S.reports.length))header();else render()},
+        err=>{$('#asof').textContent='Could not connect to the database: '+err.message});
+    }catch(e){$('#asof').textContent='Could not load the database library – check the internet connection.'}
+    return;
+  }
+  if(OFFLINE||!window.claude)return;
+  try{dl=await claude.use('downloads')}catch(e){}
+  try{db=await claude.use('db')}catch(e){db=null}
+  if(db){try{
+    const to=new Promise(r=>setTimeout(()=>r([null,null,null]),10000));
+    const [a,b,c]=await Promise.race([Promise.all(['os/reports','os/sent','os/settings'].map(p=>db.doc(p).get().catch(()=>null))),to]);
+    const v=d=>d&&d.exists?d.data():null;
+    const A=v(a),B=v(b),C=v(c);
+    if(A&&A.reports&&A.reports.length)S.reports=A.reports;if(B&&B.sent)S.sent=B.sent;if(C&&C.settings)S.settings={...S.settings,...C.settings};
+  }catch(e){}}
+  build();render();
+})();
+}
+</script></body></html>
