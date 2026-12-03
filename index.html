@@ -15,6 +15,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system
 .band{padding:clamp(20px,4vw,48px) max(5vw,16px)}
 h1{font-size:clamp(26px,5vw,40px);line-height:1.05;margin:0 0 6px;text-wrap:balance}
 .sub{color:var(--sl);font-size:14px;margin:0}
+.ubar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;font-size:14px}.ubar b{margin-right:4px}.ubar .btn{min-height:36px;padding:6px 12px;font-size:13px}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:18px}
 @media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .filters{border:1px solid var(--ln);border-radius:12px;padding:6px 14px;margin-bottom:14px;background:var(--bg)}
@@ -76,6 +77,7 @@ label.f{display:grid;gap:4px;font-size:14px;font-weight:600}
 <header class="band">
   <h1 id="ttl">Salon overdue reminders</h1>
   <p class="sub" id="asof">Loading…</p>
+  <div class="ubar" id="ubar" hidden></div>
   <div class="kpis" id="kpis"></div>
 </header>
 <nav role="tablist">
@@ -152,7 +154,9 @@ const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearT
 
 const OFFLINE=false,WEB=true;
 const FB_CONFIG={apiKey:"AIzaSyBJcohYrAYOMn-C_qdbPXMwOeMyGy8Sw1M",authDomain:"fintech-nd.firebaseapp.com",databaseURL:"https://fintech-nd-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"fintech-nd",storageBucket:"fintech-nd.firebasestorage.app",messagingSenderId:"577595905463",appId:"1:577595905463:web:69beb0a824b0d972560432"};
-const FB_PATH='salonos/v1',APP_PIN='sanya';
+const APP_VER='v1.1 · 03 Dec 2026';
+const FB_PATH='salonos/v1',APP_PIN='sanya',USERS=['Nihit Dalmia','Manish Kumar'];
+const signName=()=>{if(WEB){const w=localStorage.getItem('salonos_who');if(USERS.includes(w))return w}return S.settings.sign};
 let fbRef=null;
 let S={reports:JSON.parse($('#seed').textContent),sent:{},settings:{min:500,od:30,sign:'Nihit Dalmia',excluded:[],links:[]}};
 if(OFFLINE){
@@ -218,6 +222,8 @@ const ledExcl=l=>S.settings.excluded.includes(l.code)||(INTER.test(l.name)&&!(S.
 const isExcl=g=>g.codes.every(c=>S.settings.excluded.includes(c))||(INTER.test(g.name)&&!g.codes.some(c=>(S.settings.included||[]).includes(c)));
 
 function header(){
+  if(WEB&&localStorage.getItem('salonos_ok')){const u=$('#ubar');u.hidden=false;u.innerHTML=`<span class="note" style="margin:0">Signed in as</span><b>${esc(signName())}</b><button class="btn o" id="u_ref" title="Reload latest data">⟳ Refresh</button><button class="btn o" id="u_out">Log out</button><span class="note" style="margin:0 0 0 auto">${APP_VER}</span>`;
+    $('#u_ref').onclick=()=>location.reload();$('#u_out').onclick=()=>{localStorage.removeItem('salonos_ok');location.reload()}}
   if(!S.reports.length){$('#asof').textContent=WEB&&!fbRef?'Connecting…':'No reports yet – upload the ageing PDFs to begin.';$('#kpis').innerHTML='';return}
   const as=[...new Set(S.reports.map(r=>r.asOf))].map(longDate).join(', ');
   $('#asof').textContent='As on '+as+' · '+S.reports.map(r=>bn(r.brandCode)).join(', ')+' · excluded parties not counted';
@@ -294,7 +300,7 @@ function fullText(g,o={}){
     out.push('*'+b.brand+': Overdue '+inr(bo)+' · Due '+inr(bd)+' · Total '+inr(bo+bd)+'*','');
   }
   out.push('*Summary*','Total outstanding: *'+inr(R.amt)+'*','Overdue (above '+od+' days): *'+inr(R.oa)+'*','Due (up to '+od+' days): '+inr(R.da));
-  out.push('','Kindly clear the overdue amount at the earliest and share the payment details. Please ignore if already paid.','','Regards,',S.settings.sign);
+  out.push('','Kindly clear the overdue amount at the earliest and share the payment details. Please ignore if already paid.','','Regards,',signName());
   return out.join('\n');
 }
 async function fullSlip(g,o={}){
@@ -355,7 +361,7 @@ function waText(g,o={}){
   }
   out.push('*'+(BB.length>1?'Grand total':'Total')+' overdue (above '+S.settings.od+' days): '+inr(R.amt)+'*');
   if(R.tot-R.amt>1)out.push('Bills within '+S.settings.od+' days (not yet overdue): '+inr(R.tot-R.amt));
-  out.push('','Kindly arrange the payment at the earliest and share the payment details. Please ignore if already paid.','','Regards,',S.settings.sign);
+  out.push('','Kindly arrange the payment at the earliest and share the payment details. Please ignore if already paid.','','Regards,',signName());
   return out.join('\n');
 }
 async function slipCanvas(title,sub,sections,totalLbl,total,foot){
@@ -623,7 +629,7 @@ function renderUp(){
   <div class="grid2">
   <label class="f">Overdue after (days)<input type="number" id="s_od" min="0" value="${S.settings.od}"></label>
   <label class="f">Hide ledgers below (₹)<input type="number" id="s_min" min="0" value="${S.settings.min}"></label>
-  <label class="f">Sign-off name<input type="text" id="s_sign" value="${esc(S.settings.sign)}"></label></div>
+  ${WEB?`<div class="f"><span style="font-size:14px;font-weight:600">Signed in as</span><div class="bar" style="margin:0"><b>${esc(signName())}</b><button class="btn o" id="s_out">Switch user</button></div><span class="note">WhatsApp texts are signed with this name.</span></div>`:`<label class="f">Sign-off name<input type="text" id="s_sign" value="${esc(S.settings.sign)}"></label>`}</div>
   <div class="acts"><button class="btn" id="s_save">Save settings</button></div>
   <p class="note">${WEB?'Data, sent marks and settings are saved online and shared by everyone using this app.':OFFLINE?'Offline copy: data, sent marks and settings are saved in this browser on this computer only.':db?'Data, sent marks and settings are saved with this page and show on any device you open it on.':'Saving is unavailable in this view – changes last until you close the page.'}</p>
   <h2>Share settings between copies</h2>
@@ -640,7 +646,8 @@ function renderUp(){
   $('#imst').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(d.kind!=='salon-os-settings')throw new Error('Not a settings file');
     S.settings={...S.settings,...d.settings};for(const [c,v] of Object.entries(d.sent||{}))if(!S.sent[c]||S.sent[c]<v)S.sent[c]=v;
     await save('settings');await save('sent');build();render();toast('Settings imported')}catch(err){$('#stmsg').textContent='Could not import: '+err.message}};
-  $('#s_save').onclick=async()=>{S.settings.od=+$('#s_od').value||30;S.settings.min=+$('#s_min').value||0;S.settings.sign=$('#s_sign').value.trim()||'Accounts';await save('settings');build();render();toast('Settings saved')};
+  if($('#s_out'))$('#s_out').onclick=()=>{localStorage.removeItem('salonos_ok');location.reload()};
+  $('#s_save').onclick=async()=>{S.settings.od=+$('#s_od').value||30;S.settings.min=+$('#s_min').value||0;S.settings.sign=$('#s_sign')?($('#s_sign').value.trim()||'Accounts'):S.settings.sign;await save('settings');build();render();toast('Settings saved')};
 }
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
 async function ingest(files){
@@ -669,7 +676,8 @@ async function save(what){
       if(what==='settings')await db.doc('os/settings').set({settings:S.settings});}catch(e){toast('Could not save')}
 }
 
-function render(){if(!S.reports.length&&view!=='up')view='up';header();document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===view));
+let autoUp=false;
+function render(){if(!S.reports.length&&view!=='up'){view='up';autoUp=true}header();document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===view));
   if(view==='rem')renderRem();else if(view==='gl')renderGl();else if(view==='bk'||view==='fs')renderBulk();else renderUp()}
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b){if(view!==b.dataset.v){bkSel=null;bkDone=null}view=b.dataset.v;render()}};
 $('#main').addEventListener('click',e=>{if(e.target.matches('input[type=checkbox]'))return;const tf=e.target.closest('[data-tf],[data-sf]');if(tf){if(tf.dataset.tf)typeF=tf.dataset.tf;else sentF=tf.dataset.sf;renderRem();return}const t=e.target.closest('[data-g],[data-b],[data-gb],[data-gt]');if(!t)return;
@@ -682,10 +690,10 @@ build();render();
 
 (async()=>{
   if(WEB){
-    const gate=()=>new Promise(res=>{if(localStorage.getItem('salonos_ok')===APP_PIN)return res();
-      const d=document.createElement('div');d.className='sheet on';d.innerHTML=`<div class="panel" style="max-width:380px;margin-top:12vh"><h2>Salon OS</h2><p class="note">Sanya Pharma · Shivit Corporation</p><label class="f">Your name<input type="text" id="lg_who" autocomplete="name"></label><label class="f" style="margin-top:10px">Password<input type="password" id="lg_pw"></label><p class="note" id="lg_err" style="color:var(--red)"></p><div class="acts"><button class="btn" id="lg_go">Sign in</button></div></div>`;
-      document.body.appendChild(d);const go=()=>{if($('#lg_pw').value===APP_PIN){localStorage.setItem('salonos_ok',APP_PIN);localStorage.setItem('salonos_who',$('#lg_who').value.trim());d.remove();res()}else $('#lg_err').textContent='Wrong password'};
-      $('#lg_go').onclick=go;$('#lg_pw').onkeydown=e=>{if(e.key==='Enter')go()};$('#lg_who').value=localStorage.getItem('salonos_who')||''});
+    const gate=()=>new Promise(res=>{if(localStorage.getItem('salonos_ok')===APP_PIN&&USERS.includes(localStorage.getItem('salonos_who')))return res();
+      const d=document.createElement('div');d.className='sheet on';d.innerHTML=`<div class="panel" style="max-width:380px;margin-top:12vh"><h2>Salon OS</h2><p class="note">Sanya Pharma · Shivit Corporation</p><label class="f">User<select id="lg_who">${USERS.map(u=>`<option>${u}</option>`).join('')}</select></label><label class="f" style="margin-top:10px">Password<input type="password" id="lg_pw"></label><p class="note" id="lg_err" style="color:var(--red)"></p><div class="acts"><button class="btn" id="lg_go">Sign in</button></div></div>`;
+      document.body.appendChild(d);const go=()=>{if($('#lg_pw').value===APP_PIN){localStorage.setItem('salonos_ok',APP_PIN);localStorage.setItem('salonos_who',$('#lg_who').value);d.remove();res()}else $('#lg_err').textContent='Wrong password'};
+      $('#lg_go').onclick=go;$('#lg_pw').onkeydown=e=>{if(e.key==='Enter')go()};if(USERS.includes(localStorage.getItem('salonos_who')))$('#lg_who').value=localStorage.getItem('salonos_who')});
     await gate();
     try{
       await loadScript('https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js');
@@ -695,7 +703,7 @@ build();render();
       fbRef.on('value',snap=>{const v=snap.val()||{};const P=k=>{try{return v[k]&&v[k].json?JSON.parse(v[k].json):null}catch(e){return null}};
         const A=P('reports'),B=P('sent'),C=P('settings');
         S.reports=Array.isArray(A)?A:[];S.sent=B||{};if(C)S.settings={...S.settings,...C};
-        build();if($('#sheet').classList.contains('on')||(view==='up'&&S.reports.length))header();else render()},
+        build();if(autoUp&&S.reports.length){autoUp=false;view='rem';render()}else if($('#sheet').classList.contains('on')||(view==='up'&&S.reports.length))header();else render()},
         err=>{$('#asof').textContent='Could not connect to the database: '+err.message});
     }catch(e){$('#asof').textContent='Could not load the database library – check the internet connection.'}
     return;
