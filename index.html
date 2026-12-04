@@ -88,6 +88,7 @@ label.f{display:grid;gap:4px;font-size:14px;font-weight:600}
   <button role="tab" data-v="up" aria-selected="false">Update data &amp; settings</button>
   <button role="tab" data-v="mb" aria-selected="false" hidden>Marico budget</button>
   <button role="tab" data-v="noc" aria-selected="false" hidden>NOC</button>
+  <button role="tab" data-v="mi" aria-selected="false" hidden>Misc ledger</button>
 </nav>
 <main class="band" id="main"></main>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="panel" id="panel"></div></div>
@@ -156,12 +157,12 @@ const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearT
 
 const OFFLINE=false,WEB=true;
 const FB_CONFIG={apiKey:"AIzaSyBJcohYrAYOMn-C_qdbPXMwOeMyGy8Sw1M",authDomain:"fintech-nd.firebaseapp.com",databaseURL:"https://fintech-nd-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"fintech-nd",storageBucket:"fintech-nd.firebasestorage.app",messagingSenderId:"577595905463",appId:"1:577595905463:web:69beb0a824b0d972560432"};
-const APP_VER='v1.3 · 04 Dec 2026';
+const APP_VER='v1.4 · 04 Dec 2026';
 const FB_PATH='salonos/v1',APP_PIN='sanya',USERS=['Nihit Dalmia','Manish Kumar','Rahul Raj'];
 // per-user password (falls back to APP_PIN) and the tabs each user sees
 const USER_PIN={},pinOf=u=>USER_PIN[u]||APP_PIN;
-const SALON_TABS=['rem','gl','bk','fs','up'],ROLES={'Nihit Dalmia':[...SALON_TABS,'mb','noc'],'Manish Kumar':SALON_TABS,'Rahul Raj':['mb','noc']};
-const whoNow=()=>localStorage.getItem('salonos_who')||'',tabsOf=()=>ROLES[whoNow()]||SALON_TABS,canSalon=()=>tabsOf().includes('rem'),MBV=v=>v==='mb'||v==='noc';
+const SALON_TABS=['rem','gl','bk','fs','up'],ROLES={'Nihit Dalmia':[...SALON_TABS,'mb','noc','mi'],'Manish Kumar':SALON_TABS,'Rahul Raj':['mb','noc']};
+const whoNow=()=>localStorage.getItem('salonos_who')||'',tabsOf=()=>ROLES[whoNow()]||SALON_TABS,canSalon=()=>tabsOf().includes('rem'),MBV=v=>v==='mb'||v==='noc'||v==='mi';
 const signName=()=>{if(WEB){const w=localStorage.getItem('salonos_who');if(USERS.includes(w))return w}return S.settings.sign};
 let fbRef=null;
 let S={reports:JSON.parse($('#seed').textContent),sent:{},settings:{min:500,od:30,sign:'Nihit Dalmia',excluded:[],links:[]}};
@@ -703,7 +704,7 @@ async function save(what){
 let autoUp=false;
 function render(){const tabs=WEB?tabsOf():SALON_TABS;if(!tabs.includes(view))view=tabs[0];
   if(!S.reports.length&&!MBV(view)&&canSalon()){view='up';autoUp=true}header();document.querySelectorAll('nav button').forEach(b=>{b.hidden=!tabs.includes(b.dataset.v);b.setAttribute('aria-selected',b.dataset.v===view)});
-  if(view==='mb')renderMB();else if(view==='noc')renderNOC();else if(view==='rem')renderRem();else if(view==='gl')renderGl();else if(view==='bk'||view==='fs')renderBulk();else renderUp()}
+  if(view==='mb')renderMB();else if(view==='noc')renderNOC();else if(view==='mi')renderMI();else if(view==='rem')renderRem();else if(view==='gl')renderGl();else if(view==='bk'||view==='fs')renderBulk();else renderUp()}
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b&&(!WEB||tabsOf().includes(b.dataset.v))){if(view!==b.dataset.v){bkSel=null;bkDone=null}view=b.dataset.v;render()}};
 $('#main').addEventListener('click',e=>{if(e.target.matches('input[type=checkbox]'))return;const tf=e.target.closest('[data-tf],[data-sf]');if(tf){if(tf.dataset.tf)typeF=tf.dataset.tf;else sentF=tf.dataset.sf;renderRem();return}const t=e.target.closest('[data-g],[data-b],[data-gb],[data-gt]');if(!t)return;
   if(t.dataset.g)openParty(t.dataset.g);else if(t.dataset.b){brandF=t.dataset.b;renderRem()}else if(t.dataset.gb){glBrand=t.dataset.gb;renderGl()}else{const id=t.dataset.gt;if(glTabs.has(id)){if(glTabs.size>1)glTabs.delete(id)}else glTabs.add(id);renderGl()}});
@@ -727,6 +728,7 @@ function mbTotals(){let inc=0,exp=0;for(const e of mbList()){if(e.t==='inc')inc+
 function headerMB(){
   const T=mbTotals();$('#ttl').textContent=view==='noc'?'Marico NOC tracker':'Marico budget';
   if(view==='noc'){headerNOC();return}
+  if(view==='mi'){$('#ttl').textContent='Marico misc ledger income';headerMI();return}
   $('#asof').textContent=!mbRef?'Connecting…':MB.loaded?mbList().length+' entries · CN received from Marico vs expenses issued'+(MB.meta.lastDump?' · last CN/DN dump '+longDate(MB.meta.lastDump.on||'')+' by '+(MB.meta.lastDump.by||''):''):'Loading…';
   $('#kpis').innerHTML=`<div class="k"><span>CN received (Cr)</span><b>${inr(T.inc)}</b></div><div class="k"><span>Expenses issued (Dr)</span><b>${inr(T.exp)}</b></div><div class="k hl"><span>Budget balance</span><b>${inr(T.bal)}</b></div><div class="k"><span>Not in budget</span><b>${mbList().filter(e=>e.t==='memo').length}</b></div>`}
 async function mbConnect(){
@@ -734,7 +736,7 @@ async function mbConnect(){
   mbRef=firebase.app().database().ref(MB_PATH);
   mbRef.child('entries').on('value',s=>{MB.entries=s.val()||{};MB.loaded=true;if(view==='mb'){if(!$('#sheet').classList.contains('on'))render();else headerMB()}},err=>{$('#asof').textContent='Could not read Marico data: '+err.message});
   mbRef.child('meta').on('value',s=>{MB.meta=s.val()||{};if(view==='mb')headerMB()});
-  nocConnect();
+  nocConnect();if(tabsOf().includes('mi'))miscConnect();
 }
 async function mbPut(id,e){if(!mbRef){toast('Not connected – not saved');return false}
   try{await mbRef.child('entries/'+id).set({...e,by:signName(),at:Date.now()});return true}catch(err){toast('Could not save: '+(err.message||err));return false}}
@@ -904,13 +906,13 @@ async function mbExcel(){try{await mbXLSX();const L=mbLedger(),T=mbTotals();
   const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});await dl.save({filename:'Marico_budget_ledger_'+todayISO()+'.xlsx',data:new Blob([out])})}catch(err){toast('Could not make the Excel: '+(err.message||err))}}
 // ---- NOC tracker: CFA shortage / damage / return / L&D claims vs Marico credits (Firebase marico/v1/noc) ----
 let NOC={items:{},loaded:false},nocF={st:'open',q:''};
-const NOC_TYPES=['Shortage','Damage','Saleable return','Low shelf life return','Wrong MRP return','Non-moving return','Invoice cancellation','L&D','Other'];
+const NOC_TYPES=['Budget claim','Shortage','Damage','Saleable return','Low shelf life return','Wrong MRP return','Non-moving return','Invoice cancellation','L&D','Other'];
 const NOC_ST=['CN pending','Replacement pending','Approval pending','Partly settled','To verify','CN received','Replacement received','Resolved'];
 const nocOpen=x=>!['CN received','Replacement received','Resolved'].includes(x.st);
 const nocList=()=>Object.keys(NOC.items).map(k=>({...NOC.items[k],id:k})).filter(x=>x&&x.d);
 function nocConnect(){if(!mbRef)return;mbRef.child('noc').on('value',s=>{NOC.items=s.val()||{};NOC.loaded=true;if(view==='noc'){if(!$('#sheet').classList.contains('on'))render();else headerMB()}})}
 function headerNOC(){const L=nocList(),o=L.filter(nocOpen);const ov=o.reduce((a,x)=>a+(+x.amt||0),0);
-  $('#asof').textContent=NOC.loaded?L.length+' CFA claims · draft from mails since Apr-25 – to be tallied with Marico ledger & NOC tracker':'Loading…';
+  $('#asof').textContent=NOC.loaded?L.length+' claims · NOC tracker (Rahul, 04-12-26) + mail / Marico ledger additions':'Loading…';
   $('#kpis').innerHTML=`<div class="k"><span>Open claims</span><b>${o.length}</b></div><div class="k hl"><span>Open value (known)</span><b>${inr(ov)}</b></div><div class="k"><span>Settled</span><b>${L.length-o.length}</b></div><div class="k"><span>Value not known</span><b>${o.filter(x=>!(+x.amt)).length}</b></div>`}
 function renderNOC(){
   if(!NOC.loaded){$('#main').innerHTML='<p class="empty">Loading the NOC tracker…</p>';return}
@@ -921,7 +923,7 @@ function renderNOC(){
   <div class="filters"><div class="frow"><span class="fl">Show</span><div class="chips">${chip('open','Open')}${chip('done','Settled')}${chip('all','All')}</div></div>
    <div class="frow"><span class="fl">Search</span><div class="srch"><input type="search" id="n_q" placeholder="Invoice, PRN, item, CN no…" value="${esc(nocF.q)}"></div></div></div>
   ${rows.length?`<div class="list">${rows.map(x=>`<button class="row" data-nc="${esc(x.id)}"><span><span class="n">${esc(x.ty)} · ${esc(x.ref||'')}</span>${x.docs&&Object.keys(x.docs).length?' 📎':''}<div class="m">${dmy(x.d)} · ${esc(x.items||'')}</div><div class="m"><span class="tag ${nocOpen(x)?'d':'s'}">${esc(x.st)}</span>${x.cn?'CN '+esc(x.cn)+(x.cnd?' dt '+dmy(x.cnd):'')+' · ':''}${esc(x.rem||'')}</div></span><span class="a">${+x.amt?inr(x.amt):'—'}</span></button>`).join('')}</div>`:'<p class="empty">No claims match.</p>'}
-  <p class="note">Draft built from CFA / depot mails (Apr-25 onwards). The Marico CN/DN dump has no sales-return or L&amp;D lines, so purchase-return CNs will be tallied with the Marico ledger once shared. Mark replacement stock received from the CFA as "Replacement received".</p>`;
+  <p class="note">Rows from Rahul's NOC tracker, with return CNs matched against the Marico ledger (14211); rows marked "From mails" or "Marico ledger" were added from mails / ledger. Mark replacement stock received from the CFA as "Replacement received".</p>`;
   $('#n_add').onclick=()=>nocEdit(null);$('#n_xl').onclick=nocExcel;
   $('#n_q').oninput=e=>{nocF.q=e.target.value;const p=e.target.selectionStart;renderNOC();const n=$('#n_q');n.focus();n.setSelectionRange(p,p)};
 }
@@ -963,6 +965,73 @@ async function nocExcel(){try{await mbXLSX();const rows=[['Date raised','Type','
   for(const x of nocList().sort((a,b)=>a.d.localeCompare(b.d)))rows.push([dmy(x.d),x.ty,x.ref,x.items||'',+x.amt||'',x.st,x.cn||'',x.cnd?dmy(x.cnd):'',x.fu?dmy(x.fu):'',x.rem||'']);
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'NOC tracker');
   await dl.save({filename:'Marico_NOC_tracker_'+todayISO()+'.xlsx',data:new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})])})}catch(err){toast('Could not make the Excel: '+(err.message||err))}}
+
+// ---- Misc ledger income: Marico ledger credits/debits not in the CN/DN dump (Nihit only) – Firebase marico/v1/misc ----
+let MISC={items:{},loaded:false};
+const miscList=()=>Object.keys(MISC.items).map(k=>({...MISC.items[k],id:k})).filter(x=>x&&x.d).sort((a,b)=>a.d.localeCompare(b.d));
+function miscConnect(){if(!mbRef)return;mbRef.child('misc').on('value',s=>{MISC.items=s.val()||{};MISC.loaded=true;if(view==='mi'){if(!$('#sheet').classList.contains('on'))render();else headerMB()}})}
+function headerMI(){const L=miscList();const cr=L.reduce((a,x)=>a+(+x.cr||0),0),dr=L.reduce((a,x)=>a+(+x.dr||0),0);
+  $('#asof').textContent=MISC.loaded?L.length+' Marico ledger entries not in the CN/DN dump – kept outside the budget tracker':'Loading…';
+  $('#kpis').innerHTML=`<div class="k"><span>Credits</span><b>${inr(cr)}</b></div><div class="k"><span>Debits</span><b>${inr(dr)}</b></div><div class="k hl"><span>Net misc income</span><b>${inr(cr-dr)}</b></div>`}
+function renderMI(){
+  if(!MISC.loaded){$('#main').innerHTML='<p class="empty">Loading…</p>';return}
+  const L=miscList();let bal=0;
+  $('#main').innerHTML=`<div class="acts" style="margin-top:0"><button class="btn" id="mi_add">+ Add entry</button><label class="btn o" tabindex="0">Check Marico ledger (SAP Excel)<input type="file" id="mi_led" accept=".xlsx,.xls" hidden></label><button class="btn o" id="mi_xl">Download Excel</button></div>
+  ${L.length?`<div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Particulars</th><th class="r">Amount</th><th class="r">Net</th></tr></thead><tbody>${L.map(x=>{bal+=(+x.cr||0)-(+x.dr||0);return `<tr data-mi="${esc(x.id)}" style="cursor:pointer"><td style="white-space:nowrap">${dmy(x.d)}</td><td><b style="font-weight:700">${esc(x.txt)}</b>${x.docs&&Object.keys(x.docs).length?' 📎':''}<div class="note">${esc([x.ty,x.doc].filter(Boolean).join(' · '))}${x.rem?' — '+esc(x.rem):''}</div></td><td class="r" style="color:${+x.cr?'var(--ok)':'var(--red)'}">${+x.cr?'+'+num2(x.cr):'−'+num2(x.dr)}</td><td class="r">${num2(bal)}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="empty">No entries.</p>'}
+  <p class="note">Credits and debits seen in the Marico customer ledger (14211) that are not in the CSNG CN/DN dump. They are not counted in the Marico budget. "Check Marico ledger" lists any new such entries in an uploaded SAP ledger.</p>`;
+  $('#mi_add').onclick=()=>miEdit(null);$('#mi_xl').onclick=miExcel;$('#mi_led').onchange=e=>miLedger(e.target.files[0]);
+}
+$('#main').addEventListener('click',e=>{if(view!=='mi')return;const r=e.target.closest('[data-mi]');if(r)miEdit(r.dataset.mi)});
+function miEdit(id){const x=id?{...MISC.items[id]}:{d:todayISO(),doc:'',ty:'',txt:'',cr:'',dr:'',rem:'',docs:{}};const docs=x.docs||{};const pend={};
+  $('#panel').innerHTML=`<button class="x" id="close" aria-label="Close">×</button><h2>${id?'Edit misc entry':'Add misc ledger entry'}</h2>
+  <div class="grid2" style="margin-top:12px">
+   <label class="f">Date<input type="date" id="q_d" value="${esc(x.d)}"></label>
+   <label class="f">Doc no.<input type="text" id="q_doc" value="${esc(x.doc)}"></label>
+   <label class="f">Doc type<input type="text" id="q_ty" value="${esc(x.ty)}" placeholder="K1 / RK / AT / JA"></label>
+   <label class="f" style="grid-column:1/-1">Particulars<input type="text" id="q_txt" value="${esc(x.txt)}"></label>
+   <label class="f">Credit (₹)<input type="number" id="q_cr" step="0.01" min="0" value="${esc(x.cr||'')}"></label>
+   <label class="f">Debit (₹)<input type="number" id="q_dr" step="0.01" min="0" value="${esc(x.dr||'')}"></label>
+   <label class="f" style="grid-column:1/-1">Remarks<input type="text" id="q_rem" value="${esc(x.rem)}"></label></div>
+  <h3 style="margin:16px 0 6px;font-size:16px">Documents</h3>
+  <div id="q_docs">${Object.keys(docs).length?Object.entries(docs).map(([k,n])=>`<div class="bar" style="margin:4px 0"><button class="btn o" data-od="${esc(k)}">📎 ${esc(n)}</button><button class="chip" data-dd="${esc(k)}">Remove</button></div>`).join(''):'<p class="note" style="margin:0">None attached.</p>'}</div>
+  <label class="btn o" tabindex="0" style="margin-top:6px">Attach document (photo / PDF – reduced to 500 KB)<input type="file" id="q_file" accept="image/*,application/pdf" hidden></label>
+  <p class="note" id="q_msg" aria-live="polite"></p>
+  <div class="acts"><button class="btn" id="q_save">Save</button>${id?'<button class="btn o" id="q_del" style="color:var(--red)">Delete</button>':''}<button class="btn o" id="q_cancel">Cancel</button></div>`;
+  $('#sheet').classList.add('on');$('#close').onclick=$('#q_cancel').onclick=closeSheet;
+  $('#q_file').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;$('#q_msg').textContent='Reading '+f.name+'…';
+    try{const r=await mbFileData(f);const k='d'+Date.now().toString(36);const nm=r.note&&/^data:image\/jpeg/.test(r.data)?f.name.replace(/\.[^.]+$/,'')+'.jpg':f.name;
+      pend[k]={name:nm,mime:r.data.slice(5,r.data.indexOf(';')),data:r.data,size:dataBytes(r.data)};docs[k]=nm;
+      $('#q_docs').insertAdjacentHTML('beforeend',`<div class="bar" style="margin:4px 0"><span class="tag">new</span> ${esc(nm)} · ${Math.round(dataBytes(r.data)/1024)} KB</div>`);$('#q_msg').textContent=(r.note?r.note+' · ':'')+'Will upload when you save.'}catch(err){$('#q_msg').textContent='Could not attach: '+(err.message||err)}};
+  $('#q_docs').onclick=async ev=>{const o=ev.target.closest('[data-od]'),d=ev.target.closest('[data-dd]');if(o)mbOpenDoc(o.dataset.od);
+    if(d&&confirmDel()){delete docs[d.dataset.dd];if(id)await mbRef.child('docs/'+d.dataset.dd).remove().catch(()=>{});d.parentNode.remove()}};
+  $('#q_save').onclick=async()=>{const r={d:$('#q_d').value,doc:normDoc($('#q_doc').value),ty:$('#q_ty').value.trim(),txt:$('#q_txt').value.trim(),cr:Math.round((parseFloat($('#q_cr').value)||0)*100)/100,dr:Math.round((parseFloat($('#q_dr').value)||0)*100)/100,rem:$('#q_rem').value.trim(),docs,src:x.src||'manual',by:signName(),at:Date.now()};
+    if(!r.d||!r.txt||!(r.cr>0||r.dr>0)){$('#q_msg').textContent='Date, particulars and an amount are needed.';return}
+    $('#q_save').disabled=true;
+    try{for(const [k,v] of Object.entries(pend))await mbRef.child('docs/'+k).set({...v,by:signName(),at:Date.now()});await mbRef.child('misc/'+(id||newId())).set(r);closeSheet();toast('Saved')}catch(err){$('#q_msg').textContent='Could not save: '+(err.message||err);$('#q_save').disabled=false}};
+  if(id)$('#q_del').onclick=async()=>{if(!confirm('Delete this entry?'))return;try{for(const k of Object.keys(docs))await mbRef.child('docs/'+k).remove();await mbRef.child('misc/'+id).remove();closeSheet();toast('Deleted')}catch(err){toast('Could not delete: '+(err.message||err))}};
+}
+// scan an SAP customer ledger export: claim-type lines whose doc no. is not in the budget, not-in-budget list or misc list
+async function miLedger(f){if(!f)return;
+  try{await mbXLSX();const wb=XLSX.read(await f.arrayBuffer(),{cellDates:true});const A=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});
+    const H=(A[0]||[]).map(h=>String(h).trim().toLowerCase());const c=n=>H.findIndex(h=>h.startsWith(n));
+    const ix={doc:c('document number'),ty:c('document type'),d:c('document date'),amt:c('amount in local'),txt:c('text')};
+    if(ix.doc<0||ix.amt<0){toast('Not a SAP ledger export – "Document Number" / "Amount in local currency" not found');return}
+    const known=new Set([...mbList().map(e=>e.ref),...miscList().map(x=>x.doc)].filter(Boolean).map(String));
+    const SKIP=['RV','IG','IA','HA','HC','KC'];const out=[];
+    for(const r of A.slice(1)){const doc=normDoc(r[ix.doc]),ty=String(r[ix.ty]||'').trim();if(!doc||SKIP.includes(ty))continue;
+      const txt=String(r[ix.txt]||'').trim();if(/^Consolidated/i.test(txt))continue;if(known.has(doc))continue;
+      out.push({d:xlDate(r[ix.d]),doc,ty,txt:txt||'(no text)',amt:+r[ix.amt]||0})}
+    $('#panel').innerHTML=`<button class="x" id="close" aria-label="Close">×</button><h2>Ledger check</h2><p class="note">${esc(f.name)} · ${out.length} claim-type entries not found in the budget or misc ledger (secondary / TOT consolidated claims skipped)</p>
+    ${out.length?out.map((x,i)=>`<label style="display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--ln)"><input type="checkbox" data-li="${i}" checked style="margin-top:4px"><span>${dmy(x.d)} · ${esc(x.ty)} ${esc(x.doc)} · ${esc(x.txt)} · <b>${x.amt<0?'Cr '+num2(-x.amt):'Dr '+num2(x.amt)}</b></span></label>`).join(''):'<p class="note">Nothing new.</p>'}
+    <div class="acts"><button class="btn" id="l_add"${out.length?'':' disabled'}>Add selected to misc ledger</button><button class="btn o" id="l_close">Close</button></div>`;
+    $('#sheet').classList.add('on');$('#close').onclick=$('#l_close').onclick=closeSheet;
+    $('#l_add').onclick=async()=>{let n=0;for(const c of document.querySelectorAll('[data-li]')){if(!c.checked)continue;const x=out[+c.dataset.li];
+      try{await mbRef.child('misc/'+newId()).set({d:x.d,doc:x.doc,ty:x.ty,txt:x.txt,cr:x.amt<0?-x.amt:0,dr:x.amt>0?x.amt:0,rem:'Added from ledger check '+todayISO(),src:'ledger',by:signName(),at:Date.now()});n++}catch(e){}}
+      closeSheet();toast(n+' added')}}catch(err){toast('Could not read the ledger: '+(err.message||err))}}
+async function miExcel(){try{await mbXLSX();let bal=0;const rows=[['Date','Doc type','Doc no','Particulars','Credit','Debit','Net','Remarks']];
+  for(const x of miscList()){bal+=(+x.cr||0)-(+x.dr||0);rows.push([dmy(x.d),x.ty||'',x.doc||'',x.txt,+x.cr||'',+x.dr||'',Math.round(bal*100)/100,x.rem||''])}
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'Misc ledger income');
+  await dl.save({filename:'Marico_misc_ledger_income_'+todayISO()+'.xlsx',data:new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})])})}catch(err){toast('Could not make the Excel: '+(err.message||err))}}
 
 build();render();
 
