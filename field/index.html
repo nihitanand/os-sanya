@@ -160,7 +160,7 @@ const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearT
 
 const OFFLINE=false,WEB=true;
 const FB_CONFIG={apiKey:"AIzaSyBJcohYrAYOMn-C_qdbPXMwOeMyGy8Sw1M",authDomain:"fintech-nd.firebaseapp.com",databaseURL:"https://fintech-nd-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"fintech-nd",storageBucket:"fintech-nd.firebasestorage.app",messagingSenderId:"577595905463",appId:"1:577595905463:web:69beb0a824b0d972560432"};
-const APP_VER='v1.6 · 04 Dec 2026';
+const APP_VER='v1.7 · 04 Dec 2026';
 const FB_PATH='salonos/v1',APP_PIN='sanya',USERS=['Nihit Dalmia','Manish Kumar','Rahul Raj'];
 // per-user password (falls back to APP_PIN) and the tabs each user sees
 const USER_PIN={},pinOf=u=>USER_PIN[u]||APP_PIN;
@@ -169,7 +169,7 @@ const whoNow=()=>localStorage.getItem('salonos_who')||'',tabsOf=()=>ROLES[whoNow
 const signName=()=>{if(WEB){const w=localStorage.getItem('salonos_who');if(USERS.includes(w))return w}return S.settings.sign};
 let fbRef=null;
 const FIELD=/^\/field(\/|$)/.test(location.pathname)||location.hash==='#field';
-let S={reports:JSON.parse($('#seed').textContent),sent:{},settings:{min:500,od:30,sign:'Nihit Dalmia',excluded:[],links:[]},remarks:{}};
+let S={reports:JSON.parse($('#seed').textContent),sent:{},settings:{min:500,od:30,sign:'Nihit Dalmia',excluded:[],links:[]},remarks:{},assign:{}};
 if(OFFLINE){
   const seedSt=JSON.parse(document.getElementById('seedst').textContent||'{}');
   if(seedSt.settings)S.settings={...S.settings,...seedSt.settings};if(seedSt.sent)S.sent=seedSt.sent;
@@ -711,77 +711,121 @@ async function save(what){
 }
 
 // ---- field force remarks ----
-let fq='',fF='all',fWho='';try{fWho=localStorage.getItem('salonos_field')||''}catch(e){}
-const RSTAT=['Payment promised','Cheque ready','Part payment received','Dispute / query','Not reachable','Visited – no response','Other'];
+let fq='',fF='all',fAs='mine',fWho='';try{fWho=localStorage.getItem('salonos_field')||''}catch(e){}
+const PAYS=['Cheque ready','Part payment received','Full payment received'];
+const NOTES=['Payment promised','Dispute / query','Not reachable','Visited – no response','Other'];
+const RSTAT=[...PAYS,...NOTES];
 const BRCODE=s=>{s=String(s||'').toLowerCase().replace(/[^a-z0-9+]/g,'');return /wella|^wi$/.test(s)?'WI':/o3|^vb$/.test(s)?'VB':/defab|^df$/.test(s)?'DF':''};
 const fieldPeople=()=>(S.settings.field||[]).filter(Boolean).map(x=>{const [n,b]=String(x).split('|').map(s=>s.trim());return{n,b:(b||'').split(/[,\/&]+/).map(BRCODE).filter(Boolean)}});
 const fieldNames=()=>fieldPeople().map(p=>p.n);
-let fBr=null;
-function remarksOf(g){return Object.entries(S.remarks||{}).map(([id,r])=>({id,...r})).filter(r=>r&&Array.isArray(r.codes)&&r.codes.some(c=>g.codes.includes(c))).sort((a,b)=>(+b.at||0)-(+a.at||0))}
+const repsOf=br=>fieldPeople().filter(p=>p.b.includes(br)).map(p=>p.n);
+let fBr=null,fOpenRow=null,fEdit=null;
+const akey=k=>String(k).replace(/[.#$\[\]\/]/g,'_');
+const assignOf=(br,g)=>((S.assign||{})[br]||{})[akey(g.key)]||'';
+const isoOfMs=ms=>{const d=new Date(+ms);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const recN=r=>({...r,kind:PAYS.includes(r.status)?'pay':'note',amt:+(r.amt!=null?r.amt:r.pamt)||0,date:r.date||r.pdate||''});
+function remarksOf(g,br){return Object.entries(S.remarks||{}).map(([id,r])=>({id,...recN(r||{})})).filter(r=>Array.isArray(r.codes)&&r.codes.some(c=>g.codes.includes(c))&&(!br||br==='ALL'||!r.brand||r.brand===br)).sort((a,b)=>(+b.at||0)-(+a.at||0))}
 const dtm=ms=>{if(!ms)return '';const d=new Date(+ms);return d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'2-digit'})+', '+d.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})};
-const fupDue=r=>!!(r&&r.fup&&r.fup<=todayISO());
-function remHTML(r){const bits=[];if(r.pamt||r.pdate)bits.push('Promised '+(r.pamt?inr(r.pamt):'')+(r.pdate?' by '+dmy(r.pdate):''));if(r.fup)bits.push('Follow-up '+dmy(r.fup));
-  return `<div class="rem ${fupDue(r)?'due':''}"><b>${esc(r.status||'Remark')}</b>${bits.length?' · '+esc(bits.join(' · ')):''}${r.text?'<br>'+esc(r.text):''}<div class="meta">${esc(r.by||'')} · ${esc(dtm(r.at))}</div></div>`}
-function remTag(g){const r=remarksOf(g)[0];if(!r)return '';return `<span class="tag ${fupDue(r)?'x':''}">${fupDue(r)?'Follow-up due · ':''}${esc(r.status||'Remark')} · ${esc(dtm(r.at).split(',')[0])}</span>`}
+const asOfBr=br=>{const xs=S.reports.filter(r=>!br||br==='ALL'||r.brandCode===br).map(r=>r.asOf).sort();return xs.length?(br&&br!=='ALL'?xs[0]:xs[xs.length-1]):''};
+const counts=r=>r.kind==='pay'&&(r.date||isoOfMs(r.at))>asOfBr(r.brand||'ALL');
+const recvOf=(g,br)=>remarksOf(g,br).filter(counts).reduce((a,r)=>a+r.amt,0);
+function expOf(g,br){const R=remarksOf(g,br);const lp=R.find(r=>r.kind==='pay');const ln=R.find(r=>r.kind==='note'&&r.amt>0);return ln&&(!lp||(+ln.at>+lp.at))?ln.amt:0}
+const fupDue=r=>!!(r&&r.kind!=='pay'&&r.fup&&r.fup<=todayISO());
+function remBits(r){const b=[];if(r.kind==='pay'){if(r.amt)b.push('Paid '+inr(r.amt));if(r.date)b.push((r.status==='Cheque ready'?'chq ':'')+'dt '+dmy(r.date))}else{if(r.amt||r.date)b.push('Promised '+(r.amt?inr(r.amt):'')+(r.date?' by '+dmy(r.date):''))}if(r.fup)b.push('Follow-up '+dmy(r.fup));return b}
+function remHTML(r,editable){const bits=remBits(r);
+  return `<div class="rem ${fupDue(r)?'due':''}" style="${r.kind==='pay'?'border-color:#1d6b3a':''}"><b>${esc(r.status||'Remark')}</b>${r.brand?' <span class="tag">'+esc(bn(r.brand))+'</span>':''}${bits.length?' · '+esc(bits.join(' · ')):''}${r.text?'<br>'+esc(r.text):''}<div class="meta">${esc(r.by||'')} · ${esc(dtm(r.at))}${r.editedAt?' · edited '+esc(dtm(r.editedAt)):''}${editable?` · <a href="#" data-redit="${esc(r.id)}">✎ Edit</a>`:''}</div></div>`}
+function remTag(g){const r=remarksOf(g)[0];if(!r)return '';return `<span class="tag ${fupDue(r)?'x':r.kind==='pay'?'s':''}">${fupDue(r)?'Follow-up due · ':''}${esc(r.status||'Remark')}${r.amt?' '+esc(inr(r.amt)):''} · ${esc(dtm(r.at).split(',')[0])}</span>`}
 function billsHTML(g,br){const F=fullData(g,br&&br!=='ALL'?{brand:br,skipExcl:true}:{skipExcl:true}),od=S.settings.od;let o='';
   for(const b of byBrand(F,g)){const bo=b.led.reduce((a,x)=>a+x.oa,0),bd=b.led.reduce((a,x)=>a+x.da,0);
     o+=`<h3 style="margin:14px 0 4px;font-size:16px">${esc(b.firm)} · ${esc(b.brand)}</h3>`;
     for(const x of b.led){if(x.showName)o+=`<p style="margin:6px 0 2px;font-weight:700">▸ ${esc(x.l.name)}${x.loc?' <span class="note">· '+esc(x.loc)+'</span>':''}</p>`;
       o+=`<table class="fbill"><tbody>${x.bills.map(y=>`<tr><td>${esc(y.no)}</td><td>${esc(dmy(y.date))}</td><td class="r" style="${y.days>od?'color:var(--red);font-weight:700':''}">${y.onac?'181+':y.days}d</td><td class="r">${inr(y.os)}</td></tr>`).join('')}</tbody></table>`}
     o+=`<p class="note" style="text-align:right;margin:4px 0"><b style="color:var(--ink)">${esc(b.brand)}</b> · Overdue ${inr(bo)} · Due ${inr(bd)} · Total ${inr(bo+bd)}</p>`}
-  return o+`<div class="bar" style="justify-content:space-between;background:var(--pn);padding:10px;border-radius:8px"><span>Total OS <b>${inr(F.amt)}</b></span><span style="background:var(--y);color:#101418;padding:2px 8px;border-radius:4px">Overdue <b>${inr(F.oa)}</b></span><span>Due ${inr(F.da)}</span></div>`}
+  const rc=recvOf(g,br);
+  return o+`<div class="bar" style="justify-content:space-between;background:var(--pn);padding:10px;border-radius:8px"><span>Total OS <b>${inr(F.amt)}</b></span><span style="background:var(--y);color:#101418;padding:2px 8px;border-radius:4px">Overdue <b>${inr(F.oa)}</b></span><span>Due ${inr(F.da)}</span>${rc?`<span style="color:#1d6b3a">Received ${inr(rc)} → Net <b>${inr(Math.max(0,F.amt-rc))}</b></span>`:''}</div>`}
+function formHTML(r){const st=r?r.status:'';const pay=PAYS.includes(st);
+  return `<div class="rf" style="background:var(--pn);border-radius:10px;padding:10px;margin-top:8px">
+  <div class="grid2"><label class="f">Status<select class="r_st"><option value="">– choose –</option><optgroup label="Payment">${PAYS.map(s=>`<option ${s===st?'selected':''}>${s}</option>`).join('')}</optgroup><optgroup label="Follow-up">${NOTES.map(s=>`<option ${s===st?'selected':''}>${s}</option>`).join('')}</optgroup></select></label>
+  <label class="f"><span class="l_amt">${pay?'Payment amount (₹)':'Promised amount (₹)'}</span><input type="number" class="r_amt" inputmode="numeric" min="0" value="${r&&r.amt?r.amt:''}"></label>
+  <label class="f"><span class="l_dt">${pay?'Payment / cheque date':'Promised date'}</span><input type="date" class="r_dt" value="${r?esc(r.date):''}"></label>
+  <label class="f r_fuw" ${st==='Full payment received'?'hidden':''}>Next follow-up<input type="date" class="r_fu" value="${r?esc(r.fup||''):''}"></label></div>
+  <label class="f" style="margin-top:8px">Remark<textarea class="r_tx" rows="2" style="font:16px Manrope,sans-serif;padding:10px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--ink)">${r?esc(r.text||''):''}</textarea></label>
+  <p class="note r_msg" style="color:var(--red);margin:4px 0"></p>
+  <div class="acts" style="margin:4px 0"><button class="btn r_save">${r?'Save changes':'Save remark'}</button><button class="btn o r_cancel">Cancel</button></div></div>`}
+function bindForm(root,g,rec,done){const q=s=>root.querySelector(s);
+  const sync=()=>{const st=q('.r_st').value,pay=PAYS.includes(st);q('.l_amt').textContent=pay?'Payment amount (₹)':'Promised amount (₹)';q('.l_dt').textContent=pay?'Payment / cheque date':'Promised date';q('.r_fuw').hidden=st==='Full payment received';
+    if(st==='Full payment received'&&!q('.r_amt').value){q('.r_amt').value=Math.round(Math.max(0,fullData(g,fBr&&fBr!=='ALL'?{brand:fBr,skipExcl:true}:{skipExcl:true}).amt-recvOf(g,fBr)))}if(pay&&!q('.r_dt').value)q('.r_dt').value=todayISO()};
+  q('.r_st').onchange=sync;q('.r_cancel').onclick=e=>{e.preventDefault();done(false)};
+  q('.r_save').onclick=async e=>{e.preventDefault();const st=q('.r_st').value,tx=q('.r_tx').value.trim(),amt=+q('.r_amt').value||0,pay=PAYS.includes(st);
+    if(!st&&!tx){q('.r_msg').textContent='Choose a status or write a remark.';return}
+    if(pay&&!amt){q('.r_msg').textContent='Enter the payment amount.';return}
+    if(!fbRef){q('.r_msg').textContent='Not connected – try again.';return}
+    const body={status:st,amt,date:q('.r_dt').value||'',fup:st==='Full payment received'?'':(q('.r_fu').value||''),text:tx};
+    q('.r_save').disabled=true;
+    try{if(rec){await fbRef.child('remarks/'+rec.id).update({...body,pamt:null,pdate:null,editedAt:firebase.database.ServerValue.TIMESTAMP,editedBy:fWho})}
+      else await fbRef.child('remarks').push({...body,codes:g.codes,name:g.name,brand:fBr&&fBr!=='ALL'?fBr:'',by:fWho,at:firebase.database.ServerValue.TIMESTAMP});
+      toast(rec?'Remark updated':'Remark saved');done(true)}catch(err){q('.r_msg').textContent='Could not save: '+(err.message||err);q('.r_save').disabled=false}};
+}
 function renderField(){
   document.body.classList.add('fieldmode');$('#ttl').textContent='Field remarks';
-  $('#asof').textContent=S.reports.length?'OS as on '+[...new Set(S.reports.map(r=>longDate(r.asOf)))].join(', ')+' · '+S.reports.map(r=>bn(r.brandCode)).join(', '):(fbRef?'No OS data yet.':'Loading…');
+  $('#asof').textContent=S.reports.length?'OS as on '+[...new Set(S.reports.map(r=>longDate(r.asOf)))].join(', '):(fbRef?'No OS data yet.':'Loading…');
   if(!fWho){const names=fieldNames();
     $('#main').innerHTML=`<div class="panel" style="max-width:420px;border:1px solid var(--ln)"><h2>Who are you?</h2>${names.length?`<label class="f">Name<select id="fw">${fieldPeople().map(p=>`<option value="${esc(p.n)}">${esc(p.n)}${p.b.length?' – '+esc(p.b.map(bn).join(', ')):''}</option>`).join('')}</select></label>`:`<label class="f">Your name<input type="text" id="fw" autocomplete="name"></label>`}<div class="acts"><button class="btn" id="fwgo">Continue</button></div></div>`;
     $('#fwgo').onclick=()=>{const v=$('#fw').value.trim();if(!v)return;fWho=v;try{localStorage.setItem('salonos_field',v)}catch(e){}renderField()};return}
   if(!S.reports.length){$('#main').innerHTML='<p class="empty">Loading OS data…</p>';return}
-  const today=todayISO();const me=fieldPeople().find(p=>p.n===fWho);const myB=me&&me.b.length?me.b.filter(b=>S.reports.some(r=>r.brandCode===b)):null;
+  const me=fieldPeople().find(p=>p.n===fWho);const myB=me&&me.b.length?me.b.filter(b=>S.reports.some(r=>r.brandCode===b)):null;
   if(myB&&myB.length){if(!myB.includes(fBr))fBr=myB[0]}else if(fBr===null)fBr='ALL';
   const bo=fBr==='ALL'?{skipExcl:true}:{brand:fBr,skipExcl:true};
   const brOpts=myB&&myB.length?myB:['ALL',...S.reports.map(r=>r.brandCode)];
-  const L=groups.filter(g=>!isExcl(g)).map(g=>{const F=fullData(g,bo);const mx=Math.max(0,...F.led.flatMap(x=>x.bills.filter(b=>b.os>0).map(b=>b.days)));const Rm=remarksOf(g);return{g,F,mx,Rm,last:Rm[0]}}).filter(x=>x.F.amt>0);
-  const FF={all:x=>true,od:x=>x.F.oa>0,fup:x=>fupDue(x.last),none:x=>!x.Rm.length};
-  const rows=L.filter(x=>FF[fF](x)&&(!fq||x.g.name.toLowerCase().includes(fq))).sort((a,b)=>b.F.oa-a.F.oa||b.F.amt-a.F.amt);
+  const reps=fBr!=='ALL'?repsOf(fBr):[];const multi=reps.length>1;
+  const L=groups.filter(g=>!isExcl(g)).map(g=>{const F=fullData(g,bo);const mx=Math.max(0,...F.led.flatMap(x=>x.bills.filter(b=>b.os>0).map(b=>b.days)));const Rm=remarksOf(g,fBr);const rc=recvOf(g,fBr);
+    return{g,F,mx,Rm,last:Rm[0],rc,ex:expOf(g,fBr),as:multi?assignOf(fBr,g):''}}).filter(x=>x.F.amt>0);
+  const AS={mine:x=>!multi||!x.as||x.as===fWho,all:x=>true};
+  const base=L.filter(AS[fAs]);
+  const FF={all:x=>true,od:x=>x.F.oa>0,fup:x=>fupDue(x.last),rem:x=>x.Rm.length>0,paid:x=>x.rc>0,none:x=>!x.Rm.length};
+  const rows=base.filter(x=>FF[fF](x)&&(!fq||x.g.name.toLowerCase().includes(fq))).sort((a,b)=>b.F.oa-a.F.oa||b.F.amt-a.F.amt);
+  const tOS=base.reduce((a,x)=>a+x.F.amt,0),tRc=base.reduce((a,x)=>a+Math.min(x.rc,x.F.amt),0),tEx=base.reduce((a,x)=>a+x.ex,0);
   $('#main').innerHTML=`<div class="bar"><span class="note" style="margin:0">Signed in as</span><b>${esc(fWho)}</b><button class="btn o" id="fchg" style="min-height:36px;padding:6px 12px">Change</button><button class="btn o" id="fref" style="min-height:36px;padding:6px 12px">⟳ Refresh</button></div>
-  <div class="filters"><div class="frow"><span class="fl">Brand</span><div class="chips">${brOpts.map(c=>`<button class="chip" data-fb="${esc(c)}" aria-pressed="${fBr===c}">${c==='ALL'?'All brands':esc(bn(c))}</button>`).join('')}</div></div>
+  <div class="kpis" style="margin:6px 0 14px"><div class="k"><span>Total OS</span><b>${inr(tOS)}</b></div><div class="k" style="border-color:#1d6b3a"><span>Received / cheque</span><b style="color:#1d6b3a">${inr(tRc)}</b></div><div class="k hl"><span>Net OS</span><b>${inr(tOS-tRc)}</b></div><div class="k"><span>Expected (promised)</span><b>${inr(tEx)}</b></div></div>
+  <div class="filters">${brOpts.length>1?`<div class="frow"><span class="fl">Brand</span><div class="chips">${brOpts.map(c=>`<button class="chip" data-fb="${esc(c)}" aria-pressed="${fBr===c}">${c==='ALL'?'All brands':esc(bn(c))}</button>`).join('')}</div></div>`:''}
+  ${multi?`<div class="frow"><span class="fl">Salons</span><div class="chips"><button class="chip" data-fas="mine" aria-pressed="${fAs==='mine'}">Mine + unassigned<span class="cnt">${L.filter(AS.mine).length}</span></button><button class="chip" data-fas="all" aria-pressed="${fAs==='all'}">All ${esc(bn(fBr))}<span class="cnt">${L.length}</span></button></div></div>`:''}
   <div class="frow"><span class="fl">Find</span><div class="srch"><input type="search" id="fq" placeholder="Search salon" value="${esc(fq)}"></div></div>
-  <div class="frow"><span class="fl">Show</span><div class="chips">${[['all','All'],['od','Overdue 30+'],['fup','Follow-up due'],['none','No remark yet']].map(([k,l])=>`<button class="chip" data-ff="${k}" aria-pressed="${fF===k}">${l}<span class="cnt">${L.filter(FF[k]).length}</span></button>`).join('')}</div></div></div>
-  <div class="list">${rows.map(x=>`<button class="row" data-fg="${esc(x.g.key)}"><span><span class="n">${esc(x.g.name)}</span><br><span class="m">${[...new Set(x.F.led.map(l=>bn(l.l.brandCode)))].map(b=>`<span class="tag">${esc(b)}</span>`).join('')}<span class="tag ${x.mx>=50?'d':''}">${x.mx} days oldest</span>${remTag(x.g)}</span></span><span class="a">${inr(x.F.oa)}<br><span class="m">of ${inr(x.F.amt)} OS</span></span></button>`).join('')||'<p class="empty">No salons match.</p>'}</div>`;
+  <div class="frow"><span class="fl">Show</span><div class="chips">${[['all','All'],['od','Overdue 30+'],['fup','Follow-up due'],['rem','With remarks'],['paid','Payment received'],['none','No remark yet']].map(([k,l])=>`<button class="chip" data-ff="${k}" aria-pressed="${fF===k}">${l}<span class="cnt">${base.filter(FF[k]).length}</span></button>`).join('')}</div></div></div>
+  <div class="list">${rows.map(x=>{const k=esc(x.g.key),r=x.last;return `<div class="row" style="display:block;cursor:default;padding:12px 4px">
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px"><span><span class="n">${esc(x.g.name)}</span><br><span class="m"><span class="tag ${x.mx>=50?'d':''}">${x.mx} days oldest</span>${fBr==='ALL'?[...new Set(x.F.led.map(l=>bn(l.l.brandCode)))].map(b=>`<span class="tag">${esc(b)}</span>`).join(''):''}</span></span>
+    <span class="a">${inr(x.F.oa)}<br><span class="m">of ${inr(x.F.amt)} OS</span>${x.rc?`<br><span class="m" style="color:#1d6b3a">−${inr(x.rc)} → ${inr(Math.max(0,x.F.amt-x.rc))}</span>`:''}</span></div>
+    ${multi?`<label class="note" style="display:flex;align-items:center;gap:8px;margin:6px 0">Salesperson <select data-asg="${k}" style="min-height:36px;padding:4px 8px;font-size:14px"><option value="">– unassigned –</option>${reps.map(n=>`<option ${n===x.as?'selected':''}>${esc(n)}</option>`).join('')}</select></label>`:''}
+    ${r?remHTML(r,true):'<p class="note" style="margin:6px 0">No remark yet.</p>'}
+    <div class="acts" style="margin:4px 0"><button class="btn" data-fadd="${k}" style="min-height:36px;padding:6px 12px">+ Remark</button><button class="btn o" data-fg="${k}" style="min-height:36px;padding:6px 12px">Details${x.Rm.length>1?' · '+x.Rm.length+' remarks':''}</button></div>
+    <div data-fslot="${k}"></div></div>`}).join('')||'<p class="empty">No salons match.</p>'}</div>`;
   $('#fchg').onclick=()=>{fWho='';fBr=null;try{localStorage.removeItem('salonos_field')}catch(e){}renderField()};$('#fref').onclick=()=>location.reload();
   $('#fq').oninput=e=>{fq=e.target.value.toLowerCase();const p=e.target.selectionStart;renderField();const n=$('#fq');n.focus();n.setSelectionRange(p,p)};
   document.querySelectorAll('[data-ff]').forEach(b=>b.onclick=()=>{fF=b.dataset.ff;renderField()});
   document.querySelectorAll('[data-fb]').forEach(b=>b.onclick=()=>{fBr=b.dataset.fb;renderField()});
+  document.querySelectorAll('[data-fas]').forEach(b=>b.onclick=()=>{fAs=b.dataset.fas;renderField()});
   document.querySelectorAll('[data-fg]').forEach(b=>b.onclick=()=>openField(b.dataset.fg));
+  document.querySelectorAll('[data-asg]').forEach(s=>s.onchange=async()=>{const g=groups.find(z=>z.key===s.dataset.asg);if(!g||!fbRef)return;try{await fbRef.child('assign/'+fBr+'/'+akey(g.key)).set(s.value||null);toast(s.value?'Assigned to '+s.value:'Unassigned')}catch(e){toast('Could not save')}});
+  const openForm=(key,rec)=>{const g=groups.find(z=>z.key===key);const slot=document.querySelector(`[data-fslot="${CSS.escape(key)}"]`);if(!g||!slot)return;fOpenRow=key;slot.innerHTML=formHTML(rec);bindForm(slot,g,rec,()=>{fOpenRow=null;slot.innerHTML='';renderField()})};
+  document.querySelectorAll('[data-fadd]').forEach(b=>b.onclick=()=>openForm(b.dataset.fadd,null));
+  document.querySelectorAll('#main [data-redit]').forEach(a=>a.onclick=e=>{e.preventDefault();const id=a.dataset.redit;const row=a.closest('.row');const key=row&&row.querySelector('[data-fadd]').dataset.fadd;const g=groups.find(z=>z.key===key);const rec=g&&remarksOf(g).find(r=>r.id===id);if(rec)openForm(key,rec)});
 }
 let fOpen=null;
-function openField(key){const g=groups.find(x=>x.key===key);if(!g)return;fOpen=key;const Rm=remarksOf(g);
+function openField(key){const g=groups.find(x=>x.key===key);if(!g)return;fOpen=key;const Rm=remarksOf(g,fBr);
   $('#panel').innerHTML=`<button class="x" id="close" aria-label="Close">×</button><h2>${esc(g.name)}</h2>
   ${billsHTML(g,fBr)}
-  <h3 style="margin:18px 0 6px">Add remark</h3>
-  <div class="grid2"><label class="f">Status<select id="r_st"><option value="">– choose –</option>${RSTAT.map(s=>`<option>${s}</option>`).join('')}</select></label>
-  <label class="f">Promised amount (₹)<input type="number" id="r_amt" inputmode="numeric" min="0"></label>
-  <label class="f">Promised date<input type="date" id="r_pd"></label>
-  <label class="f">Next follow-up<input type="date" id="r_fu"></label></div>
-  <label class="f" style="margin-top:10px">Remark<textarea id="r_tx" rows="3" style="font:16px Manrope,sans-serif;padding:10px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--ink)"></textarea></label>
-  <p class="note" id="r_msg" style="color:var(--red)"></p>
-  <div class="acts"><button class="btn" id="r_save">Save remark</button></div>
-  <p class="note">Date and time are recorded automatically with your name (${esc(fWho)}).</p>
-  <h3 style="margin:18px 0 6px">Remarks history (${Rm.length})</h3>${Rm.map(remHTML).join('')||'<p class="note">No remarks yet.</p>'}`;
+  <h3 style="margin:18px 0 6px">Add remark</h3><div id="pform"></div>
+  <h3 style="margin:18px 0 6px">Remarks history (${Rm.length})</h3>${Rm.map(r=>remHTML(r,true)).join('')||'<p class="note">No remarks yet.</p>'}`;
   $('#sheet').classList.add('on');$('#close').onclick=()=>{fOpen=null;closeSheet();renderField()};
-  $('#r_save').onclick=async()=>{const st=$('#r_st').value,tx=$('#r_tx').value.trim();if(!st&&!tx){$('#r_msg').textContent='Choose a status or write a remark.';return}
-    if(!fbRef){$('#r_msg').textContent='Not connected – try again.';return}
-    const rec={codes:g.codes,name:g.name,by:fWho,at:firebase.database.ServerValue.TIMESTAMP,status:st,pamt:+$('#r_amt').value||0,pdate:$('#r_pd').value||'',fup:$('#r_fu').value||'',text:tx};
-    $('#r_save').disabled=true;try{await fbRef.child('remarks').push(rec);toast('Remark saved');openField(key)}catch(e){$('#r_msg').textContent='Could not save: '+(e.message||e);$('#r_save').disabled=false}};
+  const pf=$('#pform');const mk=rec=>{pf.innerHTML=formHTML(rec);bindForm(pf,g,rec,saved=>{if(saved)openField(key);else{pf.innerHTML='';mk(null)}})};mk(null);
+  document.querySelectorAll('#panel [data-redit]').forEach(a=>a.onclick=e=>{e.preventDefault();const rec=Rm.find(r=>r.id===a.dataset.redit);if(rec){mk(rec);pf.scrollIntoView({behavior:'smooth'})}});
 }
 async function startField(){
   document.body.classList.add('fieldmode');renderField();
   try{await loadScript('https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js');await loadScript('https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js');
     const app=firebase.apps.length?firebase.app():firebase.initializeApp(FB_CONFIG);fbRef=app.database().ref(FB_PATH);
     fbRef.on('value',snap=>{const v=snap.val()||{};const P=k=>{try{return v[k]&&v[k].json?JSON.parse(v[k].json):null}catch(e){return null}};
-      const A=P('reports'),C=P('settings');S.reports=Array.isArray(A)?A:[];if(C)S.settings={...S.settings,...C};S.remarks=v.remarks||{};build();
-      if($('#sheet').classList.contains('on')){if(fOpen&&!document.activeElement.closest('#panel .grid2,#r_tx'))openField(fOpen)}else renderField()},
+      const A=P('reports'),C=P('settings');S.reports=Array.isArray(A)?A:[];if(C)S.settings={...S.settings,...C};S.remarks=v.remarks||{};S.assign=v.assign||{};build();
+      if($('#sheet').classList.contains('on')||fOpenRow)return;renderField()},
       err=>{$('#asof').textContent='Could not connect: '+err.message});
   }catch(e){$('#asof').textContent='Could not load – check the internet connection.'}
 }
@@ -1137,7 +1181,7 @@ build();render();
       fbRef=app.database().ref(FB_PATH);
       fbRef.on('value',snap=>{const v=snap.val()||{};const P=k=>{try{return v[k]&&v[k].json?JSON.parse(v[k].json):null}catch(e){return null}};
         const A=P('reports'),B=P('sent'),C=P('settings');
-        S.reports=Array.isArray(A)?A:[];S.sent=B||{};if(C)S.settings={...S.settings,...C};S.remarks=v.remarks||{};
+        S.reports=Array.isArray(A)?A:[];S.sent=B||{};if(C)S.settings={...S.settings,...C};S.remarks=v.remarks||{};S.assign=v.assign||{};
         build();if(autoUp&&S.reports.length){autoUp=false;view='rem';render()}else if($('#sheet').classList.contains('on')||(view==='up'&&S.reports.length))header();else render()},
         err=>{$('#asof').textContent='Could not connect to the database: '+err.message});
     }catch(e){$('#asof').textContent='Could not load the database library – check the internet connection.'}
