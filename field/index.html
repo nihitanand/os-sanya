@@ -160,7 +160,7 @@ const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearT
 
 const OFFLINE=false,WEB=true;
 const FB_CONFIG={apiKey:"AIzaSyBJcohYrAYOMn-C_qdbPXMwOeMyGy8Sw1M",authDomain:"fintech-nd.firebaseapp.com",databaseURL:"https://fintech-nd-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"fintech-nd",storageBucket:"fintech-nd.firebasestorage.app",messagingSenderId:"577595905463",appId:"1:577595905463:web:69beb0a824b0d972560432"};
-const APP_VER='v1.5 · 04 Dec 2026';
+const APP_VER='v1.6 · 04 Dec 2026';
 const FB_PATH='salonos/v1',APP_PIN='sanya',USERS=['Nihit Dalmia','Manish Kumar','Rahul Raj'];
 // per-user password (falls back to APP_PIN) and the tabs each user sees
 const USER_PIN={},pinOf=u=>USER_PIN[u]||APP_PIN;
@@ -662,7 +662,7 @@ function renderUp(){
   ${WEB?`<div class="f"><span style="font-size:14px;font-weight:600">Signed in as</span><div class="bar" style="margin:0"><b>${esc(signName())}</b><button class="btn o" id="s_out">Switch user</button></div><span class="note">WhatsApp texts are signed with this name.</span></div>`:`<label class="f">Sign-off name<input type="text" id="s_sign" value="${esc(S.settings.sign)}"></label>`}</div>
   <div class="acts"><button class="btn" id="s_save">Save settings</button></div>
   <p class="note">${WEB?'Data, sent marks and settings are saved online and shared by everyone using this app.':OFFLINE?'Offline copy: data, sent marks and settings are saved in this browser on this computer only.':db?'Data, sent marks and settings are saved with this page and show on any device you open it on.':'Saving is unavailable in this view – changes last until you close the page.'}</p>
-  ${WEB?`<h2>Field force remarks link</h2><p class="note">Field staff open <b>os.sanyapharma.com/field</b> (no password), pick their name, see salon OS (their brand first) and add remarks. One per line as <b>Name | Brand</b>:</p>
+  ${WEB?`<h2>Field force remarks link</h2><p class="note">Field staff open <b>os.sanyapharma.com/field</b> (no password), pick their name, see only their brand's salon OS and add remarks. Names without a brand see all brands. One per line as <b>Name | Brand</b>:</p>
   <textarea id="s_field" rows="4" style="width:100%;font:16px Manrope,sans-serif;padding:10px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--ink)">${esc(fieldNames().join('\n'))}</textarea>
   <div class="acts"><button class="btn o" id="s_fsave">Save field names</button></div>`:''}
   <h2>Share settings between copies</h2>
@@ -737,13 +737,15 @@ function renderField(){
     $('#main').innerHTML=`<div class="panel" style="max-width:420px;border:1px solid var(--ln)"><h2>Who are you?</h2>${names.length?`<label class="f">Name<select id="fw">${fieldPeople().map(p=>`<option value="${esc(p.n)}">${esc(p.n)}${p.b.length?' – '+esc(p.b.map(bn).join(', ')):''}</option>`).join('')}</select></label>`:`<label class="f">Your name<input type="text" id="fw" autocomplete="name"></label>`}<div class="acts"><button class="btn" id="fwgo">Continue</button></div></div>`;
     $('#fwgo').onclick=()=>{const v=$('#fw').value.trim();if(!v)return;fWho=v;try{localStorage.setItem('salonos_field',v)}catch(e){}renderField()};return}
   if(!S.reports.length){$('#main').innerHTML='<p class="empty">Loading OS data…</p>';return}
-  const today=todayISO();const me=fieldPeople().find(p=>p.n===fWho);if(fBr===null)fBr=me&&me.b.length===1?me.b[0]:'ALL';
+  const today=todayISO();const me=fieldPeople().find(p=>p.n===fWho);const myB=me&&me.b.length?me.b.filter(b=>S.reports.some(r=>r.brandCode===b)):null;
+  if(myB&&myB.length){if(!myB.includes(fBr))fBr=myB[0]}else if(fBr===null)fBr='ALL';
   const bo=fBr==='ALL'?{skipExcl:true}:{brand:fBr,skipExcl:true};
+  const brOpts=myB&&myB.length?myB:['ALL',...S.reports.map(r=>r.brandCode)];
   const L=groups.filter(g=>!isExcl(g)).map(g=>{const F=fullData(g,bo);const mx=Math.max(0,...F.led.flatMap(x=>x.bills.filter(b=>b.os>0).map(b=>b.days)));const Rm=remarksOf(g);return{g,F,mx,Rm,last:Rm[0]}}).filter(x=>x.F.amt>0);
   const FF={all:x=>true,od:x=>x.F.oa>0,fup:x=>fupDue(x.last),none:x=>!x.Rm.length};
   const rows=L.filter(x=>FF[fF](x)&&(!fq||x.g.name.toLowerCase().includes(fq))).sort((a,b)=>b.F.oa-a.F.oa||b.F.amt-a.F.amt);
   $('#main').innerHTML=`<div class="bar"><span class="note" style="margin:0">Signed in as</span><b>${esc(fWho)}</b><button class="btn o" id="fchg" style="min-height:36px;padding:6px 12px">Change</button><button class="btn o" id="fref" style="min-height:36px;padding:6px 12px">⟳ Refresh</button></div>
-  <div class="filters"><div class="frow"><span class="fl">Brand</span><div class="chips">${['ALL',...S.reports.map(r=>r.brandCode)].map(c=>`<button class="chip" data-fb="${esc(c)}" aria-pressed="${fBr===c}">${c==='ALL'?'All brands':esc(bn(c))}</button>`).join('')}</div></div>
+  <div class="filters"><div class="frow"><span class="fl">Brand</span><div class="chips">${brOpts.map(c=>`<button class="chip" data-fb="${esc(c)}" aria-pressed="${fBr===c}">${c==='ALL'?'All brands':esc(bn(c))}</button>`).join('')}</div></div>
   <div class="frow"><span class="fl">Find</span><div class="srch"><input type="search" id="fq" placeholder="Search salon" value="${esc(fq)}"></div></div>
   <div class="frow"><span class="fl">Show</span><div class="chips">${[['all','All'],['od','Overdue 30+'],['fup','Follow-up due'],['none','No remark yet']].map(([k,l])=>`<button class="chip" data-ff="${k}" aria-pressed="${fF===k}">${l}<span class="cnt">${L.filter(FF[k]).length}</span></button>`).join('')}</div></div></div>
   <div class="list">${rows.map(x=>`<button class="row" data-fg="${esc(x.g.key)}"><span><span class="n">${esc(x.g.name)}</span><br><span class="m">${[...new Set(x.F.led.map(l=>bn(l.l.brandCode)))].map(b=>`<span class="tag">${esc(b)}</span>`).join('')}<span class="tag ${x.mx>=50?'d':''}">${x.mx} days oldest</span>${remTag(x.g)}</span></span><span class="a">${inr(x.F.oa)}<br><span class="m">of ${inr(x.F.amt)} OS</span></span></button>`).join('')||'<p class="empty">No salons match.</p>'}</div>`;
