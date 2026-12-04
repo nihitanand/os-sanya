@@ -13,4 +13,8 @@ Live at https://os.sanyapharma.com
 - Marico budget ledger (Firebase `marico/v1`): add/edit/delete income (Marico CN, CN no. required) and expenses, attach documents (stored in the database, up to 1.5 MB each), running balance, year/type filters, Excel download.
 - Upload the Marico CSNG CN/DN dump: new Manual / Other Service Claim CNs are listed to add as income or as not-in-budget; pending, no-CN-number and amount-mismatch lines are shown; other claim types are summarised.
 - One-time import of the opening ledger Excel. No ledger data is kept in this repo.
-- NOC tab is a placeholder until the NOC tracker is built (v1.3).
+
+## v1.3 (04 Dec 2026) – NOC tracker, 500 KB documents, CN date
+- NOC tab: CFA shortage / damage / saleable & low-shelf-life returns / L&D / invoice-cancellation claims with status, Marico CN no. & date, follow-up date, documents and Excel download (Firebase `marico/v1/noc`). Opening draft built from depot mails since Apr-25.
+- Documents are kept under 500 KB: photos are re-compressed, larger PDFs are rebuilt from page images; other files over 500 KB are refused.
+- Marico budget entries carry a CN date (shown in the list and in the Excel download).

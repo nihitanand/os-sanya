@@ -156,7 +156,7 @@ const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearT
 
 const OFFLINE=false,WEB=true;
 const FB_CONFIG={apiKey:"AIzaSyBJcohYrAYOMn-C_qdbPXMwOeMyGy8Sw1M",authDomain:"fintech-nd.firebaseapp.com",databaseURL:"https://fintech-nd-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"fintech-nd",storageBucket:"fintech-nd.firebasestorage.app",messagingSenderId:"577595905463",appId:"1:577595905463:web:69beb0a824b0d972560432"};
-const APP_VER='v1.2 · 04 Dec 2026';
+const APP_VER='v1.3 · 04 Dec 2026';
 const FB_PATH='salonos/v1',APP_PIN='sanya',USERS=['Nihit Dalmia','Manish Kumar','Rahul Raj'];
 // per-user password (falls back to APP_PIN) and the tabs each user sees
 const USER_PIN={},pinOf=u=>USER_PIN[u]||APP_PIN;
@@ -712,7 +712,7 @@ $('#main').addEventListener('change',e=>{if(e.target.id==='sort'){sortBy=e.targe
 $('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 // ===== Marico budget (CN received vs expenses issued) — Firebase path marico/v1 =====
-const MB_PATH='marico/v1',BUDGET_TYPES=['MANUAL CLAIM','OTHER SERVICE CLAIM'],DOC_MAX=1500000;
+const MB_PATH='marico/v1',BUDGET_TYPES=['MANUAL CLAIM','OTHER SERVICE CLAIM'],DOC_MAX=500000;
 let mbRef=null,MB={entries:{},loaded:false,meta:{}},mbF={fy:'ALL',t:'all',q:''},mbDump=null;
 const mbList=()=>Object.keys(MB.entries).map(k=>({...MB.entries[k],id:k})).filter(x=>x&&x.d);
 const fyOf=iso=>{const y=+iso.slice(0,4),m=+iso.slice(5,7);const s=m>=4?y:y-1;return 'FY'+String(s%100).padStart(2,'0')+'-'+String((s+1)%100).padStart(2,'0')};
@@ -726,7 +726,7 @@ function mbLedger(){
 function mbTotals(){let inc=0,exp=0;for(const e of mbList()){if(e.t==='inc')inc+=+e.amt;else if(e.t==='exp')exp+=+e.amt}return{inc,exp,bal:inc-exp}}
 function headerMB(){
   const T=mbTotals();$('#ttl').textContent=view==='noc'?'Marico NOC tracker':'Marico budget';
-  if(view==='noc'){$('#asof').textContent='CFA shortage, damage, L&D and stock-return claims vs Marico credits';$('#kpis').innerHTML='';return}
+  if(view==='noc'){headerNOC();return}
   $('#asof').textContent=!mbRef?'Connecting…':MB.loaded?mbList().length+' entries · CN received from Marico vs expenses issued'+(MB.meta.lastDump?' · last CN/DN dump '+longDate(MB.meta.lastDump.on||'')+' by '+(MB.meta.lastDump.by||''):''):'Loading…';
   $('#kpis').innerHTML=`<div class="k"><span>CN received (Cr)</span><b>${inr(T.inc)}</b></div><div class="k"><span>Expenses issued (Dr)</span><b>${inr(T.exp)}</b></div><div class="k hl"><span>Budget balance</span><b>${inr(T.bal)}</b></div><div class="k"><span>Not in budget</span><b>${mbList().filter(e=>e.t==='memo').length}</b></div>`}
 async function mbConnect(){
@@ -734,6 +734,7 @@ async function mbConnect(){
   mbRef=firebase.app().database().ref(MB_PATH);
   mbRef.child('entries').on('value',s=>{MB.entries=s.val()||{};MB.loaded=true;if(view==='mb'){if(!$('#sheet').classList.contains('on'))render();else headerMB()}},err=>{$('#asof').textContent='Could not read Marico data: '+err.message});
   mbRef.child('meta').on('value',s=>{MB.meta=s.val()||{};if(view==='mb')headerMB()});
+  nocConnect();
 }
 async function mbPut(id,e){if(!mbRef){toast('Not connected – not saved');return false}
   try{await mbRef.child('entries/'+id).set({...e,by:signName(),at:Date.now()});return true}catch(err){toast('Could not save: '+(err.message||err));return false}}
@@ -755,7 +756,7 @@ function renderMB(){
    <div class="frow"><span class="fl">Search</span><div class="srch"><input type="search" id="mb_q" placeholder="Party, CN no, particulars…" value="${esc(mbF.q)}"></div></div>
   </div>
   ${rows.length?`<div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Particulars</th><th class="r">Amount</th>${mbF.t==='memo'?'':'<th class="r">Balance</th>'}</tr></thead><tbody>
-  ${rows.map(e=>`<tr data-mb="${esc(e.id)}" style="cursor:pointer"><td style="white-space:nowrap">${dmy(e.d)}</td><td><b style="font-weight:700">${esc(e.p)}</b>${e.docs&&Object.keys(e.docs).length?' 📎':''}<div class="note">${esc([e.party,e.ref,e.cm].filter(Boolean).join(' · '))}${e.rem?' — '+esc(e.rem):''}</div></td>
+  ${rows.map(e=>`<tr data-mb="${esc(e.id)}" style="cursor:pointer"><td style="white-space:nowrap">${dmy(e.d)}</td><td><b style="font-weight:700">${esc(e.p)}</b>${e.docs&&Object.keys(e.docs).length?' 📎':''}<div class="note">${esc([e.party,e.ref,e.cnd?'CN dt '+dmy(e.cnd):'',e.cm].filter(Boolean).join(' · '))}${e.rem?' — '+esc(e.rem):''}</div></td>
    <td class="r" style="color:${e.t==='inc'?'var(--ok)':e.t==='exp'?'var(--red)':'var(--sl)'}">${e.t==='inc'||(e.t==='memo'&&e.mt==='inc')?'+':'−'}${num2(e.amt)}</td>${mbF.t==='memo'?'':`<td class="r">${num2(e.bal)}</td>`}</tr>`).join('')}
   </tbody>${mbF.t==='memo'?'':`<tfoot><tr><td></td><td>Shown: CN ${num2(sInc)} · expenses ${num2(sExp)}</td><td class="r">${num2(sInc-sExp)}</td><td></td></tr></tfoot>`}</table></div>`:`<p class="empty">${mbList().length?'No entries match.':'No entries yet. Import the opening ledger (the Excel from the Marico budget Sheet), or add entries.'}</p>`}
   <p class="note">+ green = Marico CN received, − red = expense issued. Tap a row to edit it or attach documents. Income = Manual Claim / Other Service Claim CNs from Marico (CN no. is the proof). Expenses = CA / CN / DN given to parties against Marico budget. "Not in budget" rows are kept for record and not counted.</p>`;
@@ -774,6 +775,7 @@ function mbEdit(id,type){
   <div class="grid2" style="margin-top:12px">
    <label class="f">Type<select id="m_t"><option value="inc"${e.t==='inc'?' selected':''}>Income – Marico CN</option><option value="exp"${e.t==='exp'?' selected':''}>Expense issued</option><option value="memo"${e.t==='memo'?' selected':''}>Not in budget (record only)</option></select></label>
    <label class="f">Date<input type="date" id="m_d" value="${esc(e.d)}"></label>
+   <label class="f">CN date<input type="date" id="m_cnd" value="${esc(e.cnd||'')}"></label>
    <label class="f" style="grid-column:1/-1">Particulars<input type="text" id="m_p" value="${esc(e.p)}" placeholder="e.g. Manual claim – Q3 off-invoice LOC / Visibility – Pad Jasmin"></label>
    <label class="f">Party / chain<input type="text" id="m_party" value="${esc(e.party)}"></label>
    <label class="f"><span id="m_refl">${isInc?'CN no. (required)':'Ref – CN / DN / invoice no.'}</span><input type="text" id="m_ref" value="${esc(e.ref)}"></label>
@@ -784,7 +786,7 @@ function mbEdit(id,type){
   </div>
   <h3 style="margin:16px 0 6px;font-size:16px">Documents</h3>
   <div id="m_docs">${Object.keys(docs).length?Object.entries(docs).map(([k,n])=>`<div class="bar" style="margin:4px 0"><button class="btn o" data-od="${esc(k)}">📎 ${esc(n)}</button><button class="chip" data-dd="${esc(k)}">Remove</button></div>`).join(''):'<p class="note" style="margin:0">None attached.</p>'}</div>
-  <label class="btn o" tabindex="0" style="margin-top:6px">Attach document (photo / PDF, up to 1.5 MB)<input type="file" id="m_file" accept="image/*,application/pdf,.xlsx,.xls" hidden></label>
+  <label class="btn o" tabindex="0" style="margin-top:6px">Attach document (photo / PDF – reduced to 500 KB)<input type="file" id="m_file" accept="image/*,application/pdf,.xlsx,.xls" hidden></label>
   <p class="note" id="m_msg" aria-live="polite"></p>
   <div class="acts"><button class="btn" id="m_save">Save</button>${id?'<button class="btn o" id="m_del" style="color:var(--red)">Delete entry</button>':''}<button class="btn o" id="m_cancel">Cancel</button></div>`;
   $('#sheet').classList.add('on');
@@ -792,14 +794,16 @@ function mbEdit(id,type){
   $('#close').onclick=$('#m_cancel').onclick=closeSheet;
   $('#m_t').onchange=ev=>{const v=ev.target.value;$('#m_mtw').style.display=v==='memo'?'':'none';$('#m_refl').textContent=v==='inc'?'CN no. (required)':'Ref – CN / DN / invoice no.'};
   $('#m_file').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;
-    try{const data=await mbFileData(f);if(data.length>DOC_MAX*1.37){$('#m_msg').textContent='File too large – keep it under 1.5 MB (a phone photo is reduced automatically).';return}
-      const k='d'+Date.now().toString(36);pend[k]={name:f.name,mime:f.type||'application/octet-stream',data};docs[k]=f.name;
-      $('#m_docs').insertAdjacentHTML('beforeend',`<div class="bar" style="margin:4px 0"><span class="tag">new</span> ${esc(f.name)}</div>`);$('#m_msg').textContent='Will upload when you save.'}catch(err){$('#m_msg').textContent='Could not read the file: '+(err.message||err)}};
+    $('#m_msg').textContent='Reading '+f.name+'…';
+    try{const r=await mbFileData(f);const nm=/application\/pdf/.test(r.data.slice(0,30))&&!/\.pdf$/i.test(f.name)?f.name+'.pdf':/^data:image\/jpeg/.test(r.data)&&r.note?f.name.replace(/\.[^.]+$/,'')+'.jpg':f.name;
+      const k='d'+Date.now().toString(36);pend[k]={name:nm,mime:r.data.slice(5,r.data.indexOf(';')),data:r.data,size:dataBytes(r.data)};docs[k]=nm;
+      $('#m_docs').insertAdjacentHTML('beforeend',`<div class="bar" style="margin:4px 0"><span class="tag">new</span> ${esc(nm)} · ${Math.round(dataBytes(r.data)/1024)} KB</div>`);$('#m_msg').textContent=(r.note?r.note+' · ':'')+'Will upload when you save.'}catch(err){$('#m_msg').textContent='Could not attach: '+(err.message||err)}};
   $('#m_docs').onclick=async ev=>{const o=ev.target.closest('[data-od]'),d=ev.target.closest('[data-dd]');
     if(o)mbOpenDoc(o.dataset.od);
     if(d&&confirmDel(d)){delete docs[d.dataset.dd];if(mbRef&&id)await mbRef.child('docs/'+d.dataset.dd).remove().catch(()=>{});d.parentNode.remove()}};
   $('#m_save').onclick=async()=>{
-    const r={t:$('#m_t').value,d:$('#m_d').value,p:$('#m_p').value.trim(),party:$('#m_party').value.trim(),ref:normDoc($('#m_ref').value),cm:$('#m_cm').value.trim(),amt:Math.round(parseFloat($('#m_amt').value)*100)/100,rem:$('#m_rem').value.trim(),docs,src:e.src||'manual'};
+    const r={t:$('#m_t').value,d:$('#m_d').value,p:$('#m_p').value.trim(),party:$('#m_party').value.trim(),ref:normDoc($('#m_ref').value),cm:$('#m_cm').value.trim(),amt:Math.round(parseFloat($('#m_amt').value)*100)/100,rem:$('#m_rem').value.trim(),docs,src:e.src||'manual',cnd:$('#m_cnd').value||''};
+    if(r.t==='inc'&&!r.cnd)r.cnd=r.d;
     if(r.t==='memo')r.mt=$('#m_mt').value;
     if(!r.d||!r.p||!(r.amt>0)){$('#m_msg').textContent='Date, particulars and amount are needed.';return}
     if(r.t==='inc'&&!r.ref){$('#m_msg').textContent='Enter the Marico CN no. – it is the proof for income.';return}
@@ -811,11 +815,31 @@ function mbEdit(id,type){
     try{for(const k of Object.keys(docs))await mbRef.child('docs/'+k).remove();await mbRef.child('entries/'+id).remove();closeSheet();toast('Deleted')}catch(err){toast('Could not delete: '+(err.message||err))}};
 }
 const confirmDel=()=>confirm('Remove this document?');
-// read a file as data URL; photos are scaled down to keep them small
-function mbFileData(f){return new Promise((res,rej)=>{const rd=new FileReader();rd.onerror=()=>rej(rd.error);
-  rd.onload=()=>{const u=rd.result;if(!/^image\//.test(f.type)||f.size<350000)return res(u);
-    const im=new Image();im.onload=()=>{const s=Math.min(1,1600/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.8))};im.onerror=()=>res(u);im.src=u};
-  rd.readAsDataURL(f)})}
+// read a file as a data URL kept under DOC_MAX (500 KB): photos are re-compressed, big PDFs are rebuilt from page images
+const dataBytes=u=>Math.round((u.length-u.indexOf(',')-1)*0.75);
+const readURL=f=>new Promise((res,rej)=>{const rd=new FileReader();rd.onerror=()=>rej(rd.error);rd.onload=()=>res(rd.result);rd.readAsDataURL(f)});
+const loadImg=u=>new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('Not a readable image'));im.src=u});
+function canvasJPEG(src,w,h,maxSide,q){const s=Math.min(1,maxSide/Math.max(w,h));const c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(src,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q)}
+async function shrinkImage(u){const im=await loadImg(u);
+  for(const [side,q] of [[1600,.8],[1400,.7],[1200,.65],[1000,.6],[900,.5],[800,.45],[700,.4]]){const out=canvasJPEG(im,im.width,im.height,side,q);if(dataBytes(out)<=DOC_MAX)return out}
+  throw new Error('Photo could not be brought under 500 KB')}
+async function shrinkPDF(f){
+  if(!window.pdfjsLib){const V='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';await loadScript(V+'pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc=V+'pdf.worker.min.js'}
+  if(!window.jspdf)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+  const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;const n=Math.min(pdf.numPages,12);
+  for(const [W,q] of [[1240,.6],[1050,.5],[900,.45],[760,.4],[640,.35]]){
+    let doc=null;
+    for(let i=1;i<=n;i++){const pg=await pdf.getPage(i);const v1=pg.getViewport({scale:1});const vp=pg.getViewport({scale:W/Math.max(v1.width,v1.height)*1.414});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
+      const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:vp}).promise;
+      const img=c.toDataURL('image/jpeg',q);const o=vp.width>vp.height?'l':'p';
+      if(!doc)doc=new jspdf.jsPDF({orientation:o,unit:'px',format:[vp.width,vp.height],compress:true});else doc.addPage([vp.width,vp.height],o);
+      doc.addImage(img,'JPEG',0,0,vp.width,vp.height)}
+    const out=doc.output('datauristring');if(dataBytes(out)<=DOC_MAX)return out.replace(/^data:application\/pdf;[^,]*,/,'data:application/pdf;base64,')}
+  throw new Error('PDF could not be brought under 500 KB – send fewer pages')}
+async function mbFileData(f){const u=await readURL(f);if(dataBytes(u)<=DOC_MAX&&f.size<=DOC_MAX)return {data:u,note:''};
+  if(/^image\//.test(f.type))return {data:await shrinkImage(u),note:'photo reduced'};
+  if(f.type==='application/pdf'||/\.pdf$/i.test(f.name))return {data:await shrinkPDF(f),note:'PDF reduced (pages saved as images)'};
+  throw new Error('File is over 500 KB – save it as PDF or photo, or reduce it first')}
 async function mbOpenDoc(k){try{const s=await mbRef.child('docs/'+k).once('value');const v=s.val();if(!v){toast('Document not found');return}
   const b=await (await fetch(v.data)).blob();const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.target='_blank';
   if(!/^image\/|pdf/.test(v.mime))a.download=v.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}catch(err){toast('Could not open: '+(err.message||err))}}
@@ -856,7 +880,7 @@ function mbDumpShow(){const {R,file}=mbDump;const li=(x,extra)=>`${esc(x.type)} 
   <div class="acts"><button class="btn" id="d_add"${R.add.length?'':' disabled'}>Add selected as income</button><button class="btn o" id="d_memo"${R.add.length?'':' disabled'}>Add selected as not in budget</button><button class="btn o" id="d_close">Close</button></div>`;
   $('#sheet').classList.add('on');$('#close').onclick=$('#d_close').onclick=closeSheet;
   const addSel=async memo=>{const sel=[...document.querySelectorAll('[data-ai]')].filter(c=>c.checked).map(c=>R.add[+c.dataset.ai]);let n=0;
-    for(const x of sel)if(await mbPut(newId(),{t:memo?'memo':'inc',mt:'inc',d:x.date,p:(x.type.toUpperCase()==='OTHER SERVICE CLAIM'?'Other Service Claim':'Manual Claim')+(x.cm?' – '+x.cm:''),party:'Marico India Ltd',ref:x.doc,cm:x.cm,amt:x.amt,rem:'Added from CN/DN dump'+(x.uid?' · claim '+x.uid:''),docs:{},src:'dump'}))n++;
+    for(const x of sel)if(await mbPut(newId(),{t:memo?'memo':'inc',mt:'inc',d:x.date,cnd:x.date,p:(x.type.toUpperCase()==='OTHER SERVICE CLAIM'?'Other Service Claim':'Manual Claim')+(x.cm?' – '+x.cm:''),party:'Marico India Ltd',ref:x.doc,cm:x.cm,amt:x.amt,rem:'Added from CN/DN dump'+(x.uid?' · claim '+x.uid:''),docs:{},src:'dump'}))n++;
     try{await mbRef.child('meta/lastDump').set({on:todayISO(),by:signName(),file:mbDump.file,added:n})}catch(e){}
     closeSheet();toast(n+' CN'+(n===1?'':'s')+' added'+(memo?' as not in budget':''))};
   $('#d_add').onclick=()=>addSel(false);$('#d_memo').onclick=()=>addSel(true)}
@@ -873,15 +897,72 @@ async function mbImport(f){if(!f)return;
         await mbRef.child('entries/'+newId()).set({t:'memo',mt:/CN|claim/i.test(r[0])?'inc':'exp',d,p:String(r[0]).trim(),amt,party:'',ref:((String(r[0]).match(/CN\s*(\d{8,})/)||[])[1]||(/9{8,}/.test(String(r[2]))?'9999999999':'')),cm:'',rem:[r[2],r[3]].filter(Boolean).join(' · '),docs:{},src:'opening',by:signName(),at:Date.now()});m++}}
     toast(n+' ledger entries'+(m?' and '+m+' not-in-budget rows':'')+' imported')}catch(err){toast('Import failed: '+(err.message||err))}}
 async function mbExcel(){try{await mbXLSX();const L=mbLedger(),T=mbTotals();
-  const rows=[['Marico CN received (Cr)',T.inc],['Expenses issued (Dr)',T.exp],['Budget balance',T.bal],[],['Date','Particulars','Dr – Expense issued','Cr – Marico CN received','Balance','Party / Chain','CN / DN / Inv ref','Claim month','Remarks']];
-  for(const e of L)rows.push([dmy(e.d),e.p,e.t==='exp'?e.amt:'',e.t==='inc'?e.amt:'',Math.round(e.bal*100)/100,e.party||'',e.ref||'',e.cm||'',e.rem||'']);
+  const rows=[['Marico CN received (Cr)',T.inc],['Expenses issued (Dr)',T.exp],['Budget balance',T.bal],[],['Date','CN date','Particulars','Dr – Expense issued','Cr – Marico CN received','Balance','Party / Chain','CN / DN / Inv ref','Claim month','Remarks']];
+  for(const e of L)rows.push([dmy(e.d),e.cnd?dmy(e.cnd):'',e.p,e.t==='exp'?e.amt:'',e.t==='inc'?e.amt:'',Math.round(e.bal*100)/100,e.party||'',e.ref||'',e.cm||'',e.rem||'']);
   const memo=[['Item','Amount','Side','Remarks']].concat(mbList().filter(e=>e.t==='memo').map(e=>[e.p,e.amt,e.mt==='inc'?'CN':'Expense',e.rem||'']));
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'Ledger');XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(memo),'Not in budget');
   const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});await dl.save({filename:'Marico_budget_ledger_'+todayISO()+'.xlsx',data:new Blob([out])})}catch(err){toast('Could not make the Excel: '+(err.message||err))}}
-// ---- NOC tracker (v1.3 – waiting for the latest NOC tracker and the Marico ledger) ----
-function renderNOC(){$('#main').innerHTML=`<h2 style="margin-top:0">NOC tracker – coming next</h2>
-  <p class="note">This tab will hold the latest Marico NOC tracker and tally CFA shortage, damage, L&amp;D and non-moving stock-return claims against Marico credits (CN/DN dump and ledger), including replacements / shortage stock the CFA sends to the warehouse to clear an entry.</p>
-  <p class="note">Waiting for: the latest NOC tracker and the Marico ledger from start till date.</p>`}
+// ---- NOC tracker: CFA shortage / damage / return / L&D claims vs Marico credits (Firebase marico/v1/noc) ----
+let NOC={items:{},loaded:false},nocF={st:'open',q:''};
+const NOC_TYPES=['Shortage','Damage','Saleable return','Low shelf life return','Wrong MRP return','Non-moving return','Invoice cancellation','L&D','Other'];
+const NOC_ST=['CN pending','Replacement pending','Approval pending','Partly settled','To verify','CN received','Replacement received','Resolved'];
+const nocOpen=x=>!['CN received','Replacement received','Resolved'].includes(x.st);
+const nocList=()=>Object.keys(NOC.items).map(k=>({...NOC.items[k],id:k})).filter(x=>x&&x.d);
+function nocConnect(){if(!mbRef)return;mbRef.child('noc').on('value',s=>{NOC.items=s.val()||{};NOC.loaded=true;if(view==='noc'){if(!$('#sheet').classList.contains('on'))render();else headerMB()}})}
+function headerNOC(){const L=nocList(),o=L.filter(nocOpen);const ov=o.reduce((a,x)=>a+(+x.amt||0),0);
+  $('#asof').textContent=NOC.loaded?L.length+' CFA claims · draft from mails since Apr-25 – to be tallied with Marico ledger & NOC tracker':'Loading…';
+  $('#kpis').innerHTML=`<div class="k"><span>Open claims</span><b>${o.length}</b></div><div class="k hl"><span>Open value (known)</span><b>${inr(ov)}</b></div><div class="k"><span>Settled</span><b>${L.length-o.length}</b></div><div class="k"><span>Value not known</span><b>${o.filter(x=>!(+x.amt)).length}</b></div>`}
+function renderNOC(){
+  if(!NOC.loaded){$('#main').innerHTML='<p class="empty">Loading the NOC tracker…</p>';return}
+  const qq=nocF.q.toLowerCase();
+  const rows=nocList().filter(x=>(nocF.st==='all'||(nocF.st==='open'?nocOpen(x):!nocOpen(x)))&&(!qq||[x.ty,x.ref,x.items,x.st,x.cn,x.rem].join(' ').toLowerCase().includes(qq))).sort((a,b)=>a.d.localeCompare(b.d));
+  const chip=(v,l)=>`<button class="chip" data-nf="${v}" aria-pressed="${nocF.st===v}">${l}</button>`;
+  $('#main').innerHTML=`<div class="acts" style="margin-top:0"><button class="btn" id="n_add">+ New claim</button><button class="btn o" id="n_xl">Download Excel</button></div>
+  <div class="filters"><div class="frow"><span class="fl">Show</span><div class="chips">${chip('open','Open')}${chip('done','Settled')}${chip('all','All')}</div></div>
+   <div class="frow"><span class="fl">Search</span><div class="srch"><input type="search" id="n_q" placeholder="Invoice, PRN, item, CN no…" value="${esc(nocF.q)}"></div></div></div>
+  ${rows.length?`<div class="list">${rows.map(x=>`<button class="row" data-nc="${esc(x.id)}"><span><span class="n">${esc(x.ty)} · ${esc(x.ref||'')}</span>${x.docs&&Object.keys(x.docs).length?' 📎':''}<div class="m">${dmy(x.d)} · ${esc(x.items||'')}</div><div class="m"><span class="tag ${nocOpen(x)?'d':'s'}">${esc(x.st)}</span>${x.cn?'CN '+esc(x.cn)+(x.cnd?' dt '+dmy(x.cnd):'')+' · ':''}${esc(x.rem||'')}</div></span><span class="a">${+x.amt?inr(x.amt):'—'}</span></button>`).join('')}</div>`:'<p class="empty">No claims match.</p>'}
+  <p class="note">Draft built from CFA / depot mails (Apr-25 onwards). The Marico CN/DN dump has no sales-return or L&amp;D lines, so purchase-return CNs will be tallied with the Marico ledger once shared. Mark replacement stock received from the CFA as "Replacement received".</p>`;
+  $('#n_add').onclick=()=>nocEdit(null);$('#n_xl').onclick=nocExcel;
+  $('#n_q').oninput=e=>{nocF.q=e.target.value;const p=e.target.selectionStart;renderNOC();const n=$('#n_q');n.focus();n.setSelectionRange(p,p)};
+}
+$('#main').addEventListener('click',e=>{if(view!=='noc')return;const c=e.target.closest('[data-nf]');if(c){nocF.st=c.dataset.nf;renderNOC();return}const r=e.target.closest('[data-nc]');if(r)nocEdit(r.dataset.nc)});
+function nocEdit(id){const x=id?{...NOC.items[id]}:{d:todayISO(),ty:'Shortage',ref:'',items:'',amt:'',st:'CN pending',cn:'',cnd:'',rem:'',fu:'',docs:{}};const docs=x.docs||{};const pend={};
+  const opt=(arr,v)=>arr.map(a=>`<option${a===v?' selected':''}>${esc(a)}</option>`).join('');
+  $('#panel').innerHTML=`<button class="x" id="close" aria-label="Close">×</button><h2>${id?'Edit claim':'New CFA claim'}</h2>
+  <div class="grid2" style="margin-top:12px">
+   <label class="f">Date raised<input type="date" id="n_d" value="${esc(x.d)}"></label>
+   <label class="f">Type<select id="n_ty">${opt(NOC_TYPES,x.ty)}</select></label>
+   <label class="f" style="grid-column:1/-1">Marico invoice / PRN / ref<input type="text" id="n_ref" value="${esc(x.ref)}"></label>
+   <label class="f" style="grid-column:1/-1">Items / details<input type="text" id="n_items" value="${esc(x.items)}"></label>
+   <label class="f">Claim value (₹)<input type="number" id="n_amt" step="0.01" min="0" value="${esc(x.amt)}"></label>
+   <label class="f">Status<select id="n_st">${opt(NOC_ST,x.st)}</select></label>
+   <label class="f">Marico CN no.<input type="text" id="n_cn" value="${esc(x.cn)}"></label>
+   <label class="f">CN date<input type="date" id="n_cnd" value="${esc(x.cnd)}"></label>
+   <label class="f">Last follow-up<input type="date" id="n_fu" value="${esc(x.fu||'')}"></label>
+   <label class="f" style="grid-column:1/-1">Remarks<input type="text" id="n_rem" value="${esc(x.rem)}"></label>
+  </div>
+  <h3 style="margin:16px 0 6px;font-size:16px">Documents</h3>
+  <div id="n_docs">${Object.keys(docs).length?Object.entries(docs).map(([k,n])=>`<div class="bar" style="margin:4px 0"><button class="btn o" data-od="${esc(k)}">📎 ${esc(n)}</button><button class="chip" data-dd="${esc(k)}">Remove</button></div>`).join(''):'<p class="note" style="margin:0">None attached.</p>'}</div>
+  <label class="btn o" tabindex="0" style="margin-top:6px">Attach document (photo / PDF – reduced to 500 KB)<input type="file" id="n_file" accept="image/*,application/pdf" hidden></label>
+  <p class="note" id="n_msg" aria-live="polite"></p>
+  <div class="acts"><button class="btn" id="n_save">Save</button>${id?'<button class="btn o" id="n_del" style="color:var(--red)">Delete</button>':''}<button class="btn o" id="n_cancel">Cancel</button></div>`;
+  $('#sheet').classList.add('on');$('#close').onclick=$('#n_cancel').onclick=closeSheet;
+  $('#n_file').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;$('#n_msg').textContent='Reading '+f.name+'…';
+    try{const r=await mbFileData(f);const k='d'+Date.now().toString(36);const nm=r.note&&/^data:image\/jpeg/.test(r.data)?f.name.replace(/\.[^.]+$/,'')+'.jpg':f.name;
+      pend[k]={name:nm,mime:r.data.slice(5,r.data.indexOf(';')),data:r.data,size:dataBytes(r.data)};docs[k]=nm;
+      $('#n_docs').insertAdjacentHTML('beforeend',`<div class="bar" style="margin:4px 0"><span class="tag">new</span> ${esc(nm)} · ${Math.round(dataBytes(r.data)/1024)} KB</div>`);$('#n_msg').textContent=(r.note?r.note+' · ':'')+'Will upload when you save.'}catch(err){$('#n_msg').textContent='Could not attach: '+(err.message||err)}};
+  $('#n_docs').onclick=async ev=>{const o=ev.target.closest('[data-od]'),d=ev.target.closest('[data-dd]');if(o)mbOpenDoc(o.dataset.od);
+    if(d&&confirmDel()){delete docs[d.dataset.dd];if(id)await mbRef.child('docs/'+d.dataset.dd).remove().catch(()=>{});d.parentNode.remove()}};
+  $('#n_save').onclick=async()=>{const r={d:$('#n_d').value,ty:$('#n_ty').value,ref:$('#n_ref').value.trim(),items:$('#n_items').value.trim(),amt:Math.round((parseFloat($('#n_amt').value)||0)*100)/100,st:$('#n_st').value,cn:normDoc($('#n_cn').value),cnd:$('#n_cnd').value||'',fu:$('#n_fu').value||'',rem:$('#n_rem').value.trim(),docs,by:signName(),at:Date.now()};
+    if(!r.d||!r.ref){$('#n_msg').textContent='Date and reference are needed.';return}
+    $('#n_save').disabled=true;
+    try{for(const [k,v] of Object.entries(pend))await mbRef.child('docs/'+k).set({...v,by:signName(),at:Date.now()});await mbRef.child('noc/'+(id||newId())).set(r);closeSheet();toast('Saved')}catch(err){$('#n_msg').textContent='Could not save: '+(err.message||err);$('#n_save').disabled=false}};
+  if(id)$('#n_del').onclick=async()=>{if(!confirm('Delete this claim?'))return;try{for(const k of Object.keys(docs))await mbRef.child('docs/'+k).remove();await mbRef.child('noc/'+id).remove();closeSheet();toast('Deleted')}catch(err){toast('Could not delete: '+(err.message||err))}};
+}
+async function nocExcel(){try{await mbXLSX();const rows=[['Date raised','Type','Invoice / PRN / ref','Items / details','Claim value','Status','Marico CN no','CN date','Last follow-up','Remarks']];
+  for(const x of nocList().sort((a,b)=>a.d.localeCompare(b.d)))rows.push([dmy(x.d),x.ty,x.ref,x.items||'',+x.amt||'',x.st,x.cn||'',x.cnd?dmy(x.cnd):'',x.fu?dmy(x.fu):'',x.rem||'']);
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'NOC tracker');
+  await dl.save({filename:'Marico_NOC_tracker_'+todayISO()+'.xlsx',data:new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})])})}catch(err){toast('Could not make the Excel: '+(err.message||err))}}
 
 build();render();
 
