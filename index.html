@@ -86,6 +86,8 @@ label.f{display:grid;gap:4px;font-size:14px;font-weight:600}
   <button role="tab" data-v="bk" aria-selected="false">Bulk download</button>
   <button role="tab" data-v="fs" aria-selected="false">Full OS statement</button>
   <button role="tab" data-v="up" aria-selected="false">Update data &amp; settings</button>
+  <button role="tab" data-v="mb" aria-selected="false" hidden>Marico budget</button>
+  <button role="tab" data-v="noc" aria-selected="false" hidden>NOC</button>
 </nav>
 <main class="band" id="main"></main>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="panel" id="panel"></div></div>
@@ -155,7 +157,11 @@ const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearT
 const OFFLINE=false,WEB=true;
 const FB_CONFIG={apiKey:"AIzaSyBJcohYrAYOMn-C_qdbPXMwOeMyGy8Sw1M",authDomain:"fintech-nd.firebaseapp.com",databaseURL:"https://fintech-nd-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"fintech-nd",storageBucket:"fintech-nd.firebasestorage.app",messagingSenderId:"577595905463",appId:"1:577595905463:web:69beb0a824b0d972560432"};
 const APP_VER='v1.2 · 04 Dec 2026';
-const FB_PATH='salonos/v1',APP_PIN='sanya',USERS=['Nihit Dalmia','Manish Kumar'];
+const FB_PATH='salonos/v1',APP_PIN='sanya',USERS=['Nihit Dalmia','Manish Kumar','Rahul Raj'];
+// per-user password (falls back to APP_PIN) and the tabs each user sees
+const USER_PIN={},pinOf=u=>USER_PIN[u]||APP_PIN;
+const SALON_TABS=['rem','gl','bk','fs','up'],ROLES={'Nihit Dalmia':[...SALON_TABS,'mb','noc'],'Manish Kumar':SALON_TABS,'Rahul Raj':['mb','noc']};
+const whoNow=()=>localStorage.getItem('salonos_who')||'',tabsOf=()=>ROLES[whoNow()]||SALON_TABS,canSalon=()=>tabsOf().includes('rem'),MBV=v=>v==='mb'||v==='noc';
 const signName=()=>{if(WEB){const w=localStorage.getItem('salonos_who');if(USERS.includes(w))return w}return S.settings.sign};
 let fbRef=null;
 let S={reports:JSON.parse($('#seed').textContent),sent:{},settings:{min:500,od:30,sign:'Nihit Dalmia',excluded:[],links:[]}};
@@ -224,6 +230,8 @@ const isExcl=g=>g.codes.every(c=>S.settings.excluded.includes(c))||(INTER.test(g
 function header(){
   if(WEB&&localStorage.getItem('salonos_ok')){const u=$('#ubar');u.hidden=false;u.innerHTML=`<span class="note" style="margin:0">Signed in as</span><b>${esc(signName())}</b><button class="btn o" id="u_ref" title="Reload latest data">⟳ Refresh</button><button class="btn o" id="u_out">Log out</button><span class="note" style="margin:0 0 0 auto">${APP_VER}</span>`;
     $('#u_ref').onclick=()=>location.reload();$('#u_out').onclick=()=>{localStorage.removeItem('salonos_ok');location.reload()}}
+  if(MBV(view)){headerMB();return}
+  $('#ttl').textContent='Salon overdue reminders';
   if(!S.reports.length){$('#asof').textContent=WEB&&!fbRef?'Connecting…':'No reports yet – upload the ageing PDFs to begin.';$('#kpis').innerHTML='';return}
   const as=[...new Set(S.reports.map(r=>r.asOf))].map(longDate).join(', ');
   $('#asof').textContent='As on '+as+' · '+S.reports.map(r=>bn(r.brandCode)).join(', ')+' · excluded parties not counted';
@@ -693,28 +701,203 @@ async function save(what){
 }
 
 let autoUp=false;
-function render(){if(!S.reports.length&&view!=='up'){view='up';autoUp=true}header();document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===view));
-  if(view==='rem')renderRem();else if(view==='gl')renderGl();else if(view==='bk'||view==='fs')renderBulk();else renderUp()}
-document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b){if(view!==b.dataset.v){bkSel=null;bkDone=null}view=b.dataset.v;render()}};
+function render(){const tabs=WEB?tabsOf():SALON_TABS;if(!tabs.includes(view))view=tabs[0];
+  if(!S.reports.length&&!MBV(view)&&canSalon()){view='up';autoUp=true}header();document.querySelectorAll('nav button').forEach(b=>{b.hidden=!tabs.includes(b.dataset.v);b.setAttribute('aria-selected',b.dataset.v===view)});
+  if(view==='mb')renderMB();else if(view==='noc')renderNOC();else if(view==='rem')renderRem();else if(view==='gl')renderGl();else if(view==='bk'||view==='fs')renderBulk();else renderUp()}
+document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b&&(!WEB||tabsOf().includes(b.dataset.v))){if(view!==b.dataset.v){bkSel=null;bkDone=null}view=b.dataset.v;render()}};
 $('#main').addEventListener('click',e=>{if(e.target.matches('input[type=checkbox]'))return;const tf=e.target.closest('[data-tf],[data-sf]');if(tf){if(tf.dataset.tf)typeF=tf.dataset.tf;else sentF=tf.dataset.sf;renderRem();return}const t=e.target.closest('[data-g],[data-b],[data-gb],[data-gt]');if(!t)return;
   if(t.dataset.g)openParty(t.dataset.g);else if(t.dataset.b){brandF=t.dataset.b;renderRem()}else if(t.dataset.gb){glBrand=t.dataset.gb;renderGl()}else{const id=t.dataset.gt;if(glTabs.has(id)){if(glTabs.size>1)glTabs.delete(id)}else glTabs.add(id);renderGl()}});
 $('#main').addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value.toLowerCase();const p=e.target.selectionStart;renderRem();const n=$('#q');n.focus();n.setSelectionRange(p,p)}});
 $('#main').addEventListener('change',e=>{if(e.target.id==='sort'){sortBy=e.target.value;renderRem()}});
 $('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+// ===== Marico budget (CN received vs expenses issued) — Firebase path marico/v1 =====
+const MB_PATH='marico/v1',BUDGET_TYPES=['MANUAL CLAIM','OTHER SERVICE CLAIM'],DOC_MAX=1500000;
+let mbRef=null,MB={entries:{},loaded:false,meta:{}},mbF={fy:'ALL',t:'all',q:''},mbDump=null;
+const mbList=()=>Object.keys(MB.entries).map(k=>({...MB.entries[k],id:k})).filter(x=>x&&x.d);
+const fyOf=iso=>{const y=+iso.slice(0,4),m=+iso.slice(5,7);const s=m>=4?y:y-1;return 'FY'+String(s%100).padStart(2,'0')+'-'+String((s+1)%100).padStart(2,'0')};
+const num2=n=>(Math.round(n*100)/100).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const newId=()=>'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const normDoc=s=>String(s==null?'':s).replace(/\.0+$/,'').replace(/^'/,'').trim();
+// sorted ledger with running balance; memo rows ('Not in budget') carry no balance
+function mbLedger(){
+  const L=mbList().filter(e=>e.t!=='memo').sort((a,b)=>a.d.localeCompare(b.d)||(a.t==='inc'?-1:1)-(b.t==='inc'?-1:1)||String(a.at||0).localeCompare(String(b.at||0)));
+  let bal=0;for(const e of L){bal+=e.t==='inc'?+e.amt:-e.amt;e.bal=bal}return L}
+function mbTotals(){let inc=0,exp=0;for(const e of mbList()){if(e.t==='inc')inc+=+e.amt;else if(e.t==='exp')exp+=+e.amt}return{inc,exp,bal:inc-exp}}
+function headerMB(){
+  const T=mbTotals();$('#ttl').textContent=view==='noc'?'Marico NOC tracker':'Marico budget';
+  if(view==='noc'){$('#asof').textContent='CFA shortage, damage, L&D and stock-return claims vs Marico credits';$('#kpis').innerHTML='';return}
+  $('#asof').textContent=!mbRef?'Connecting…':MB.loaded?mbList().length+' entries · CN received from Marico vs expenses issued'+(MB.meta.lastDump?' · last CN/DN dump '+longDate(MB.meta.lastDump.on||'')+' by '+(MB.meta.lastDump.by||''):''):'Loading…';
+  $('#kpis').innerHTML=`<div class="k"><span>CN received (Cr)</span><b>${inr(T.inc)}</b></div><div class="k"><span>Expenses issued (Dr)</span><b>${inr(T.exp)}</b></div><div class="k hl"><span>Budget balance</span><b>${inr(T.bal)}</b></div><div class="k"><span>Not in budget</span><b>${mbList().filter(e=>e.t==='memo').length}</b></div>`}
+async function mbConnect(){
+  if(mbRef||!window.firebase)return;
+  mbRef=firebase.app().database().ref(MB_PATH);
+  mbRef.child('entries').on('value',s=>{MB.entries=s.val()||{};MB.loaded=true;if(view==='mb'){if(!$('#sheet').classList.contains('on'))render();else headerMB()}},err=>{$('#asof').textContent='Could not read Marico data: '+err.message});
+  mbRef.child('meta').on('value',s=>{MB.meta=s.val()||{};if(view==='mb')headerMB()});
+}
+async function mbPut(id,e){if(!mbRef){toast('Not connected – not saved');return false}
+  try{await mbRef.child('entries/'+id).set({...e,by:signName(),at:Date.now()});return true}catch(err){toast('Could not save: '+(err.message||err));return false}}
+function renderMB(){
+  if(!MB.loaded){$('#main').innerHTML='<p class="empty">Loading the Marico ledger…</p>';return}
+  const all=mbLedger(),memo=mbList().filter(e=>e.t==='memo').sort((a,b)=>a.d.localeCompare(b.d));
+  const fys=[...new Set(mbList().map(e=>fyOf(e.d)))].sort();
+  const qq=mbF.q.toLowerCase(),hit=e=>!qq||[e.p,e.party,e.ref,e.rem,e.cm].join(' ').toLowerCase().includes(qq);
+  const rows=(mbF.t==='memo'?memo:all).filter(e=>(mbF.fy==='ALL'||fyOf(e.d)===mbF.fy)&&(mbF.t==='all'||mbF.t==='memo'||e.t===mbF.t)&&hit(e));
+  const sInc=rows.filter(e=>e.t==='inc').reduce((a,e)=>a+ +e.amt,0),sExp=rows.filter(e=>e.t==='exp').reduce((a,e)=>a+ +e.amt,0);
+  const chip=(k,v,l)=>`<button class="chip" data-mf="${k}" data-mv="${esc(v)}" aria-pressed="${mbF[k]===v}">${esc(l)}</button>`;
+  $('#main').innerHTML=`
+  <div class="acts" style="margin-top:0"><button class="btn" id="mb_inc">+ Income (Marico CN)</button><button class="btn" id="mb_exp">+ Expense</button>
+   <label class="btn o" tabindex="0">Upload CN/DN dump<input type="file" id="mb_dump" accept=".xlsx,.xls,.csv" hidden></label>
+   <button class="btn o" id="mb_xl">Download Excel</button>${!mbList().length?'<label class="btn o" tabindex="0">Import opening ledger<input type="file" id="mb_imp" accept=".xlsx" hidden></label>':''}</div>
+  <div class="filters">
+   <div class="frow"><span class="fl">Year</span><div class="chips">${chip('fy','ALL','All')}${fys.map(f=>chip('fy',f,f)).join('')}</div></div>
+   <div class="frow"><span class="fl">Show</span><div class="chips">${chip('t','all','All')}${chip('t','inc','Income (CN)')}${chip('t','exp','Expenses')}${chip('t','memo','Not in budget ('+memo.length+')')}</div></div>
+   <div class="frow"><span class="fl">Search</span><div class="srch"><input type="search" id="mb_q" placeholder="Party, CN no, particulars…" value="${esc(mbF.q)}"></div></div>
+  </div>
+  ${rows.length?`<div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Particulars</th><th class="r">Amount</th>${mbF.t==='memo'?'':'<th class="r">Balance</th>'}</tr></thead><tbody>
+  ${rows.map(e=>`<tr data-mb="${esc(e.id)}" style="cursor:pointer"><td style="white-space:nowrap">${dmy(e.d)}</td><td><b style="font-weight:700">${esc(e.p)}</b>${e.docs&&Object.keys(e.docs).length?' 📎':''}<div class="note">${esc([e.party,e.ref,e.cm].filter(Boolean).join(' · '))}${e.rem?' — '+esc(e.rem):''}</div></td>
+   <td class="r" style="color:${e.t==='inc'?'var(--ok)':e.t==='exp'?'var(--red)':'var(--sl)'}">${e.t==='inc'||(e.t==='memo'&&e.mt==='inc')?'+':'−'}${num2(e.amt)}</td>${mbF.t==='memo'?'':`<td class="r">${num2(e.bal)}</td>`}</tr>`).join('')}
+  </tbody>${mbF.t==='memo'?'':`<tfoot><tr><td></td><td>Shown: CN ${num2(sInc)} · expenses ${num2(sExp)}</td><td class="r">${num2(sInc-sExp)}</td><td></td></tr></tfoot>`}</table></div>`:`<p class="empty">${mbList().length?'No entries match.':'No entries yet. Import the opening ledger (the Excel from the Marico budget Sheet), or add entries.'}</p>`}
+  <p class="note">+ green = Marico CN received, − red = expense issued. Tap a row to edit it or attach documents. Income = Manual Claim / Other Service Claim CNs from Marico (CN no. is the proof). Expenses = CA / CN / DN given to parties against Marico budget. "Not in budget" rows are kept for record and not counted.</p>`;
+  $('#mb_inc').onclick=()=>mbEdit(null,'inc');$('#mb_exp').onclick=()=>mbEdit(null,'exp');
+  $('#mb_dump').onchange=e=>mbDumpRead(e.target.files[0]);
+  $('#mb_xl').onclick=mbExcel;if($('#mb_imp'))$('#mb_imp').onchange=e=>mbImport(e.target.files[0]);
+  $('#mb_q').oninput=e=>{mbF.q=e.target.value;const p=e.target.selectionStart;renderMB();const n=$('#mb_q');n.focus();n.setSelectionRange(p,p)};
+}
+$('#main').addEventListener('click',e=>{if(view!=='mb')return;const c=e.target.closest('[data-mf]');if(c){mbF[c.dataset.mf]=c.dataset.mv;renderMB();return}
+  const r=e.target.closest('[data-mb]');if(r)mbEdit(r.dataset.mb)});
+// add / edit one entry
+function mbEdit(id,type){
+  const e=id?{...MB.entries[id]}:{t:type,d:todayISO(),p:'',party:type==='inc'?'Marico India Ltd':'',ref:'',cm:'',amt:'',rem:'',docs:{}};
+  const docs=e.docs||{};const isInc=e.t==='inc'||(e.t==='memo'&&e.mt==='inc');
+  $('#panel').innerHTML=`<button class="x" id="close" aria-label="Close">×</button><h2>${id?'Edit entry':isInc?'Add income – Marico CN':'Add expense'}</h2>
+  <div class="grid2" style="margin-top:12px">
+   <label class="f">Type<select id="m_t"><option value="inc"${e.t==='inc'?' selected':''}>Income – Marico CN</option><option value="exp"${e.t==='exp'?' selected':''}>Expense issued</option><option value="memo"${e.t==='memo'?' selected':''}>Not in budget (record only)</option></select></label>
+   <label class="f">Date<input type="date" id="m_d" value="${esc(e.d)}"></label>
+   <label class="f" style="grid-column:1/-1">Particulars<input type="text" id="m_p" value="${esc(e.p)}" placeholder="e.g. Manual claim – Q3 off-invoice LOC / Visibility – Pad Jasmin"></label>
+   <label class="f">Party / chain<input type="text" id="m_party" value="${esc(e.party)}"></label>
+   <label class="f"><span id="m_refl">${isInc?'CN no. (required)':'Ref – CN / DN / invoice no.'}</span><input type="text" id="m_ref" value="${esc(e.ref)}"></label>
+   <label class="f">Claim month<input type="text" id="m_cm" value="${esc(e.cm)}" placeholder="e.g. Aug-26"></label>
+   <label class="f">Amount (₹)<input type="number" id="m_amt" step="0.01" min="0" value="${esc(e.amt)}"></label>
+   <label class="f" id="m_mtw" style="${e.t==='memo'?'':'display:none'}">Record as<select id="m_mt"><option value="exp">Expense side</option><option value="inc"${e.mt==='inc'?' selected':''}>CN side</option></select></label>
+   <label class="f" style="grid-column:1/-1">Remarks<input type="text" id="m_rem" value="${esc(e.rem)}"></label>
+  </div>
+  <h3 style="margin:16px 0 6px;font-size:16px">Documents</h3>
+  <div id="m_docs">${Object.keys(docs).length?Object.entries(docs).map(([k,n])=>`<div class="bar" style="margin:4px 0"><button class="btn o" data-od="${esc(k)}">📎 ${esc(n)}</button><button class="chip" data-dd="${esc(k)}">Remove</button></div>`).join(''):'<p class="note" style="margin:0">None attached.</p>'}</div>
+  <label class="btn o" tabindex="0" style="margin-top:6px">Attach document (photo / PDF, up to 1.5 MB)<input type="file" id="m_file" accept="image/*,application/pdf,.xlsx,.xls" hidden></label>
+  <p class="note" id="m_msg" aria-live="polite"></p>
+  <div class="acts"><button class="btn" id="m_save">Save</button>${id?'<button class="btn o" id="m_del" style="color:var(--red)">Delete entry</button>':''}<button class="btn o" id="m_cancel">Cancel</button></div>`;
+  $('#sheet').classList.add('on');
+  const pend={};
+  $('#close').onclick=$('#m_cancel').onclick=closeSheet;
+  $('#m_t').onchange=ev=>{const v=ev.target.value;$('#m_mtw').style.display=v==='memo'?'':'none';$('#m_refl').textContent=v==='inc'?'CN no. (required)':'Ref – CN / DN / invoice no.'};
+  $('#m_file').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;
+    try{const data=await mbFileData(f);if(data.length>DOC_MAX*1.37){$('#m_msg').textContent='File too large – keep it under 1.5 MB (a phone photo is reduced automatically).';return}
+      const k='d'+Date.now().toString(36);pend[k]={name:f.name,mime:f.type||'application/octet-stream',data};docs[k]=f.name;
+      $('#m_docs').insertAdjacentHTML('beforeend',`<div class="bar" style="margin:4px 0"><span class="tag">new</span> ${esc(f.name)}</div>`);$('#m_msg').textContent='Will upload when you save.'}catch(err){$('#m_msg').textContent='Could not read the file: '+(err.message||err)}};
+  $('#m_docs').onclick=async ev=>{const o=ev.target.closest('[data-od]'),d=ev.target.closest('[data-dd]');
+    if(o)mbOpenDoc(o.dataset.od);
+    if(d&&confirmDel(d)){delete docs[d.dataset.dd];if(mbRef&&id)await mbRef.child('docs/'+d.dataset.dd).remove().catch(()=>{});d.parentNode.remove()}};
+  $('#m_save').onclick=async()=>{
+    const r={t:$('#m_t').value,d:$('#m_d').value,p:$('#m_p').value.trim(),party:$('#m_party').value.trim(),ref:normDoc($('#m_ref').value),cm:$('#m_cm').value.trim(),amt:Math.round(parseFloat($('#m_amt').value)*100)/100,rem:$('#m_rem').value.trim(),docs,src:e.src||'manual'};
+    if(r.t==='memo')r.mt=$('#m_mt').value;
+    if(!r.d||!r.p||!(r.amt>0)){$('#m_msg').textContent='Date, particulars and amount are needed.';return}
+    if(r.t==='inc'&&!r.ref){$('#m_msg').textContent='Enter the Marico CN no. – it is the proof for income.';return}
+    if(r.t==='inc'){const dup=mbList().find(x=>x.id!==id&&x.t==='inc'&&x.ref===r.ref&&Math.abs(x.amt-r.amt)<1);if(dup&&!confirm('CN '+r.ref+' for '+inr(r.amt)+' is already in the ledger. Add again?'))return}
+    $('#m_save').disabled=true;
+    try{for(const [k,v] of Object.entries(pend))await mbRef.child('docs/'+k).set({...v,by:signName(),at:Date.now()})}catch(err){$('#m_msg').textContent='Document upload failed: '+(err.message||err);$('#m_save').disabled=false;return}
+    if(await mbPut(id||newId(),r)){closeSheet();toast('Saved')}else $('#m_save').disabled=false};
+  if(id)$('#m_del').onclick=async()=>{if(!confirm('Delete this entry? This cannot be undone.'))return;
+    try{for(const k of Object.keys(docs))await mbRef.child('docs/'+k).remove();await mbRef.child('entries/'+id).remove();closeSheet();toast('Deleted')}catch(err){toast('Could not delete: '+(err.message||err))}};
+}
+const confirmDel=()=>confirm('Remove this document?');
+// read a file as data URL; photos are scaled down to keep them small
+function mbFileData(f){return new Promise((res,rej)=>{const rd=new FileReader();rd.onerror=()=>rej(rd.error);
+  rd.onload=()=>{const u=rd.result;if(!/^image\//.test(f.type)||f.size<350000)return res(u);
+    const im=new Image();im.onload=()=>{const s=Math.min(1,1600/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.8))};im.onerror=()=>res(u);im.src=u};
+  rd.readAsDataURL(f)})}
+async function mbOpenDoc(k){try{const s=await mbRef.child('docs/'+k).once('value');const v=s.val();if(!v){toast('Document not found');return}
+  const b=await (await fetch(v.data)).blob();const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.target='_blank';
+  if(!/^image\/|pdf/.test(v.mime))a.download=v.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}catch(err){toast('Could not open: '+(err.message||err))}}
+async function mbXLSX(){if(!window.XLSX)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js')}
+const xlDate=v=>{if(v==null||v==='')return '';if(v instanceof Date)return v.getFullYear()+'-'+String(v.getMonth()+1).padStart(2,'0')+'-'+String(v.getDate()).padStart(2,'0');
+  if(typeof v==='number'){const d=new Date(Math.round((v-25569)*864e5));return d.toISOString().slice(0,10)}
+  const m=String(v).trim().match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/);if(m)return +m[3]<2000?'':m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
+  const m2=String(v).match(/^(\d{4})-(\d{2})-(\d{2})/);return m2?m2[0]:''};
+// ---- CN/DN dump (Marico CSNG CN_DN_Claim_Report) ----
+async function mbDumpRead(f){if(!f)return;
+  try{await mbXLSX();const wb=XLSX.read(await f.arrayBuffer(),{cellDates:true});const ws=wb.Sheets[wb.SheetNames[0]];const A=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+    const hi=A.findIndex(r=>r.some(c=>/claim type/i.test(c))&&r.some(c=>/docnumber/i.test(String(c).replace(/\s/g,''))));
+    if(hi<0){toast('Not a Marico CN/DN dump – "Claim Type" / "DocNumber" columns not found');return}
+    const H=A[hi].map(h=>String(h).trim().toLowerCase()),col=n=>H.findIndex(h=>h===n);
+    const ix={type:col('claim type'),desc:col('claim description'),cm:col('claim month'),cy:col('claim year'),net:col('netclaim'),doc:col('docnumber'),dd:col('docdate'),amt:col('total approved amt'),dc:col('type'),st:col('status'),uid:col('unique id')};
+    const inc=mbList().filter(e=>e.t==='inc'||(e.t==='memo'&&e.mt==='inc')),used=new Set();
+    const findMatch=(doc,amt)=>{const m=inc.find(e=>!used.has(e.id)&&e.ref===doc&&Math.abs(e.amt-amt)<1)||inc.find(e=>!used.has(e.id)&&e.ref===doc);if(m)used.add(m.id);return m};
+    const R={add:[],matched:0,diff:[],noDoc:[],pending:[],other:{}};
+    for(const r of A.slice(hi+1)){const type=String(r[ix.type]||'').trim();if(!type)continue;
+      const st=String(r[ix.st]||'').trim().toUpperCase(),doc=normDoc(r[ix.doc]),amt=+r[ix.amt]||0,net=+r[ix.net]||0;
+      const cm=r[ix.cm]&&r[ix.cy]?['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][(+r[ix.cm]||1)-1]+'-'+String(+r[ix.cy]%100).padStart(2,'0'):'';
+      if(!BUDGET_TYPES.includes(type.toUpperCase())){const k=type+(r[ix.dc]?' ('+r[ix.dc]+')':'');R.other[k]=(R.other[k]||0)+(st==='APPROVED'?amt:0);continue}
+      const row={type,cm,doc,amt:amt||net,date:xlDate(r[ix.dd]),uid:normDoc(r[ix.uid]),st};
+      if(st==='REJECTED')continue;
+      if(st!=='APPROVED'){R.pending.push(row);continue}
+      if(!doc||/^9{6,}$/.test(doc)||!row.date){R.noDoc.push(row);continue}
+      const m=findMatch(doc,row.amt);if(!m){R.add.push(row);continue}
+      if(Math.abs(m.amt-row.amt)>=1)R.diff.push({...row,have:m.amt});else R.matched++}
+    mbDump={file:f.name,R};mbDumpShow()}catch(err){toast('Could not read the dump: '+(err.message||err))}}
+function mbDumpShow(){const {R,file}=mbDump;const li=(x,extra)=>`${esc(x.type)} ${esc(x.cm)} · ${x.doc?'CN '+esc(x.doc)+' · ':''}${num2(x.amt)}${extra||''}`;
+  $('#panel').innerHTML=`<button class="x" id="close" aria-label="Close">×</button><h2>CN/DN dump check</h2><p class="note">${esc(file)} · ${R.matched} CNs already in the ledger</p>
+  <h3 style="font-size:16px;margin:14px 0 6px">New Marico CNs to add as income (${R.add.length})</h3>
+  ${R.add.length?R.add.map((x,i)=>`<label style="display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--ln)"><input type="checkbox" data-ai="${i}" checked style="margin-top:4px"><span>${dmy(x.date)} · ${li(x)}</span></label>`).join(''):'<p class="note">None – the ledger is up to date with this dump.</p>'}
+  ${R.diff.length?`<h3 style="font-size:16px;margin:14px 0 6px">Amount differs from ledger (${R.diff.length})</h3>${R.diff.map(x=>`<p class="note" style="margin:2px 0">${li(x,' · ledger has '+num2(x.have))}</p>`).join('')}`:''}
+  ${R.noDoc.length?`<h3 style="font-size:16px;margin:14px 0 6px">Approved but no proper CN no./date – not added (${R.noDoc.length})</h3>${R.noDoc.map(x=>`<p class="note" style="margin:2px 0">${li(x)}</p>`).join('')}`:''}
+  ${R.pending.length?`<h3 style="font-size:16px;margin:14px 0 6px">Claims still pending with Marico (${R.pending.length})</h3>${R.pending.map(x=>`<p class="note" style="margin:2px 0">${li(x)}</p>`).join('')}`:''}
+  <h3 style="font-size:16px;margin:14px 0 6px">Other claim types in the dump (not budget)</h3>${Object.entries(R.other).map(([k,v])=>`<p class="note" style="margin:2px 0">${esc(k)}: approved ${num2(v)}</p>`).join('')||'<p class="note">None.</p>'}
+  <div class="acts"><button class="btn" id="d_add"${R.add.length?'':' disabled'}>Add selected as income</button><button class="btn o" id="d_memo"${R.add.length?'':' disabled'}>Add selected as not in budget</button><button class="btn o" id="d_close">Close</button></div>`;
+  $('#sheet').classList.add('on');$('#close').onclick=$('#d_close').onclick=closeSheet;
+  const addSel=async memo=>{const sel=[...document.querySelectorAll('[data-ai]')].filter(c=>c.checked).map(c=>R.add[+c.dataset.ai]);let n=0;
+    for(const x of sel)if(await mbPut(newId(),{t:memo?'memo':'inc',mt:'inc',d:x.date,p:(x.type.toUpperCase()==='OTHER SERVICE CLAIM'?'Other Service Claim':'Manual Claim')+(x.cm?' – '+x.cm:''),party:'Marico India Ltd',ref:x.doc,cm:x.cm,amt:x.amt,rem:'Added from CN/DN dump'+(x.uid?' · claim '+x.uid:''),docs:{},src:'dump'}))n++;
+    try{await mbRef.child('meta/lastDump').set({on:todayISO(),by:signName(),file:mbDump.file,added:n})}catch(e){}
+    closeSheet();toast(n+' CN'+(n===1?'':'s')+' added'+(memo?' as not in budget':''))};
+  $('#d_add').onclick=()=>addSel(false);$('#d_memo').onclick=()=>addSel(true)}
+// ---- opening ledger import (Excel downloaded from the Marico budget Sheet) ----
+async function mbImport(f){if(!f)return;
+  try{await mbXLSX();const wb=XLSX.read(await f.arrayBuffer(),{cellDates:true});let n=0,m=0;
+    for(const name of wb.SheetNames){const A=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:''});
+      const hi=A.findIndex(r=>String(r[0]).trim().toLowerCase()==='date'&&/particulars/i.test(r[1]));
+      if(hi>=0){for(const r of A.slice(hi+1)){const d=xlDate(r[0]),dr=+r[2]||0,cr=+r[3]||0;if(!d||(!dr&&!cr))continue;
+          await mbRef.child('entries/'+newId()).set({t:cr?'inc':'exp',d,p:String(r[1]).trim(),amt:cr||dr,party:String(r[5]).trim(),ref:normDoc(r[6]),cm:String(r[7]).trim(),rem:String(r[8]).trim(),docs:{},src:'opening',by:signName(),at:Date.now()});n++}continue}
+      const hm=A.findIndex(r=>String(r[0]).trim().toLowerCase()==='item'&&/amount/i.test(r[1]));
+      if(hm>=0)for(const r of A.slice(hm+1)){const amt=+r[1]||0;if(!String(r[0]).trim()||!amt)continue;
+        const dm=String(r[3]).match(/(\d{2})-(\d{2})-(\d{2,4})/);const d=dm?(dm[3].length===2?'20'+dm[3]:dm[3])+'-'+dm[2]+'-'+dm[1]:todayISO();
+        await mbRef.child('entries/'+newId()).set({t:'memo',mt:/CN|claim/i.test(r[0])?'inc':'exp',d,p:String(r[0]).trim(),amt,party:'',ref:((String(r[0]).match(/CN\s*(\d{8,})/)||[])[1]||(/9{8,}/.test(String(r[2]))?'9999999999':'')),cm:'',rem:[r[2],r[3]].filter(Boolean).join(' · '),docs:{},src:'opening',by:signName(),at:Date.now()});m++}}
+    toast(n+' ledger entries'+(m?' and '+m+' not-in-budget rows':'')+' imported')}catch(err){toast('Import failed: '+(err.message||err))}}
+async function mbExcel(){try{await mbXLSX();const L=mbLedger(),T=mbTotals();
+  const rows=[['Marico CN received (Cr)',T.inc],['Expenses issued (Dr)',T.exp],['Budget balance',T.bal],[],['Date','Particulars','Dr – Expense issued','Cr – Marico CN received','Balance','Party / Chain','CN / DN / Inv ref','Claim month','Remarks']];
+  for(const e of L)rows.push([dmy(e.d),e.p,e.t==='exp'?e.amt:'',e.t==='inc'?e.amt:'',Math.round(e.bal*100)/100,e.party||'',e.ref||'',e.cm||'',e.rem||'']);
+  const memo=[['Item','Amount','Side','Remarks']].concat(mbList().filter(e=>e.t==='memo').map(e=>[e.p,e.amt,e.mt==='inc'?'CN':'Expense',e.rem||'']));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'Ledger');XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(memo),'Not in budget');
+  const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});await dl.save({filename:'Marico_budget_ledger_'+todayISO()+'.xlsx',data:new Blob([out])})}catch(err){toast('Could not make the Excel: '+(err.message||err))}}
+// ---- NOC tracker (v1.3 – waiting for the latest NOC tracker and the Marico ledger) ----
+function renderNOC(){$('#main').innerHTML=`<h2 style="margin-top:0">NOC tracker – coming next</h2>
+  <p class="note">This tab will hold the latest Marico NOC tracker and tally CFA shortage, damage, L&amp;D and non-moving stock-return claims against Marico credits (CN/DN dump and ledger), including replacements / shortage stock the CFA sends to the warehouse to clear an entry.</p>
+  <p class="note">Waiting for: the latest NOC tracker and the Marico ledger from start till date.</p>`}
+
 build();render();
 
 (async()=>{
   if(WEB){
-    const gate=()=>new Promise(res=>{if(localStorage.getItem('salonos_ok')===APP_PIN&&USERS.includes(localStorage.getItem('salonos_who')))return res();
-      const d=document.createElement('div');d.className='sheet on';d.innerHTML=`<div class="panel" style="max-width:380px;margin-top:12vh"><h2>Salon OS</h2><p class="note">Sanya Pharma · Shivit Corporation</p><label class="f">User<select id="lg_who">${USERS.map(u=>`<option>${u}</option>`).join('')}</select></label><label class="f" style="margin-top:10px">Password<input type="password" id="lg_pw"></label><p class="note" id="lg_err" style="color:var(--red)"></p><div class="acts"><button class="btn" id="lg_go">Sign in</button></div></div>`;
-      document.body.appendChild(d);const go=()=>{if($('#lg_pw').value===APP_PIN){localStorage.setItem('salonos_ok',APP_PIN);localStorage.setItem('salonos_who',$('#lg_who').value);d.remove();res()}else $('#lg_err').textContent='Wrong password'};
+    const gate=()=>new Promise(res=>{if(USERS.includes(whoNow())&&localStorage.getItem('salonos_ok')===pinOf(whoNow()))return res();
+      const d=document.createElement('div');d.className='sheet on';d.innerHTML=`<div class="panel" style="max-width:380px;margin-top:12vh"><h2>Sanya OS</h2><p class="note">Sanya Pharma · Shivit Corporation</p><label class="f">User<select id="lg_who">${USERS.map(u=>`<option>${u}</option>`).join('')}</select></label><label class="f" style="margin-top:10px">Password<input type="password" id="lg_pw"></label><p class="note" id="lg_err" style="color:var(--red)"></p><div class="acts"><button class="btn" id="lg_go">Sign in</button></div></div>`;
+      document.body.appendChild(d);const go=()=>{const w=$('#lg_who').value;if($('#lg_pw').value===pinOf(w)){localStorage.setItem('salonos_ok',pinOf(w));localStorage.setItem('salonos_who',w);d.remove();res()}else $('#lg_err').textContent='Wrong password'};
       $('#lg_go').onclick=go;$('#lg_pw').onkeydown=e=>{if(e.key==='Enter')go()};if(USERS.includes(localStorage.getItem('salonos_who')))$('#lg_who').value=localStorage.getItem('salonos_who')});
-    await gate();
+    await gate();render();
     try{
       await loadScript('https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js');
       await loadScript('https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js');
       const app=firebase.apps.length?firebase.app():firebase.initializeApp(FB_CONFIG);
+      if(tabsOf().includes('mb'))mbConnect();
+      if(!canSalon()){fbRef=app.database().ref(FB_PATH);render();return}
       fbRef=app.database().ref(FB_PATH);
       fbRef.on('value',snap=>{const v=snap.val()||{};const P=k=>{try{return v[k]&&v[k].json?JSON.parse(v[k].json):null}catch(e){return null}};
         const A=P('reports'),B=P('sent'),C=P('settings');
