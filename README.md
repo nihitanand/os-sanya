@@ -18,3 +18,10 @@ Live at https://os.sanyapharma.com
 - NOC tab: CFA shortage / damage / saleable & low-shelf-life returns / L&D / invoice-cancellation claims with status, Marico CN no. & date, follow-up date, documents and Excel download (Firebase `marico/v1/noc`). Opening draft built from depot mails since Apr-25.
 - Documents are kept under 500 KB: photos are re-compressed, larger PDFs are rebuilt from page images; other files over 500 KB are refused.
 - Marico budget entries carry a CN date (shown in the list and in the Excel download).
+
+## v1.9 (06 Dec 2026) – Mail follow-ups (Nihit only)
+- New **Mail follow-ups** tab: Gmail threads labelled `FollowUp` in rb@sanyapharma.com and sanya.pharma@gmail.com, one section per account (Firebase `mailfu/v1`).
+- Each thread must be assigned **Manual** (flagged Due after 7 days, you send) or **Auto** (sent after 7 days of silence, weekdays 10am–6pm IST, max 5, pauses if the party replies). Nothing is sent before assignment.
+- *Prepare reminder* reads the trail + attachments (PDF, images, Excel) with Gemini and drafts the mail; falls back to a standard reminder. Sent as reply-all in the same thread with the account's Gmail signature, re-attaching our last attachments.
+- Mark closed (with note) moves the thread to the `FollowUp-Closed` label; reopen available. WhatsApp PNG of open follow-ups.
+- Sending works through `mail-bridge/Code.gs` (Google Apps Script web app, one per Gmail account). Bridge URL + secret are saved per device (Setup), never in this repo.

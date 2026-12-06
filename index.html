@@ -49,7 +49,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .row .n{font-weight:700}.row .m{font-size:13px;color:var(--sl)}
 .row .a{font-weight:800;text-align:right;white-space:nowrap}
 .tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:4px;background:var(--pn);margin-right:4px}
-.tag.d{background:var(--y);color:#101418}.tag.s{color:var(--ok)}.tag.x{color:var(--red)}
+.tag.d{background:var(--y);color:#101418}.tag.xr{color:var(--red)}.tag.s{color:var(--ok)}.tag.x{color:var(--red)}
 table{border-collapse:collapse;width:100%}
 th,td{padding:9px 8px;border-bottom:1px solid var(--ln);text-align:left;font-size:15px}
 th{font-size:13px;color:var(--sl);font-weight:700}
@@ -94,6 +94,7 @@ body.fieldmode nav,body.fieldmode #kpis,body.fieldmode #ubar{display:none!import
   <button role="tab" data-v="mb" aria-selected="false" hidden>Marico budget</button>
   <button role="tab" data-v="noc" aria-selected="false" hidden>NOC</button>
   <button role="tab" data-v="mi" aria-selected="false" hidden>Misc ledger</button>
+  <button role="tab" data-v="gm" aria-selected="false" hidden>Mail follow-ups</button>
 </nav>
 <main class="band" id="main"></main>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="panel" id="panel"></div></div>
@@ -162,11 +163,11 @@ const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearT
 
 const OFFLINE=false,WEB=true;
 const FB_CONFIG={apiKey:"AIzaSyBJcohYrAYOMn-C_qdbPXMwOeMyGy8Sw1M",authDomain:"fintech-nd.firebaseapp.com",databaseURL:"https://fintech-nd-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"fintech-nd",storageBucket:"fintech-nd.firebasestorage.app",messagingSenderId:"577595905463",appId:"1:577595905463:web:69beb0a824b0d972560432"};
-const APP_VER='v1.8 · 04 Dec 2026';
+const APP_VER='v1.9 · 06 Dec 2026';
 const FB_PATH='salonos/v1',APP_PIN='sanya',USERS=['Nihit Dalmia','Manish Kumar','Rahul Raj'];
 // per-user password (falls back to APP_PIN) and the tabs each user sees
 const USER_PIN={},pinOf=u=>USER_PIN[u]||APP_PIN;
-const SALON_TABS=['rem','gl','bk','fs','up'],ROLES={'Nihit Dalmia':[...SALON_TABS,'mb','noc','mi'],'Manish Kumar':SALON_TABS,'Rahul Raj':['mb','noc']};
+const SALON_TABS=['rem','gl','bk','fs','up'],ROLES={'Nihit Dalmia':[...SALON_TABS,'mb','noc','mi','gm'],'Manish Kumar':SALON_TABS,'Rahul Raj':['mb','noc']};
 const whoNow=()=>localStorage.getItem('salonos_who')||'',tabsOf=()=>ROLES[whoNow()]||SALON_TABS,canSalon=()=>tabsOf().includes('rem'),MBV=v=>v==='mb'||v==='noc'||v==='mi';
 const signName=()=>{if(WEB){const w=localStorage.getItem('salonos_who');if(USERS.includes(w))return w}return S.settings.sign};
 let fbRef=null;
@@ -237,6 +238,7 @@ const isExcl=g=>g.codes.every(c=>S.settings.excluded.includes(c))||(INTER.test(g
 function header(){
   if(WEB&&localStorage.getItem('salonos_ok')){const u=$('#ubar');u.hidden=false;u.innerHTML=`<span class="note" style="margin:0">Signed in as</span><b>${esc(signName())}</b><button class="btn o" id="u_ref" title="Reload latest data">⟳ Refresh</button><button class="btn o" id="u_out">Log out</button><span class="note" style="margin:0 0 0 auto">${APP_VER}</span>`;
     $('#u_ref').onclick=()=>location.reload();$('#u_out').onclick=()=>{localStorage.removeItem('salonos_ok');location.reload()}}
+  if(view==='gm'){headerGM();return}
   if(MBV(view)){headerMB();return}
   $('#ttl').textContent='Salon overdue reminders';
   if(!S.reports.length){$('#asof').textContent=WEB&&!fbRef?'Connecting…':'No reports yet – upload the ageing PDFs to begin.';$('#kpis').innerHTML='';return}
@@ -834,8 +836,8 @@ async function startField(){
 
 let autoUp=false;
 function render(){if(FIELD){renderField();return}const tabs=WEB?tabsOf():SALON_TABS;if(!tabs.includes(view))view=tabs[0];
-  if(!S.reports.length&&!MBV(view)&&canSalon()){view='up';autoUp=true}header();document.querySelectorAll('nav button').forEach(b=>{b.hidden=!tabs.includes(b.dataset.v);b.setAttribute('aria-selected',b.dataset.v===view)});
-  if(view==='mb')renderMB();else if(view==='noc')renderNOC();else if(view==='mi')renderMI();else if(view==='rem')renderRem();else if(view==='gl')renderGl();else if(view==='bk'||view==='fs')renderBulk();else renderUp()}
+  if(!S.reports.length&&!MBV(view)&&view!=='gm'&&canSalon()){view='up';autoUp=true}header();document.querySelectorAll('nav button').forEach(b=>{b.hidden=!tabs.includes(b.dataset.v);b.setAttribute('aria-selected',b.dataset.v===view)});
+  if(view==='gm')renderGM();else if(view==='mb')renderMB();else if(view==='noc')renderNOC();else if(view==='mi')renderMI();else if(view==='rem')renderRem();else if(view==='gl')renderGl();else if(view==='bk'||view==='fs')renderBulk();else renderUp()}
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b&&(!WEB||tabsOf().includes(b.dataset.v))){if(view!==b.dataset.v){bkSel=null;bkDone=null}view=b.dataset.v;render()}};
 $('#main').addEventListener('click',e=>{if(e.target.matches('input[type=checkbox]'))return;const tf=e.target.closest('[data-tf],[data-sf]');if(tf){if(tf.dataset.tf)typeF=tf.dataset.tf;else sentF=tf.dataset.sf;renderRem();return}const t=e.target.closest('[data-g],[data-b],[data-gb],[data-gt]');if(!t)return;
   if(t.dataset.g)openParty(t.dataset.g);else if(t.dataset.b){brandF=t.dataset.b;renderRem()}else if(t.dataset.gb){glBrand=t.dataset.gb;renderGl()}else{const id=t.dataset.gt;if(glTabs.has(id)){if(glTabs.size>1)glTabs.delete(id)}else glTabs.add(id);renderGl()}});
@@ -1165,6 +1167,169 @@ async function miExcel(){try{await mbXLSX();let bal=0;const rows=[['Date','Doc t
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'Misc ledger income');
   await dl.save({filename:'Marico_misc_ledger_income_'+todayISO()+'.xlsx',data:new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})])})}catch(err){toast('Could not make the Excel: '+(err.message||err))}}
 
+// ===== Mail follow-ups (Nihit only) — Gmail threads labelled FollowUp, via one Apps Script bridge per account. Firebase mailfu/v1 =====
+const GM_PATH='mailfu/v1',GM_KNOWN=['rb@sanyapharma.com','sanya.pharma@gmail.com'],GM_GAP=7,GM_AUTO_MAX=5,GM_TYPES=['Claim','Reconciliation','Payment','Other'];
+const gmKey=e=>String(e).toLowerCase().replace(/[^a-z0-9]/g,'_');
+let gmRef=null,GM={accts:{},loaded:false},gmF={f:'open',q:''},gmBusy=false;
+const gmBridges=()=>{try{return JSON.parse(localStorage.getItem('mailfu_bridge')||'{}')}catch(e){return {}}};
+const gmBridge=k=>{const b=gmBridges()[k];return b&&b.url&&b.secret?b:null};
+const gmAgo=ms=>{if(!ms)return '—';const d=Math.floor((Date.now()-ms)/864e5);if(d>0)return d+(d===1?' day':' days')+' ago';const h=Math.floor((Date.now()-ms)/36e5);return h>0?h+' h ago':'just now'};
+const gmDate=ms=>ms?new Date(ms).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'2-digit'}):'';
+function gmAcctList(){const ks=new Set(GM_KNOWN.map(gmKey));Object.keys(GM.accts).forEach(k=>ks.add(k));
+  return [...ks].map(k=>{const a=GM.accts[k]||{},m=a.meta||{};return {key:k,email:m.email||(GM_KNOWN.find(e=>gmKey(e)===k)||k),meta:m,threads:a.threads||{}}})}
+function gmRows(){const out=[];
+  for(const a of gmAcctList())for(const id of Object.keys(a.threads)){const t=a.threads[id]||{},g=t.g;if(!g||!g.id)continue;
+    const cfg=t.cfg||{},ai=t.ai||{},st=t.st||'open',log=Object.values(t.log||{}).sort((x,y)=>x.at-y.at);
+    const gap=+cfg.gap||GM_GAP,mode=cfg.mode||'',age=(Date.now()-(g.lastMs||0))/864e5,replied=!g.lastFromUs;
+    const paused=mode==='auto'&&replied&&cfg.resumeId!==g.lastId;
+    const stopped=mode==='auto'&&(cfg.autoStopped||(cfg.autoLeft!=null&&+cfg.autoLeft<=0));
+    const due=st==='open'&&!!mode&&age>=gap;
+    out.push({key:a.key,email:a.email,id:String(id),g,cfg,ai,st,log,gap,mode,age:Math.floor(age),replied,paused,stopped,due,t,
+      party:cfg.party||ai.party||'',type:cfg.type||ai.type||'',amt:cfg.amt!=null&&cfg.amt!==''?+cfg.amt:(ai.amount!=null?+ai.amount:null)})}
+  return out}
+const gmFlag=r=>r.st==='open'&&(!r.mode||r.due||r.paused||r.stopped||(r.replied&&r.ai&&r.ai.resolved));
+function headerGM(){const R=gmRows().filter(r=>r.st==='open');
+  $('#ttl').textContent='Mail follow-ups';
+  const ms=gmAcctList().map(a=>a.meta.sync).filter(Boolean);
+  $('#asof').textContent=!gmRef?'Connecting…':GM.loaded?(R.length+' open threads labelled FollowUp · '+gmAcctList().length+' Gmail accounts'+(ms.length?' · last sync '+gmAgo(Math.min(...ms)):'')):'Loading…';
+  $('#kpis').innerHTML=`<div class="k"><span>Open threads</span><b>${R.length}</b></div><div class="k hl"><span>Due for reminder</span><b>${R.filter(r=>r.due).length}</b></div><div class="k"><span>To assign</span><b>${R.filter(r=>!r.mode).length}</b></div><div class="k"><span>Party replied</span><b>${R.filter(r=>r.replied).length}</b></div>`}
+function gmConnect(){if(gmRef||!window.firebase)return;gmRef=firebase.app().database().ref(GM_PATH);
+  gmRef.child('accts').on('value',s=>{GM.accts=s.val()||{};GM.loaded=true;if(view==='gm'){if(!$('#sheet').classList.contains('on'))render();else headerGM()}},err=>{if(view==='gm')$('#asof').textContent='Could not read mail data: '+err.message})}
+async function gmCall(key,body){const b=gmBridge(key);if(!b)throw new Error('Bridge not set up on this device – open Setup');
+  const r=await fetch(b.url,{method:'POST',body:JSON.stringify({...body,secret:b.secret,by:signName()}),redirect:'follow'});
+  const txt=await r.text();let j;try{j=JSON.parse(txt)}catch(e){throw new Error(/<html/i.test(txt)?'Bridge returned a web page – check the deployment is "Anyone" and the URL ends in /exec':'Bad reply from bridge')}
+  if(!j.ok)throw new Error(j.error||'Bridge error');return j}
+const gmTP=(r,p)=>gmRef.child('accts/'+r.key+'/threads/'+r.id+(p?'/'+p:''));
+function gmTags(r){const T=[];
+  if(r.st!=='open')T.push(`<span class="tag">${r.st==='gone'?'Label removed':'Closed'}</span>`);
+  else{if(!r.mode)T.push('<span class="tag xr">Assign Manual / Auto</span>');else T.push(`<span class="tag">${r.mode==='auto'?'Auto'+(r.stopped?' stopped':' · '+(r.cfg.autoLeft!=null?r.cfg.autoLeft:GM_AUTO_MAX)+' left'):'Manual'}</span>`);
+    if(r.due)T.push('<span class="tag d">Due</span>');if(r.paused)T.push('<span class="tag xr">Auto paused – party replied</span>');else if(r.replied)T.push('<span class="tag s">Party replied</span>');
+    if(r.ai&&r.ai.resolved&&r.replied)T.push('<span class="tag s">Looks settled?</span>');if(r.t.autoErr&&r.t.autoErrAt>(r.log.length?r.log[r.log.length-1].at:0))T.push('<span class="tag xr">Auto failed</span>')}
+  return T.join('')}
+function gmRowHTML(r){const last=r.log.length?r.log[r.log.length-1]:null;
+  return `<button class="row" data-gmt="${esc(r.key+'|'+r.id)}"><span><span class="n">${esc(r.party||r.g.subj)}</span>${r.type?' <span class="tag">'+esc(r.type)+'</span>':''}
+   <div class="m">${esc(r.party?r.g.subj:'')}${r.party?' · ':''}${r.replied?'Last mail from '+esc(r.g.lastFrom):'Our last mail'} ${gmAgo(r.g.lastMs)} · ${r.log.length} reminder${r.log.length===1?'':'s'} via app${last?' (last '+gmDate(last.at)+')':''}</div>
+   ${r.ai&&r.ai.summary?`<div class="m">${esc(r.ai.summary)}</div>`:''}<div class="m">${gmTags(r)}</div></span>
+   <span class="a">${r.amt?inr(r.amt):''}<div class="m" style="font-weight:700;color:${r.due?'var(--red)':'var(--sl)'}">${r.age}d</div></span></button>`}
+function renderGM(){
+  if(!GM.loaded){$('#main').innerHTML='<p class="empty">Loading mail follow-ups…</p>';return}
+  const all=gmRows(),qq=gmF.q.toLowerCase();
+  const F={open:r=>r.st==='open',due:r=>r.st==='open'&&r.due,assign:r=>r.st==='open'&&!r.mode,replied:r=>r.st==='open'&&r.replied,auto:r=>r.st==='open'&&r.mode==='auto',closed:r=>r.st!=='open',all:()=>true};
+  const cnt=k=>all.filter(F[k]).length;
+  const chip=(v,l)=>`<button class="chip" data-gf="${v}" aria-pressed="${gmF.f===v}">${l}<span class="cnt">${cnt(v)}</span></button>`;
+  const rows=all.filter(F[gmF.f]).filter(r=>!qq||[r.g.subj,r.party,r.type,r.g.lastFrom,(r.g.people||[]).join(' '),r.ai.summary||''].join(' ').toLowerCase().includes(qq))
+    .sort((a,b)=>(gmFlag(b)-gmFlag(a))||(b.due-a.due)||(b.age-a.age));
+  const toAssign=all.filter(F.assign);
+  $('#main').innerHTML=`<div class="acts" style="margin-top:0"><button class="btn" id="gm_sync">⟳ Sync now</button><button class="btn o" id="gm_png">WhatsApp image</button><button class="btn o" id="gm_setup">Setup</button></div>
+  ${toAssign.length?`<div class="filters" style="border-color:var(--red)"><p style="margin:8px 0"><b>${toAssign.length} new thread${toAssign.length>1?'s':''} to assign.</b> <span class="note">Nothing is sent for a thread until you pick Manual (you click send when due) or Auto (sent every ${GM_GAP} days, weekdays 10am–6pm, max ${GM_AUTO_MAX}).</span></p>
+   ${toAssign.map(r=>`<div class="bar" style="border-top:1px solid var(--ln);padding-top:8px"><span style="flex:1 1 220px"><b style="font-weight:700">${esc(r.party||r.g.subj)}</b><div class="note">${esc(r.email)} · ${esc(r.g.subj)}</div></span><button class="chip" data-gas="${esc(r.key+'|'+r.id+'|flag')}">Manual</button><button class="chip" data-gas="${esc(r.key+'|'+r.id+'|auto')}">Auto</button><button class="chip" data-gmt="${esc(r.key+'|'+r.id)}">Open</button></div>`).join('')}</div>`:''}
+  <div class="filters"><div class="frow"><span class="fl">Show</span><div class="chips">${chip('open','Open')}${chip('due','Due')}${chip('assign','To assign')}${chip('replied','Replied')}${chip('auto','Auto')}${chip('closed','Closed')}${chip('all','All')}</div></div>
+   <div class="frow"><span class="fl">Search</span><div class="srch"><input type="search" id="gm_q" placeholder="Party, subject, email…" value="${esc(gmF.q)}"></div></div></div>
+  ${gmAcctList().map(a=>{const rs=rows.filter(r=>r.key===a.key),m=a.meta,br=gmBridge(a.key);
+    return `<h3 style="margin:22px 0 4px;font-size:18px">${esc(a.email)}</h3>
+    <p class="note" style="margin:0 0 8px">${m.sync?'Synced '+gmAgo(m.sync)+' · '+(m.n||0)+' labelled · send quota left today '+(m.quota!=null?m.quota:'?')+' · AI '+esc(m.ai||'—'):'Not connected yet – set up the bridge in this Gmail account (see Setup).'}${br?'':' · <span style="color:var(--red)">bridge not saved on this device</span>'}</p>
+    ${rs.length?`<div class="list">${rs.map(gmRowHTML).join('')}</div>`:`<p class="empty" style="padding:10px 4px">${m.sync?'No threads in this view.':'Label threads "FollowUp" in Gmail once the bridge is set up.'}</p>`}`}).join('')}
+  <p class="note">Label a Gmail thread <b>FollowUp</b> to add it here (synced every hour, or tap Sync now). Reminders go as reply-all inside the same thread, with that account's Gmail signature, re-attaching the files from our last mail that had attachments. Mark closed moves it to the <b>FollowUp-Closed</b> label.</p>`;
+  $('#gm_sync').onclick=gmSyncAll;$('#gm_setup').onclick=gmSetup;$('#gm_png').onclick=gmPNG;
+  $('#gm_q').oninput=e=>{gmF.q=e.target.value;const p=e.target.selectionStart;renderGM();const n=$('#gm_q');n.focus();n.setSelectionRange(p,p)};
+}
+$('#main').addEventListener('click',e=>{if(view!=='gm')return;
+  const f=e.target.closest('[data-gf]');if(f){gmF.f=f.dataset.gf;renderGM();return}
+  const as=e.target.closest('[data-gas]');if(as){const [k,id,m]=as.dataset.gas.split('|');const r=gmRows().find(x=>x.key===k&&x.id===id);if(r)gmSetMode(r,m);return}
+  const t=e.target.closest('[data-gmt]');if(t){const [k,id]=t.dataset.gmt.split('|');gmOpen(k,id)}});
+async function gmSetMode(r,m){const c={mode:m};if(m==='auto'){c.autoLeft=GM_AUTO_MAX;c.autoStopped=false;c.resumeId=r.g.lastId}
+  try{await gmTP(r,'cfg').update(c);toast(m==='auto'?'Auto reminders on':'Manual – flagged when due')}catch(err){toast('Could not save: '+(err.message||err))}}
+async function gmSyncAll(){if(gmBusy)return;const ks=gmAcctList().filter(a=>gmBridge(a.key));if(!ks.length){gmSetup();return}
+  gmBusy=true;const b=$('#gm_sync');if(b){b.disabled=true;b.textContent='Syncing…'}
+  const msg=[];for(const a of ks){try{const r=await gmCall(a.key,{action:'sync'});msg.push(a.email.split('@')[0]+': '+r.n)}catch(err){msg.push(a.email.split('@')[0]+': '+err.message)}}
+  gmBusy=false;toast(msg.join(' · '));if(view==='gm'&&!$('#sheet').classList.contains('on'))renderGM()}
+function gmOpen(key,id){const r=gmRows().find(x=>x.key===key&&x.id===String(id));if(!r)return;const g=r.g,ai=r.ai,cfg=r.cfg;
+  const gl='https://mail.google.com/mail/u/'+encodeURIComponent(r.email)+'/#all/'+g.id;
+  $('#panel').innerHTML=`<button class="x" id="close" aria-label="Close">×</button><h2>${esc(g.subj)}</h2>
+  <p class="note" style="margin:0">${esc(r.email)} · ${g.n} mails since ${gmDate(g.firstMs)} · <a href="${gl}" target="_blank" rel="noopener">Open in Gmail ↗</a></p>
+  <div style="margin:8px 0">${gmTags(r)}</div>
+  ${ai.summary?`<div class="rem"><b style="font-weight:700">AI summary</b><div>${esc(ai.summary)}</div>${ai.pending?'<div class="meta">Pending: '+esc(ai.pending)+'</div>':''}</div>`:''}
+  ${ai.err?`<p class="note" style="color:var(--red)">AI: ${esc(ai.err)}</p>`:''}
+  <div class="rem${r.replied?'':' due'}"><div class="meta">Last mail ${gmAgo(g.lastMs)} · ${esc(g.lastFrom)}${g.lastFromUs?' (us)':''}</div><div style="font-size:14px;white-space:pre-wrap">${esc(g.snip||'')}</div></div>
+  <p class="note">People on thread: ${esc((g.people||[]).join(', ')||'—')}${g.att&&g.att.length?'<br>Files to re-attach: '+esc(g.att.join(', ')):''}</p>
+  ${r.st==='open'?`<div class="grid2" style="margin-top:8px">
+   <label class="f">Party<input type="text" id="g_party" value="${esc(cfg.party||'')}" placeholder="${esc(ai.party||'')}"></label>
+   <label class="f">Type<select id="g_type"><option value="">${esc(ai.type?ai.type+' (AI)':'—')}</option>${GM_TYPES.map(t=>`<option${cfg.type===t?' selected':''}>${t}</option>`).join('')}</select></label>
+   <label class="f">Amount (₹)<input type="number" id="g_amt" step="0.01" value="${esc(cfg.amt!=null?cfg.amt:'')}" placeholder="${esc(ai.amount!=null?ai.amount:'')}"></label>
+   <label class="f">Remind every (days)<input type="number" id="g_gap" min="1" max="60" value="${esc(cfg.gap||GM_GAP)}"></label>
+   <label class="f" style="grid-column:1/-1">Note<input type="text" id="g_note" value="${esc(cfg.note||'')}"></label></div>
+  <div class="bar" style="margin-top:10px"><span class="note" style="margin:0">Reminder mode:</span><button class="chip" data-gm="flag" aria-pressed="${r.mode==='flag'}">Manual</button><button class="chip" data-gm="auto" aria-pressed="${r.mode==='auto'}">Auto</button>
+   ${r.paused||r.stopped?'<button class="chip" id="g_resume">Resume auto</button>':''}</div>
+  <p class="note" style="margin:0">${r.mode==='auto'?'Auto: sent when '+r.gap+' days pass after the last mail, weekdays 10am–6pm IST; '+(cfg.autoLeft!=null?cfg.autoLeft:GM_AUTO_MAX)+' of '+GM_AUTO_MAX+' left. If the party replies, auto pauses for your review.':r.mode==='flag'?'Manual: flagged Due after '+r.gap+' days; you send.':'Not assigned – nothing will be sent.'}</p>`:`<p class="note">Closed ${gmDate(r.t.closedAt||r.t.goneAt)}${r.t.closeNote?' – '+esc(r.t.closeNote):''}${r.t.closedBy?' ('+esc(r.t.closedBy)+')':''}</p>`}
+  <h3 style="margin:16px 0 6px;font-size:16px">Reminders sent via app (${r.log.length})</h3>
+  ${r.log.length?r.log.slice().reverse().map(l=>`<div class="rem"><div class="meta">${new Date(l.at).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'numeric',minute:'2-digit'})} · ${l.mode==='auto'?'Auto':'Sent by '+esc(l.by)}${l.files?' · '+l.files+' file'+(l.files>1?'s':''):''}</div><div style="font-size:13px">To ${esc(l.to)}${l.cc?' · Cc '+esc(l.cc):''}</div></div>`).join(''):'<p class="note" style="margin:0">None yet.</p>'}
+  ${r.t.autoErr?`<p class="note" style="color:var(--red)">Last auto attempt failed: ${esc(r.t.autoErr)}</p>`:''}
+  <div id="g_draft"></div><p class="note" id="g_msg" aria-live="polite"></p>
+  <div class="acts">${r.st==='open'?`<button class="btn" id="g_prep">Prepare reminder</button><button class="btn o" id="g_save">Save details</button><button class="btn o" id="g_close">Mark closed</button>`:`<button class="btn o" id="g_reopen">Reopen</button>`}<button class="btn o" id="g_cancel">Close</button></div>`;
+  $('#sheet').classList.add('on');$('#close').onclick=$('#g_cancel').onclick=closeSheet;
+  const msg=t=>{$('#g_msg').textContent=t};
+  const cfgForm=()=>({party:$('#g_party').value.trim(),type:$('#g_type').value,amt:$('#g_amt').value===''?null:Math.round(parseFloat($('#g_amt').value)*100)/100,gap:Math.max(1,parseInt($('#g_gap').value,10)||GM_GAP),note:$('#g_note').value.trim()});
+  if(r.st==='open'){
+    $('#panel').querySelectorAll('[data-gm]').forEach(b=>b.onclick=async()=>{await gmTP(r,'cfg').update(cfgForm());await gmSetMode(r,b.dataset.gm);gmOpen(key,id)});
+    if($('#g_resume'))$('#g_resume').onclick=async()=>{await gmTP(r,'cfg').update({resumeId:r.g.lastId,autoStopped:false,autoLeft:(r.stopped?GM_AUTO_MAX:(cfg.autoLeft!=null?cfg.autoLeft:GM_AUTO_MAX))});toast('Auto resumed');gmOpen(key,id)};
+    $('#g_save').onclick=async()=>{try{await gmTP(r,'cfg').update(cfgForm());toast('Saved')}catch(err){msg('Could not save: '+(err.message||err))}};
+    $('#g_close').onclick=()=>{$('#g_draft').innerHTML=`<label class="f" style="margin-top:10px">Closing note<input type="text" id="g_cnote" placeholder="e.g. CN 4501233 received 05-12-26"></label><div class="acts"><button class="btn" id="g_cdo">Confirm close</button></div>`;$('#g_cnote').focus();
+      $('#g_cdo').onclick=async()=>{const note=$('#g_cnote').value.trim();$('#g_cdo').disabled=true;
+        try{await gmTP(r).update({st:'closed',closedAt:Date.now(),closeNote:note,closedBy:signName()});
+          try{await gmCall(r.key,{action:'close',id:r.id,note})}catch(e){toast('Closed here – Gmail label will update at next sync')}
+          closeSheet();toast('Marked closed');render()}catch(err){msg('Could not close: '+(err.message||err));$('#g_cdo').disabled=false}}};
+    $('#g_prep').onclick=()=>gmPrepare(r);
+  }else $('#g_reopen').onclick=async()=>{try{await gmTP(r).update({st:'open',closedAt:null,reopenNote:'Reopened by '+signName()});try{await gmCall(r.key,{action:'reopen',id:r.id})}catch(e){toast('Reopened here – re-add the FollowUp label in Gmail if it does not come back')}closeSheet();render()}catch(err){toast('Could not reopen: '+(err.message||err))}};
+}
+async function gmPrepare(r){const box=$('#g_draft'),b=$('#g_prep');
+  if(!gmBridge(r.key)){box.innerHTML='<p class="note" style="color:var(--red)">The bridge for '+esc(r.email)+' is not saved on this device. Open Setup on the Mail follow-ups tab.</p>';return}
+  b.disabled=true;b.textContent='Reading the thread…';box.innerHTML='<p class="note">Reading the mail trail and attachments – this can take 10–40 seconds…</p>';
+  try{const d=await gmCall(r.key,{action:'draft',id:r.id,n:r.log.length+1});
+    box.innerHTML=`<h3 style="margin:16px 0 6px;font-size:16px">Reminder ${r.log.length+1} ${d.ai?'<span class="tag s">AI draft</span>':'<span class="tag">Standard reminder</span>'}</h3>
+    ${d.aiError?'<p class="note" style="color:var(--red)">AI not used: '+esc(d.aiError)+'</p>':''}${d.resolved?'<p class="note" style="color:var(--red)">AI thinks the party\'s last mail says this is settled – check before sending.</p>':''}
+    <p class="note" style="margin:0">To: ${esc(d.to.join(', '))}${d.cc.length?'<br>Cc: '+esc(d.cc.join(', ')):''}<br>Subject: Re: ${esc(d.subject.replace(/^re:\s*/i,''))}</p>
+    ${d.att.length?`<label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0"><input type="checkbox" id="g_att" checked style="margin-top:4px"><span>Re-attach ${d.att.length} file${d.att.length>1?'s':''}: ${esc(d.att.map(a=>a.name+' ('+Math.round(a.size/1024)+' KB)').join(', '))}</span></label>`:'<p class="note">No files to re-attach.</p>'}
+    <textarea id="g_body" rows="12" style="width:100%;font:15px/1.5 Manrope,sans-serif;padding:10px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--ink)">${esc(d.draft)}</textarea>
+    <p class="note" style="margin:4px 0">${d.sig?'The Gmail signature of '+esc(r.email)+' is added below this text, then the previous mail is quoted.':'No Gmail signature is set for this account – add one in Gmail settings if needed.'}</p>
+    <div class="acts"><button class="btn" id="g_send">Send reminder</button><button class="btn o" id="g_regen">Redraft</button></div>`;
+    $('#g_regen').onclick=()=>gmPrepare(r);
+    $('#g_send').onclick=async()=>{const body=$('#g_body').value.trim();if(body.length<10){toast('Reminder text is empty');return}
+      if(!confirm('Send this reminder to '+(d.to.length+d.cc.length)+' recipient(s) from '+r.email+'?'))return;
+      const s=$('#g_send');s.disabled=true;s.textContent='Sending…';
+      try{const x=await gmCall(r.key,{action:'send',id:r.id,body,attach:$('#g_att')?$('#g_att').checked:false});closeSheet();toast('Reminder sent to '+x.to.length+(x.cc.length?' + '+x.cc.length+' cc':''));render()}
+      catch(err){s.disabled=false;s.textContent='Send reminder';$('#g_msg').textContent='Not sent: '+(err.message||err)}};
+  }catch(err){box.innerHTML='<p class="note" style="color:var(--red)">Could not prepare: '+esc(err.message||err)+'</p>'}
+  b.disabled=false;b.textContent='Prepare reminder'}
+function gmSetup(){const B=gmBridges();
+  $('#panel').innerHTML=`<button class="x" id="close" aria-label="Close">×</button><h2>Mail bridge setup</h2>
+  <p class="note">Each Gmail account runs its own small Google Apps Script (the "bridge"). Paste its Web app URL and secret here. They are saved only on this device (phone and laptop each need it once).</p>
+  ${gmAcctList().map(a=>{const b=B[a.key]||{};return `<div class="filters" style="padding:10px 14px"><b>${esc(a.email)}</b>
+   <label class="f" style="margin-top:8px">Web app URL<input type="text" data-su="${esc(a.key)}" value="${esc(b.url||'')}" placeholder="https://script.google.com/macros/s/…/exec"></label>
+   <label class="f" style="margin-top:8px">Secret<input type="text" data-ss="${esc(a.key)}" value="${esc(b.secret||'')}"></label>
+   <div class="acts"><button class="btn o" data-st="${esc(a.key)}">Save &amp; test</button><span class="note" data-sm="${esc(a.key)}"></span></div></div>`}).join('')}
+  <div class="acts"><button class="btn o" id="s_close">Done</button></div>`;
+  $('#sheet').classList.add('on');$('#close').onclick=$('#s_close').onclick=()=>{closeSheet();render()};
+  $('#panel').querySelectorAll('[data-st]').forEach(btn=>btn.onclick=async()=>{const k=btn.dataset.st,m=$('[data-sm="'+k+'"]');
+    const url=$('[data-su="'+k+'"]').value.trim(),secret=$('[data-ss="'+k+'"]').value.trim();const all=gmBridges();
+    if(!url){delete all[k];localStorage.setItem('mailfu_bridge',JSON.stringify(all));m.textContent='Removed';return}
+    if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)){m.textContent='URL should start with https://script.google.com and end with /exec';return}
+    all[k]={url,secret};localStorage.setItem('mailfu_bridge',JSON.stringify(all));m.textContent='Testing…';
+    try{const r=await gmCall(k,{action:'ping'});m.textContent='✓ Connected as '+r.email+' · quota '+r.quota+' · AI '+(r.ai?'key set':'no key');
+      if(gmKey(r.email)!==k)m.textContent+=' – note: this bridge belongs to '+r.email}catch(err){m.textContent='✗ '+err.message}})}
+async function gmPNG(){const R=gmRows().filter(r=>r.st==='open').sort((a,b)=>(b.due-a.due)||(b.age-a.age));if(!R.length){toast('No open threads');return}
+  const W=1080,P=48,RH=92,heads=gmAcctList().filter(a=>R.some(r=>r.key===a.key));const H=P*2+120+heads.length*70+R.length*RH;
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);
+  const T=(s,X,Y,f,col,al)=>{x.font=f;x.fillStyle=col||'#101418';x.textAlign=al||'left';x.fillText(s,X,Y)};
+  const cut=(s,f,w)=>{x.font=f;s=String(s||'');if(x.measureText(s).width<=w)return s;while(s.length&&x.measureText(s+'…').width>w)s=s.slice(0,-1);return s+'…'};
+  let y=P+44;T('Mail follow-ups – open',P,y,'800 44px Manrope,sans-serif');y+=44;T(R.length+' open · '+R.filter(r=>r.due).length+' due · as on '+new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}),P,y,'600 26px Manrope,sans-serif','#5b6672');y+=32;
+  for(const a of heads){y+=56;T(a.email,P,y,'800 30px Manrope,sans-serif');x.fillStyle='#e3e7eb';x.fillRect(P,y+14,W-2*P,2);y+=14;
+    for(const r of R.filter(q=>q.key===a.key)){y+=RH;if(r.due){x.fillStyle='#ffd84a';x.fillRect(P,y-RH+12,10,RH-20)}
+      const f1='700 28px Manrope,sans-serif',f2='500 22px Manrope,sans-serif';
+      T(cut(r.party||r.g.subj,f1,W-2*P-260),P+24,y-48,f1);T(cut((r.type?r.type+' · ':'')+r.g.subj,f2,W-2*P-260),P+24,y-16,f2,'#5b6672');
+      T(r.amt?'Rs. '+Math.round(r.amt).toLocaleString('en-IN'):'',W-P,y-48,f1,'#101418','right');T(r.age+' days · '+r.log.length+' rem.',W-P,y-16,f2,r.due?'#b3261e':'#5b6672','right')}}
+  const blob=await new Promise(res=>c.toBlob(res,'image/png'));
+  try{await dl.save({filename:'Mail_followups_'+todayISO()+'.png',data:blob})}catch(e){}try{await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);toast('Image downloaded & copied – paste in WhatsApp')}catch(e){toast('Image downloaded')}}
+
 build();render();
 
 (async()=>{
@@ -1180,12 +1345,13 @@ build();render();
       await loadScript('https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js');
       const app=firebase.apps.length?firebase.app():firebase.initializeApp(FB_CONFIG);
       if(tabsOf().includes('mb'))mbConnect();
+      if(tabsOf().includes('gm'))gmConnect();
       if(!canSalon()){fbRef=app.database().ref(FB_PATH);render();return}
       fbRef=app.database().ref(FB_PATH);
       fbRef.on('value',snap=>{const v=snap.val()||{};const P=k=>{try{return v[k]&&v[k].json?JSON.parse(v[k].json):null}catch(e){return null}};
         const A=P('reports'),B=P('sent'),C=P('settings');
         S.reports=Array.isArray(A)?A:[];S.sent=B||{};if(C)S.settings={...S.settings,...C};S.remarks=v.remarks||{};S.assign=v.assign||{};
-        build();if(autoUp&&S.reports.length){autoUp=false;view='rem';render()}else if($('#sheet').classList.contains('on')||(view==='up'&&S.reports.length))header();else render()},
+        build();if(autoUp&&S.reports.length){autoUp=false;if(view==='up')view='rem';render()}else if($('#sheet').classList.contains('on')||(view==='up'&&S.reports.length))header();else render()},
         err=>{$('#asof').textContent='Could not connect to the database: '+err.message});
     }catch(e){$('#asof').textContent='Could not load the database library – check the internet connection.'}
     return;
