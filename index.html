@@ -163,7 +163,7 @@ const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearT
 
 const OFFLINE=false,WEB=true;
 const FB_CONFIG={apiKey:"AIzaSyBJcohYrAYOMn-C_qdbPXMwOeMyGy8Sw1M",authDomain:"fintech-nd.firebaseapp.com",databaseURL:"https://fintech-nd-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"fintech-nd",storageBucket:"fintech-nd.firebasestorage.app",messagingSenderId:"577595905463",appId:"1:577595905463:web:69beb0a824b0d972560432"};
-const APP_VER='v1.10 · 06 Dec 2026';
+const APP_VER='v1.11 · 09 Dec 2026';
 const FB_PATH='salonos/v1',APP_PIN='sanya',USERS=['Nihit Dalmia','Manish Kumar','Rahul Raj'];
 // per-user password (falls back to APP_PIN) and the tabs each user sees
 const USER_PIN={},pinOf=u=>USER_PIN[u]||APP_PIN;
@@ -505,7 +505,8 @@ function glance(bc){
   return {r,buckets:BK.map(k=>{const gs=out[k.id].sort((a,b)=>b.tot-a.tot);const rows=gs.flatMap(g=>g.rows);
     return{...k,rows,n:gs.length,tot:rows.reduce((a,x)=>a+x.amt,0)}})};
 }
-let glTabs=new Set(['50']),glSel=new Set(),glCrit=false;
+let glTabs=new Set(['50']),glSel=new Set(),glCrit=false,glSp='ALL';
+const spOf=(br,g)=>{const r=repsOf(br);return (g&&assignOf(br,g))||r[0]||''};
 const critSet=()=>new Set(S.settings.critical||[]);
 function renderGl(){
   const G=glance(glBrand)||(S.reports[0]&&glance(S.reports[0].brandCode));if(!G){$('#main').innerHTML='<p class="empty">Upload a report first.</p>';return}
@@ -514,7 +515,11 @@ function renderGl(){
   const codesOf=k=>allRows.filter(x=>x.gkey===k).map(x=>x.code);
   const isCrit=k=>{const c=codesOf(k);return c.length&&c.every(x=>CS.has(x))};
   const critKeys=[...new Set(allRows.map(x=>x.gkey))].filter(isCrit);
-  let sel=G.buckets.filter(b=>glTabs.has(b.id)).map(b=>{const rows=b.rows.filter(x=>!glCrit||isCrit(x.gkey));const n=new Set(rows.map(x=>x.gkey)).size;return{...b,rows,n,tot:rows.reduce((a,x)=>a+x.amt,0)}});
+  const reps=repsOf(glBrand);if(glSp!=='ALL'&&!reps.includes(glSp))glSp='ALL';
+  const spK=k=>spOf(glBrand,groups.find(g=>g.key===k));const spOk=k=>glSp==='ALL'||spK(k)===glSp;
+  const spCnt=n=>new Set(allRows.filter(x=>(n==='ALL'||spK(x.gkey)===n)&&(!glCrit||isCrit(x.gkey))).map(x=>x.gkey)).size;
+  const cards=G.buckets.map(b=>{const rows=b.rows.filter(x=>spOk(x.gkey)&&(!glCrit||isCrit(x.gkey)));return{...b,n:new Set(rows.map(x=>x.gkey)).size,tot:rows.reduce((a,x)=>a+x.amt,0)}});
+  let sel=G.buckets.filter(b=>glTabs.has(b.id)).map(b=>{const rows=b.rows.filter(x=>(!glCrit||isCrit(x.gkey))&&spOk(x.gkey));const n=new Set(rows.map(x=>x.gkey)).size;return{...b,rows,n,tot:rows.reduce((a,x)=>a+x.amt,0)}});
   if(glCrit)sel.splice(0,sel.length,...sel.filter(b=>b.rows.length));
   const shown=sel.flatMap(b=>b.rows.map(x=>({...x,band:b.id})));const keys=[...new Set(shown.map(x=>x.gkey))];
   const gTot=sel.reduce((a,b)=>a+b.tot,0),gN=keys.length;
@@ -522,28 +527,30 @@ function renderGl(){
   $('#main').innerHTML=`<div class="filters">
   <div class="frow"><span class="fl">Brand</span><div class="chips">${S.reports.map(r=>`<button class="chip" data-gb="${esc(r.brandCode)}" aria-pressed="${r.brandCode===glBrand}">${esc(bn(r.brandCode))}</button>`).join('')}</div></div>
   <div class="frow"><span class="fl">Show</span><div class="chips"><button class="chip" data-gc="0" aria-pressed="${!glCrit}">All salons</button><button class="chip" data-gc="1" aria-pressed="${glCrit}">⚑ Critical only<span class="cnt">${critKeys.length}</span></button></div></div>
+  ${reps.length?`<div class="frow"><span class="fl">Salesperson</span><div class="chips">${['ALL',...reps].map(n=>`<button class="chip" data-gsp="${esc(n)}" aria-pressed="${glSp===n}">${n==='ALL'?'All':esc(n)}<span class="cnt">${spCnt(n)}</span></button>`).join('')}</div></div>`:''}
   </div>
   <p class="note" style="margin:0 0 6px">Ageing – tap to select one or more:</p>
-  <div class="grid2" style="margin-bottom:14px">${G.buckets.map(b=>{const on=glTabs.has(b.id);return `<button class="row" aria-pressed="${on}" style="border:1px solid ${on?'var(--ink)':'var(--ln)'};border-radius:10px;padding:12px;${on?'outline:2px solid var(--ink);':'opacity:.75;'}" data-gt="${b.id}"><span><span class="n">${on?'☑':'☐'} ${b.lbl}</span><br><span class="m">${b.n} salons</span></span><span class="a" ${b.id==='50'?'style="background:var(--y);color:#101418;padding:2px 6px;border-radius:4px;align-self:start"':''}>${inr(b.tot)}</span></button>`}).join('')}</div>
-  <p class="note">${esc(FIRMNAME(G.r.firm))} · ${esc(bn(glBrand))} · as on ${esc(longDate(G.r.asOf))}. Each salon sits in the band of its oldest bill; branches move with it (↳). Avg days weighted by amount. Tap ⚑ to mark a salon critical for ${esc(bn(glBrand))}.${(()=>{const n=G.r.parties.filter(ledExcl).length;return n?' Excluded parties left out ('+n+').':''})()}</p>
+  <div class="grid2" style="margin-bottom:14px">${cards.map(b=>{const on=glTabs.has(b.id);return `<button class="row" aria-pressed="${on}" style="border:1px solid ${on?'var(--ink)':'var(--ln)'};border-radius:10px;padding:12px;${on?'outline:2px solid var(--ink);':'opacity:.75;'}" data-gt="${b.id}"><span><span class="n">${on?'☑':'☐'} ${b.lbl}</span><br><span class="m">${b.n} salons</span></span><span class="a" ${b.id==='50'?'style="background:var(--y);color:#101418;padding:2px 6px;border-radius:4px;align-self:start"':''}>${inr(b.tot)}</span></button>`}).join('')}</div>
+  <p class="note">${esc(FIRMNAME(G.r.firm))} · ${esc(bn(glBrand))} · as on ${esc(longDate(G.r.asOf))}. Each salon sits in the band of its oldest bill; branches move with it (↳). Avg days weighted by amount. Tap ⚑ to mark a salon critical for ${esc(bn(glBrand))}.${reps.length>1?' Unassigned salons count under '+esc(reps[0])+'; assign on the field page.':''}${(()=>{const n=G.r.parties.filter(ledExcl).length;return n?' Excluded parties left out ('+n+').':''})()}</p>
   <div class="bar"><button class="btn o" id="selall">Select all</button><button class="btn o" id="selnone">Clear</button>${dl?`<button class="btn" id="bulkgl">Download selected slips (${keys.filter(k=>glSel.has(k)).length}) – ZIP</button>`:''}</div><p class="note" id="bulkmsg" aria-live="polite"></p>
   <div class="scroll"><table><thead><tr><th style="width:36px"></th><th style="width:40px"></th><th>Salon</th><th class="r">Avg days</th><th class="r">Overdue</th></tr></thead><tbody>
   ${sel.map(b=>`<tr><td colspan="5" style="background:var(--pn);font-weight:800">${b.lbl}<span class="m" style="font-weight:600;color:var(--sl)"> · ${b.n} salons</span></td></tr>`+(b.rows.map(x=>`<tr data-g="${esc(x.code)}" style="cursor:pointer"><td>${x.sub?'':`<input type="checkbox" class="gsel" data-k="${esc(x.gkey)}" ${glSel.has(x.gkey)?'checked':''} aria-label="Select ${esc(x.name)}" style="width:20px;height:20px">`}</td><td>${x.sub?'':`<button class="crit" data-crit="${esc(x.gkey)}" aria-pressed="${isCrit(x.gkey)}" aria-label="Mark ${esc(x.name)} critical" style="border:1px solid ${isCrit(x.gkey)?'#b3261e':'var(--ln)'};background:${isCrit(x.gkey)?'#b3261e':'var(--bg)'};color:${isCrit(x.gkey)?'#fff':'var(--sl)'};border-radius:6px;width:34px;height:34px;cursor:pointer;font-size:15px">⚑</button>`}</td><td>${x.sub?'↳ ':''}${esc(x.name)}${x.loc?' <span class="m" style="color:var(--sl);font-size:13px">· '+esc(x.loc)+'</span>':''}</td><td class="r">${Math.round(x.avg)}</td><td class="r">${inr(x.amt)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">None</td></tr>')+(sel.length>1?`<tr><td></td><td></td><td style="font-weight:700">Subtotal · ${b.lbl}</td><td></td><td class="r" style="font-weight:700">${inr(b.tot)}</td></tr>`:'')).join('')}</tbody>
   <tfoot><tr><td></td><td></td><td>${sel.length>1?'Grand total':'Total'} (${gN} salons)</td><td></td><td class="r">${inr(gTot)}</td></tr></tfoot></table></div>
   <img class="slip" id="slipimg" alt="Brand glance list">
   <div class="acts"><button class="btn" id="cpimg">Copy image</button>${dl?'<button class="btn o" id="dlimg">Download PNG</button>':''}<button class="btn" id="cptxt">Copy text</button></div>`;
-  const ttl=(glCrit?'Critical salons':'Salon overdue list')+' – '+FIRMNAME(G.r.firm)+' – '+bn(glBrand);
+  const ttl=(glCrit?'Critical salons':'Salon overdue list')+' – '+FIRMNAME(G.r.firm)+' – '+bn(glBrand)+(glSp!=='ALL'?' – '+glSp:'');
   const txt=()=>['*'+ttl+' · as on '+longDate(G.r.asOf)+'*',...sel.flatMap(b=>['','*'+b.lbl+'*','Salon | Avg days | Overdue',...b.rows.map(x=>(x.sub?'  ↳ ':'')+x.name+(x.loc?' – '+x.loc:'')+' | '+Math.round(x.avg)+' | '+inr(x.amt)),'*'+(sel.length>1?'Subtotal':'Total')+': '+inr(b.tot)+'*']),...(sel.length>1?['','*Grand total ('+gN+' salons): '+inr(gTot)+'*']:[])].join('\n');
   $('#selall').onclick=()=>{keys.forEach(k=>glSel.add(k));renderGl()};$('#selnone').onclick=()=>{keys.forEach(k=>glSel.delete(k));renderGl()};
   document.querySelectorAll('.gsel').forEach(c=>c.onchange=()=>{c.checked?glSel.add(c.dataset.k):glSel.delete(c.dataset.k);const b=$('#bulkgl');if(b)b.textContent='Download selected slips ('+keys.filter(k=>glSel.has(k)).length+') – ZIP'});
   document.querySelectorAll('[data-crit]').forEach(bt=>bt.onclick=async e=>{e.stopPropagation();const k=bt.dataset.crit,c=codesOf(k),s=critSet();if(isCrit(k))c.forEach(x=>s.delete(x));else c.forEach(x=>s.add(x));S.settings.critical=[...s];await save('settings');renderGl()});
   document.querySelectorAll('[data-gc]').forEach(bt=>bt.onclick=()=>{glCrit=bt.dataset.gc==='1';renderGl()});
+  document.querySelectorAll('[data-gsp]').forEach(bt=>bt.onclick=()=>{glSp=bt.dataset.gsp;renderGl()});
   if($('#bulkgl'))$('#bulkgl').onclick=()=>{const bandOf=k=>(shown.find(x=>x.gkey===k)||{}).band;const ks=keys.filter(k=>glSel.has(k));
     bulkZip(ks.map(k=>groups.find(g=>g.key===k)?{k,g:groups.find(g=>g.key===k)}:null).filter(Boolean).map((z,i)=>({kind:bandOf(z.k)==='0'?'full':'od',g:z.g,o:{brand:glBrand,skipExcl:true},path:String(i+1).padStart(2,'0')+'_'+fn(z.g.name)+'.png'})),fn(bn(glBrand))+(glCrit?'_critical':'')+'_slips_'+G.r.asOf+'.zip',$('#bulkmsg'))};
   $('#cptxt').onclick=()=>copyText(txt());
   $('#cpimg').onclick=copyImg;if($('#dlimg'))$('#dlimg').onclick=dlImg;
   const P=56,W=1080;
-  slipCanvas((glCrit?'Critical salons – ':'')+bn(glBrand)+(glCrit?'':' – salon overdues'),(glCrit?'CRITICAL OVERDUES · ':'OVERDUE LIST · ')+FIRMNAME(G.r.firm).toUpperCase()+' · as on '+longDate(G.r.asOf),
+  slipCanvas((glCrit?'Critical salons – ':'')+bn(glBrand)+(glSp!=='ALL'?' – '+glSp:(glCrit?'':' – salon overdues')),(glCrit?'CRITICAL OVERDUES · ':'OVERDUE LIST · ')+FIRMNAME(G.r.firm).toUpperCase()+' · as on '+longDate(G.r.asOf),
     sel.map(b=>({head:b.lbl,cols:[{h:'Salon',x:P},{h:'Avg days',x:P+700,r:1,hl:1},{h:'Overdue',x:W-P,r:1}],
       rows:b.rows.map(x=>{let n=x.name;const lc=x.loc?' – '+x.loc:'';const mx=40-lc.length-(x.sub?2:0);if(n.length>mx)n=n.slice(0,mx-1)+'…';n=(x.sub?'↳ ':'')+n+lc;return Object.assign([n,Math.round(x.avg),inr(x.amt)],{hot:x.avg>=50})}),subLbl:b.n+' salons',sub:sel.length>1?inr(b.tot):''})),
     (sel.length>1?'Grand total':'Total')+' · '+gN+' salons',inr(gTot),'').then(c=>showImg(c,fn(bn(glBrand))+(glCrit?'_critical':'')+'_OS_list.png'));
@@ -784,7 +791,7 @@ function renderField(){
   const reps=fBr!=='ALL'?repsOf(fBr):[];const multi=reps.length>1;
   const L=groups.filter(g=>!isExcl(g)).map(g=>{const F=fullData(g,bo);const mx=Math.max(0,...F.led.flatMap(x=>x.bills.filter(b=>b.os>0).map(b=>b.days)));const Rm=remarksOf(g,fBr);const rc=recvOf(g,fBr);
     return{g,F,mx,Rm,last:Rm[0],rc,ex:expOf(g,fBr),as:multi?assignOf(fBr,g):''}}).filter(x=>x.F.amt>0);
-  const AS={mine:x=>!multi||!x.as||x.as===fWho,all:x=>true};
+  const AS={mine:x=>!multi||(x.as||reps[0])===fWho,all:x=>true};
   const base=L.filter(AS[fAs]);
   const FF={all:x=>true,od:x=>x.F.oa>0,fup:x=>fupDue(x.last),rem:x=>x.Rm.length>0,paid:x=>x.rc>0,none:x=>!x.Rm.length};
   const rows=base.filter(x=>FF[fF](x)&&(!fq||x.g.name.toLowerCase().includes(fq))).sort((a,b)=>b.F.oa-a.F.oa||b.F.amt-a.F.amt);
@@ -792,7 +799,7 @@ function renderField(){
   $('#main').innerHTML=`<div class="bar"><span class="note" style="margin:0">Signed in as</span><b>${esc(fWho)}</b><button class="btn o" id="fchg" style="min-height:36px;padding:6px 12px">Change</button><button class="btn o" id="fref" style="min-height:36px;padding:6px 12px">⟳ Refresh</button></div>
   <div class="kpis" style="margin:6px 0 14px"><div class="k"><span>Total OS</span><b>${inr(tOS)}</b></div><div class="k" style="border-color:#1d6b3a"><span>Received / cheque</span><b style="color:#1d6b3a">${inr(tRc)}</b></div><div class="k hl"><span>Net OS</span><b>${inr(tOS-tRc)}</b></div><div class="k"><span>Expected (promised)</span><b>${inr(tEx)}</b></div></div>
   <div class="filters">${brOpts.length>1?`<div class="frow"><span class="fl">Brand</span><div class="chips">${brOpts.map(c=>`<button class="chip" data-fb="${esc(c)}" aria-pressed="${fBr===c}">${c==='ALL'?'All brands':esc(bn(c))}</button>`).join('')}</div></div>`:''}
-  ${multi?`<div class="frow"><span class="fl">Salons</span><div class="chips"><button class="chip" data-fas="mine" aria-pressed="${fAs==='mine'}">Mine + unassigned<span class="cnt">${L.filter(AS.mine).length}</span></button><button class="chip" data-fas="all" aria-pressed="${fAs==='all'}">All ${esc(bn(fBr))}<span class="cnt">${L.length}</span></button></div></div>`:''}
+  ${multi?`<div class="frow"><span class="fl">Salons</span><div class="chips"><button class="chip" data-fas="mine" aria-pressed="${fAs==='mine'}">${reps[0]===fWho?'Mine + unassigned':'Mine'}<span class="cnt">${L.filter(AS.mine).length}</span></button><button class="chip" data-fas="all" aria-pressed="${fAs==='all'}">All ${esc(bn(fBr))}<span class="cnt">${L.length}</span></button></div></div>`:''}
   <div class="frow"><span class="fl">Find</span><div class="srch"><input type="search" id="fq" placeholder="Search salon" value="${esc(fq)}"></div></div>
   <div class="frow"><span class="fl">Show</span><div class="chips">${[['all','All'],['od','Overdue 30+'],['fup','Follow-up due'],['rem','With remarks'],['paid','Payment received'],['none','No remark yet']].map(([k,l])=>`<button class="chip" data-ff="${k}" aria-pressed="${fF===k}">${l}<span class="cnt">${base.filter(FF[k]).length}</span></button>`).join('')}</div></div></div>
   <div class="list">${rows.map(x=>{const k=esc(x.g.key),r=x.last;return `<div class="row" style="display:block;cursor:default;padding:12px 4px">

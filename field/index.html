@@ -49,7 +49,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .row .n{font-weight:700}.row .m{font-size:13px;color:var(--sl)}
 .row .a{font-weight:800;text-align:right;white-space:nowrap}
 .tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:4px;background:var(--pn);margin-right:4px}
-.tag.d{background:var(--y);color:#101418}.tag.s{color:var(--ok)}.tag.x{color:var(--red)}
+.tag.d{background:var(--y);color:#101418}.tag.xr{color:var(--red)}.tag.s{color:var(--ok)}.tag.x{color:var(--red)}
 table{border-collapse:collapse;width:100%}
 th,td{padding:9px 8px;border-bottom:1px solid var(--ln);text-align:left;font-size:15px}
 th{font-size:13px;color:var(--sl);font-weight:700}
@@ -76,6 +76,8 @@ label.f{display:grid;gap:4px;font-size:14px;font-weight:600}
 body.fieldmode nav,body.fieldmode #kpis,body.fieldmode #ubar{display:none!important}
 .rem{border-left:3px solid var(--ln);padding:6px 10px;margin:8px 0}.rem.due{border-color:#b3261e}.rem .meta{font-size:12px;color:var(--sl)}
 .fbill td{font-size:14px;padding:6px 6px}
+@media(max-width:759px){.wo{display:none!important}}@media(min-width:760px){.po{display:none!important}}
+.rm{font-size:13px;color:var(--sl);min-width:180px;max-width:340px}
 </style></head><body>
 <header class="band">
   <h1 id="ttl">Salon overdue reminders</h1>
@@ -92,6 +94,7 @@ body.fieldmode nav,body.fieldmode #kpis,body.fieldmode #ubar{display:none!import
   <button role="tab" data-v="mb" aria-selected="false" hidden>Marico budget</button>
   <button role="tab" data-v="noc" aria-selected="false" hidden>NOC</button>
   <button role="tab" data-v="mi" aria-selected="false" hidden>Misc ledger</button>
+  <button role="tab" data-v="gm" aria-selected="false" hidden>Mail follow-ups</button>
 </nav>
 <main class="band" id="main"></main>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="panel" id="panel"></div></div>
@@ -160,11 +163,11 @@ const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearT
 
 const OFFLINE=false,WEB=true;
 const FB_CONFIG={apiKey:"AIzaSyBJcohYrAYOMn-C_qdbPXMwOeMyGy8Sw1M",authDomain:"fintech-nd.firebaseapp.com",databaseURL:"https://fintech-nd-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"fintech-nd",storageBucket:"fintech-nd.firebasestorage.app",messagingSenderId:"577595905463",appId:"1:577595905463:web:69beb0a824b0d972560432"};
-const APP_VER='v1.7 · 04 Dec 2026';
+const APP_VER='v1.11 · 09 Dec 2026';
 const FB_PATH='salonos/v1',APP_PIN='sanya',USERS=['Nihit Dalmia','Manish Kumar','Rahul Raj'];
 // per-user password (falls back to APP_PIN) and the tabs each user sees
 const USER_PIN={},pinOf=u=>USER_PIN[u]||APP_PIN;
-const SALON_TABS=['rem','gl','bk','fs','up'],ROLES={'Nihit Dalmia':[...SALON_TABS,'mb','noc','mi'],'Manish Kumar':SALON_TABS,'Rahul Raj':['mb','noc']};
+const SALON_TABS=['rem','gl','bk','fs','up'],ROLES={'Nihit Dalmia':[...SALON_TABS,'mb','noc','mi','gm'],'Manish Kumar':SALON_TABS,'Rahul Raj':['mb','noc']};
 const whoNow=()=>localStorage.getItem('salonos_who')||'',tabsOf=()=>ROLES[whoNow()]||SALON_TABS,canSalon=()=>tabsOf().includes('rem'),MBV=v=>v==='mb'||v==='noc'||v==='mi';
 const signName=()=>{if(WEB){const w=localStorage.getItem('salonos_who');if(USERS.includes(w))return w}return S.settings.sign};
 let fbRef=null;
@@ -235,6 +238,7 @@ const isExcl=g=>g.codes.every(c=>S.settings.excluded.includes(c))||(INTER.test(g
 function header(){
   if(WEB&&localStorage.getItem('salonos_ok')){const u=$('#ubar');u.hidden=false;u.innerHTML=`<span class="note" style="margin:0">Signed in as</span><b>${esc(signName())}</b><button class="btn o" id="u_ref" title="Reload latest data">⟳ Refresh</button><button class="btn o" id="u_out">Log out</button><span class="note" style="margin:0 0 0 auto">${APP_VER}</span>`;
     $('#u_ref').onclick=()=>location.reload();$('#u_out').onclick=()=>{localStorage.removeItem('salonos_ok');location.reload()}}
+  if(view==='gm'){headerGM();return}
   if(MBV(view)){headerMB();return}
   $('#ttl').textContent='Salon overdue reminders';
   if(!S.reports.length){$('#asof').textContent=WEB&&!fbRef?'Connecting…':'No reports yet – upload the ageing PDFs to begin.';$('#kpis').innerHTML='';return}
@@ -501,7 +505,8 @@ function glance(bc){
   return {r,buckets:BK.map(k=>{const gs=out[k.id].sort((a,b)=>b.tot-a.tot);const rows=gs.flatMap(g=>g.rows);
     return{...k,rows,n:gs.length,tot:rows.reduce((a,x)=>a+x.amt,0)}})};
 }
-let glTabs=new Set(['50']),glSel=new Set(),glCrit=false;
+let glTabs=new Set(['50']),glSel=new Set(),glCrit=false,glSp='ALL';
+const spOf=(br,g)=>{const r=repsOf(br);return (g&&assignOf(br,g))||r[0]||''};
 const critSet=()=>new Set(S.settings.critical||[]);
 function renderGl(){
   const G=glance(glBrand)||(S.reports[0]&&glance(S.reports[0].brandCode));if(!G){$('#main').innerHTML='<p class="empty">Upload a report first.</p>';return}
@@ -510,7 +515,11 @@ function renderGl(){
   const codesOf=k=>allRows.filter(x=>x.gkey===k).map(x=>x.code);
   const isCrit=k=>{const c=codesOf(k);return c.length&&c.every(x=>CS.has(x))};
   const critKeys=[...new Set(allRows.map(x=>x.gkey))].filter(isCrit);
-  let sel=G.buckets.filter(b=>glTabs.has(b.id)).map(b=>{const rows=b.rows.filter(x=>!glCrit||isCrit(x.gkey));const n=new Set(rows.map(x=>x.gkey)).size;return{...b,rows,n,tot:rows.reduce((a,x)=>a+x.amt,0)}});
+  const reps=repsOf(glBrand);if(glSp!=='ALL'&&!reps.includes(glSp))glSp='ALL';
+  const spK=k=>spOf(glBrand,groups.find(g=>g.key===k));const spOk=k=>glSp==='ALL'||spK(k)===glSp;
+  const spCnt=n=>new Set(allRows.filter(x=>(n==='ALL'||spK(x.gkey)===n)&&(!glCrit||isCrit(x.gkey))).map(x=>x.gkey)).size;
+  const cards=G.buckets.map(b=>{const rows=b.rows.filter(x=>spOk(x.gkey)&&(!glCrit||isCrit(x.gkey)));return{...b,n:new Set(rows.map(x=>x.gkey)).size,tot:rows.reduce((a,x)=>a+x.amt,0)}});
+  let sel=G.buckets.filter(b=>glTabs.has(b.id)).map(b=>{const rows=b.rows.filter(x=>(!glCrit||isCrit(x.gkey))&&spOk(x.gkey));const n=new Set(rows.map(x=>x.gkey)).size;return{...b,rows,n,tot:rows.reduce((a,x)=>a+x.amt,0)}});
   if(glCrit)sel.splice(0,sel.length,...sel.filter(b=>b.rows.length));
   const shown=sel.flatMap(b=>b.rows.map(x=>({...x,band:b.id})));const keys=[...new Set(shown.map(x=>x.gkey))];
   const gTot=sel.reduce((a,b)=>a+b.tot,0),gN=keys.length;
@@ -518,28 +527,30 @@ function renderGl(){
   $('#main').innerHTML=`<div class="filters">
   <div class="frow"><span class="fl">Brand</span><div class="chips">${S.reports.map(r=>`<button class="chip" data-gb="${esc(r.brandCode)}" aria-pressed="${r.brandCode===glBrand}">${esc(bn(r.brandCode))}</button>`).join('')}</div></div>
   <div class="frow"><span class="fl">Show</span><div class="chips"><button class="chip" data-gc="0" aria-pressed="${!glCrit}">All salons</button><button class="chip" data-gc="1" aria-pressed="${glCrit}">⚑ Critical only<span class="cnt">${critKeys.length}</span></button></div></div>
+  ${reps.length?`<div class="frow"><span class="fl">Salesperson</span><div class="chips">${['ALL',...reps].map(n=>`<button class="chip" data-gsp="${esc(n)}" aria-pressed="${glSp===n}">${n==='ALL'?'All':esc(n)}<span class="cnt">${spCnt(n)}</span></button>`).join('')}</div></div>`:''}
   </div>
   <p class="note" style="margin:0 0 6px">Ageing – tap to select one or more:</p>
-  <div class="grid2" style="margin-bottom:14px">${G.buckets.map(b=>{const on=glTabs.has(b.id);return `<button class="row" aria-pressed="${on}" style="border:1px solid ${on?'var(--ink)':'var(--ln)'};border-radius:10px;padding:12px;${on?'outline:2px solid var(--ink);':'opacity:.75;'}" data-gt="${b.id}"><span><span class="n">${on?'☑':'☐'} ${b.lbl}</span><br><span class="m">${b.n} salons</span></span><span class="a" ${b.id==='50'?'style="background:var(--y);color:#101418;padding:2px 6px;border-radius:4px;align-self:start"':''}>${inr(b.tot)}</span></button>`}).join('')}</div>
-  <p class="note">${esc(FIRMNAME(G.r.firm))} · ${esc(bn(glBrand))} · as on ${esc(longDate(G.r.asOf))}. Each salon sits in the band of its oldest bill; branches move with it (↳). Avg days weighted by amount. Tap ⚑ to mark a salon critical for ${esc(bn(glBrand))}.${(()=>{const n=G.r.parties.filter(ledExcl).length;return n?' Excluded parties left out ('+n+').':''})()}</p>
+  <div class="grid2" style="margin-bottom:14px">${cards.map(b=>{const on=glTabs.has(b.id);return `<button class="row" aria-pressed="${on}" style="border:1px solid ${on?'var(--ink)':'var(--ln)'};border-radius:10px;padding:12px;${on?'outline:2px solid var(--ink);':'opacity:.75;'}" data-gt="${b.id}"><span><span class="n">${on?'☑':'☐'} ${b.lbl}</span><br><span class="m">${b.n} salons</span></span><span class="a" ${b.id==='50'?'style="background:var(--y);color:#101418;padding:2px 6px;border-radius:4px;align-self:start"':''}>${inr(b.tot)}</span></button>`}).join('')}</div>
+  <p class="note">${esc(FIRMNAME(G.r.firm))} · ${esc(bn(glBrand))} · as on ${esc(longDate(G.r.asOf))}. Each salon sits in the band of its oldest bill; branches move with it (↳). Avg days weighted by amount. Tap ⚑ to mark a salon critical for ${esc(bn(glBrand))}.${reps.length>1?' Unassigned salons count under '+esc(reps[0])+'; assign on the field page.':''}${(()=>{const n=G.r.parties.filter(ledExcl).length;return n?' Excluded parties left out ('+n+').':''})()}</p>
   <div class="bar"><button class="btn o" id="selall">Select all</button><button class="btn o" id="selnone">Clear</button>${dl?`<button class="btn" id="bulkgl">Download selected slips (${keys.filter(k=>glSel.has(k)).length}) – ZIP</button>`:''}</div><p class="note" id="bulkmsg" aria-live="polite"></p>
   <div class="scroll"><table><thead><tr><th style="width:36px"></th><th style="width:40px"></th><th>Salon</th><th class="r">Avg days</th><th class="r">Overdue</th></tr></thead><tbody>
   ${sel.map(b=>`<tr><td colspan="5" style="background:var(--pn);font-weight:800">${b.lbl}<span class="m" style="font-weight:600;color:var(--sl)"> · ${b.n} salons</span></td></tr>`+(b.rows.map(x=>`<tr data-g="${esc(x.code)}" style="cursor:pointer"><td>${x.sub?'':`<input type="checkbox" class="gsel" data-k="${esc(x.gkey)}" ${glSel.has(x.gkey)?'checked':''} aria-label="Select ${esc(x.name)}" style="width:20px;height:20px">`}</td><td>${x.sub?'':`<button class="crit" data-crit="${esc(x.gkey)}" aria-pressed="${isCrit(x.gkey)}" aria-label="Mark ${esc(x.name)} critical" style="border:1px solid ${isCrit(x.gkey)?'#b3261e':'var(--ln)'};background:${isCrit(x.gkey)?'#b3261e':'var(--bg)'};color:${isCrit(x.gkey)?'#fff':'var(--sl)'};border-radius:6px;width:34px;height:34px;cursor:pointer;font-size:15px">⚑</button>`}</td><td>${x.sub?'↳ ':''}${esc(x.name)}${x.loc?' <span class="m" style="color:var(--sl);font-size:13px">· '+esc(x.loc)+'</span>':''}</td><td class="r">${Math.round(x.avg)}</td><td class="r">${inr(x.amt)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">None</td></tr>')+(sel.length>1?`<tr><td></td><td></td><td style="font-weight:700">Subtotal · ${b.lbl}</td><td></td><td class="r" style="font-weight:700">${inr(b.tot)}</td></tr>`:'')).join('')}</tbody>
   <tfoot><tr><td></td><td></td><td>${sel.length>1?'Grand total':'Total'} (${gN} salons)</td><td></td><td class="r">${inr(gTot)}</td></tr></tfoot></table></div>
   <img class="slip" id="slipimg" alt="Brand glance list">
   <div class="acts"><button class="btn" id="cpimg">Copy image</button>${dl?'<button class="btn o" id="dlimg">Download PNG</button>':''}<button class="btn" id="cptxt">Copy text</button></div>`;
-  const ttl=(glCrit?'Critical salons':'Salon overdue list')+' – '+FIRMNAME(G.r.firm)+' – '+bn(glBrand);
+  const ttl=(glCrit?'Critical salons':'Salon overdue list')+' – '+FIRMNAME(G.r.firm)+' – '+bn(glBrand)+(glSp!=='ALL'?' – '+glSp:'');
   const txt=()=>['*'+ttl+' · as on '+longDate(G.r.asOf)+'*',...sel.flatMap(b=>['','*'+b.lbl+'*','Salon | Avg days | Overdue',...b.rows.map(x=>(x.sub?'  ↳ ':'')+x.name+(x.loc?' – '+x.loc:'')+' | '+Math.round(x.avg)+' | '+inr(x.amt)),'*'+(sel.length>1?'Subtotal':'Total')+': '+inr(b.tot)+'*']),...(sel.length>1?['','*Grand total ('+gN+' salons): '+inr(gTot)+'*']:[])].join('\n');
   $('#selall').onclick=()=>{keys.forEach(k=>glSel.add(k));renderGl()};$('#selnone').onclick=()=>{keys.forEach(k=>glSel.delete(k));renderGl()};
   document.querySelectorAll('.gsel').forEach(c=>c.onchange=()=>{c.checked?glSel.add(c.dataset.k):glSel.delete(c.dataset.k);const b=$('#bulkgl');if(b)b.textContent='Download selected slips ('+keys.filter(k=>glSel.has(k)).length+') – ZIP'});
   document.querySelectorAll('[data-crit]').forEach(bt=>bt.onclick=async e=>{e.stopPropagation();const k=bt.dataset.crit,c=codesOf(k),s=critSet();if(isCrit(k))c.forEach(x=>s.delete(x));else c.forEach(x=>s.add(x));S.settings.critical=[...s];await save('settings');renderGl()});
   document.querySelectorAll('[data-gc]').forEach(bt=>bt.onclick=()=>{glCrit=bt.dataset.gc==='1';renderGl()});
+  document.querySelectorAll('[data-gsp]').forEach(bt=>bt.onclick=()=>{glSp=bt.dataset.gsp;renderGl()});
   if($('#bulkgl'))$('#bulkgl').onclick=()=>{const bandOf=k=>(shown.find(x=>x.gkey===k)||{}).band;const ks=keys.filter(k=>glSel.has(k));
     bulkZip(ks.map(k=>groups.find(g=>g.key===k)?{k,g:groups.find(g=>g.key===k)}:null).filter(Boolean).map((z,i)=>({kind:bandOf(z.k)==='0'?'full':'od',g:z.g,o:{brand:glBrand,skipExcl:true},path:String(i+1).padStart(2,'0')+'_'+fn(z.g.name)+'.png'})),fn(bn(glBrand))+(glCrit?'_critical':'')+'_slips_'+G.r.asOf+'.zip',$('#bulkmsg'))};
   $('#cptxt').onclick=()=>copyText(txt());
   $('#cpimg').onclick=copyImg;if($('#dlimg'))$('#dlimg').onclick=dlImg;
   const P=56,W=1080;
-  slipCanvas((glCrit?'Critical salons – ':'')+bn(glBrand)+(glCrit?'':' – salon overdues'),(glCrit?'CRITICAL OVERDUES · ':'OVERDUE LIST · ')+FIRMNAME(G.r.firm).toUpperCase()+' · as on '+longDate(G.r.asOf),
+  slipCanvas((glCrit?'Critical salons – ':'')+bn(glBrand)+(glSp!=='ALL'?' – '+glSp:(glCrit?'':' – salon overdues')),(glCrit?'CRITICAL OVERDUES · ':'OVERDUE LIST · ')+FIRMNAME(G.r.firm).toUpperCase()+' · as on '+longDate(G.r.asOf),
     sel.map(b=>({head:b.lbl,cols:[{h:'Salon',x:P},{h:'Avg days',x:P+700,r:1,hl:1},{h:'Overdue',x:W-P,r:1}],
       rows:b.rows.map(x=>{let n=x.name;const lc=x.loc?' – '+x.loc:'';const mx=40-lc.length-(x.sub?2:0);if(n.length>mx)n=n.slice(0,mx-1)+'…';n=(x.sub?'↳ ':'')+n+lc;return Object.assign([n,Math.round(x.avg),inr(x.amt)],{hot:x.avg>=50})}),subLbl:b.n+' salons',sub:sel.length>1?inr(b.tot):''})),
     (sel.length>1?'Grand total':'Total')+' · '+gN+' salons',inr(gTot),'').then(c=>showImg(c,fn(bn(glBrand))+(glCrit?'_critical':'')+'_OS_list.png'));
@@ -780,7 +791,7 @@ function renderField(){
   const reps=fBr!=='ALL'?repsOf(fBr):[];const multi=reps.length>1;
   const L=groups.filter(g=>!isExcl(g)).map(g=>{const F=fullData(g,bo);const mx=Math.max(0,...F.led.flatMap(x=>x.bills.filter(b=>b.os>0).map(b=>b.days)));const Rm=remarksOf(g,fBr);const rc=recvOf(g,fBr);
     return{g,F,mx,Rm,last:Rm[0],rc,ex:expOf(g,fBr),as:multi?assignOf(fBr,g):''}}).filter(x=>x.F.amt>0);
-  const AS={mine:x=>!multi||!x.as||x.as===fWho,all:x=>true};
+  const AS={mine:x=>!multi||(x.as||reps[0])===fWho,all:x=>true};
   const base=L.filter(AS[fAs]);
   const FF={all:x=>true,od:x=>x.F.oa>0,fup:x=>fupDue(x.last),rem:x=>x.Rm.length>0,paid:x=>x.rc>0,none:x=>!x.Rm.length};
   const rows=base.filter(x=>FF[fF](x)&&(!fq||x.g.name.toLowerCase().includes(fq))).sort((a,b)=>b.F.oa-a.F.oa||b.F.amt-a.F.amt);
@@ -788,7 +799,7 @@ function renderField(){
   $('#main').innerHTML=`<div class="bar"><span class="note" style="margin:0">Signed in as</span><b>${esc(fWho)}</b><button class="btn o" id="fchg" style="min-height:36px;padding:6px 12px">Change</button><button class="btn o" id="fref" style="min-height:36px;padding:6px 12px">⟳ Refresh</button></div>
   <div class="kpis" style="margin:6px 0 14px"><div class="k"><span>Total OS</span><b>${inr(tOS)}</b></div><div class="k" style="border-color:#1d6b3a"><span>Received / cheque</span><b style="color:#1d6b3a">${inr(tRc)}</b></div><div class="k hl"><span>Net OS</span><b>${inr(tOS-tRc)}</b></div><div class="k"><span>Expected (promised)</span><b>${inr(tEx)}</b></div></div>
   <div class="filters">${brOpts.length>1?`<div class="frow"><span class="fl">Brand</span><div class="chips">${brOpts.map(c=>`<button class="chip" data-fb="${esc(c)}" aria-pressed="${fBr===c}">${c==='ALL'?'All brands':esc(bn(c))}</button>`).join('')}</div></div>`:''}
-  ${multi?`<div class="frow"><span class="fl">Salons</span><div class="chips"><button class="chip" data-fas="mine" aria-pressed="${fAs==='mine'}">Mine + unassigned<span class="cnt">${L.filter(AS.mine).length}</span></button><button class="chip" data-fas="all" aria-pressed="${fAs==='all'}">All ${esc(bn(fBr))}<span class="cnt">${L.length}</span></button></div></div>`:''}
+  ${multi?`<div class="frow"><span class="fl">Salons</span><div class="chips"><button class="chip" data-fas="mine" aria-pressed="${fAs==='mine'}">${reps[0]===fWho?'Mine + unassigned':'Mine'}<span class="cnt">${L.filter(AS.mine).length}</span></button><button class="chip" data-fas="all" aria-pressed="${fAs==='all'}">All ${esc(bn(fBr))}<span class="cnt">${L.length}</span></button></div></div>`:''}
   <div class="frow"><span class="fl">Find</span><div class="srch"><input type="search" id="fq" placeholder="Search salon" value="${esc(fq)}"></div></div>
   <div class="frow"><span class="fl">Show</span><div class="chips">${[['all','All'],['od','Overdue 30+'],['fup','Follow-up due'],['rem','With remarks'],['paid','Payment received'],['none','No remark yet']].map(([k,l])=>`<button class="chip" data-ff="${k}" aria-pressed="${fF===k}">${l}<span class="cnt">${base.filter(FF[k]).length}</span></button>`).join('')}</div></div></div>
   <div class="list">${rows.map(x=>{const k=esc(x.g.key),r=x.last;return `<div class="row" style="display:block;cursor:default;padding:12px 4px">
@@ -832,8 +843,8 @@ async function startField(){
 
 let autoUp=false;
 function render(){if(FIELD){renderField();return}const tabs=WEB?tabsOf():SALON_TABS;if(!tabs.includes(view))view=tabs[0];
-  if(!S.reports.length&&!MBV(view)&&canSalon()){view='up';autoUp=true}header();document.querySelectorAll('nav button').forEach(b=>{b.hidden=!tabs.includes(b.dataset.v);b.setAttribute('aria-selected',b.dataset.v===view)});
-  if(view==='mb')renderMB();else if(view==='noc')renderNOC();else if(view==='mi')renderMI();else if(view==='rem')renderRem();else if(view==='gl')renderGl();else if(view==='bk'||view==='fs')renderBulk();else renderUp()}
+  if(!S.reports.length&&!MBV(view)&&view!=='gm'&&canSalon()){view='up';autoUp=true}header();document.querySelectorAll('nav button').forEach(b=>{b.hidden=!tabs.includes(b.dataset.v);b.setAttribute('aria-selected',b.dataset.v===view)});
+  if(view==='gm')renderGM();else if(view==='mb')renderMB();else if(view==='noc')renderNOC();else if(view==='mi')renderMI();else if(view==='rem')renderRem();else if(view==='gl')renderGl();else if(view==='bk'||view==='fs')renderBulk();else renderUp()}
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b&&(!WEB||tabsOf().includes(b.dataset.v))){if(view!==b.dataset.v){bkSel=null;bkDone=null}view=b.dataset.v;render()}};
 $('#main').addEventListener('click',e=>{if(e.target.matches('input[type=checkbox]'))return;const tf=e.target.closest('[data-tf],[data-sf]');if(tf){if(tf.dataset.tf)typeF=tf.dataset.tf;else sentF=tf.dataset.sf;renderRem();return}const t=e.target.closest('[data-g],[data-b],[data-gb],[data-gt]');if(!t)return;
   if(t.dataset.g)openParty(t.dataset.g);else if(t.dataset.b){brandF=t.dataset.b;renderRem()}else if(t.dataset.gb){glBrand=t.dataset.gb;renderGl()}else{const id=t.dataset.gt;if(glTabs.has(id)){if(glTabs.size>1)glTabs.delete(id)}else glTabs.add(id);renderGl()}});
@@ -880,20 +891,21 @@ function renderMB(){
   $('#main').innerHTML=`
   <div class="acts" style="margin-top:0"><button class="btn" id="mb_inc">+ Income (Marico CN)</button><button class="btn" id="mb_exp">+ Expense</button>
    <label class="btn o" tabindex="0">Upload CN/DN dump<input type="file" id="mb_dump" accept=".xlsx,.xls,.csv" hidden></label>
-   <button class="btn o" id="mb_xl">Download Excel</button>${!mbList().length?'<label class="btn o" tabindex="0">Import opening ledger<input type="file" id="mb_imp" accept=".xlsx" hidden></label>':''}</div>
+   <button class="btn o" id="mb_xl">Download Excel</button><button class="btn o" id="mb_pdf">Download PDF</button>${!mbList().length?'<label class="btn o" tabindex="0">Import opening ledger<input type="file" id="mb_imp" accept=".xlsx" hidden></label>':''}</div>
   <div class="filters">
    <div class="frow"><span class="fl">Year</span><div class="chips">${chip('fy','ALL','All')}${fys.map(f=>chip('fy',f,f)).join('')}</div></div>
    <div class="frow"><span class="fl">Show</span><div class="chips">${chip('t','all','All')}${chip('t','inc','Income (CN)')}${chip('t','exp','Expenses')}${chip('t','memo','Not in budget ('+memo.length+')')}</div></div>
    <div class="frow"><span class="fl">Search</span><div class="srch"><input type="search" id="mb_q" placeholder="Party, CN no, particulars…" value="${esc(mbF.q)}"></div></div>
   </div>
-  ${rows.length?`<div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Particulars</th><th class="r">Amount</th>${mbF.t==='memo'?'':'<th class="r">Balance</th>'}</tr></thead><tbody>
-  ${rows.map(e=>`<tr data-mb="${esc(e.id)}" style="cursor:pointer"><td style="white-space:nowrap">${dmy(e.d)}</td><td><b style="font-weight:700">${esc(e.p)}</b>${e.docs&&Object.keys(e.docs).length?' 📎':''}<div class="note">${esc([e.party,e.ref,e.cnd?'CN dt '+dmy(e.cnd):'',e.cm].filter(Boolean).join(' · '))}${e.rem?' — '+esc(e.rem):''}</div></td>
-   <td class="r" style="color:${e.t==='inc'?'var(--ok)':e.t==='exp'?'var(--red)':'var(--sl)'}">${e.t==='inc'||(e.t==='memo'&&e.mt==='inc')?'+':'−'}${num2(e.amt)}</td>${mbF.t==='memo'?'':`<td class="r">${num2(e.bal)}</td>`}</tr>`).join('')}
-  </tbody>${mbF.t==='memo'?'':`<tfoot><tr><td></td><td>Shown: CN ${num2(sInc)} · expenses ${num2(sExp)}</td><td class="r">${num2(sInc-sExp)}</td><td></td></tr></tfoot>`}</table></div>`:`<p class="empty">${mbList().length?'No entries match.':'No entries yet. Import the opening ledger (the Excel from the Marico budget Sheet), or add entries.'}</p>`}
-  <p class="note">+ green = Marico CN received, − red = expense issued. Tap a row to edit it or attach documents. Income = Manual Claim / Other Service Claim CNs from Marico (CN no. is the proof). Expenses = CA / CN / DN given to parties against Marico budget. "Not in budget" rows are kept for record and not counted.</p>`;
+  ${rows.length?`<div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Particulars</th><th class="wo">Remarks</th><th class="r wo">Dr (expense)</th><th class="r wo">Cr (CN)</th><th class="r po">Amount</th>${mbF.t==='memo'?'':'<th class="r">Balance</th>'}</tr></thead><tbody>
+  ${rows.map(e=>`<tr data-mb="${esc(e.id)}" style="cursor:pointer"><td style="white-space:nowrap">${dmy(e.d)}</td><td><b style="font-weight:700">${esc(e.p)}</b>${e.docs&&Object.keys(e.docs).length?' 📎':''}<div class="note">${esc([e.party,e.ref,e.cnd?'CN dt '+dmy(e.cnd):'',e.cm].filter(Boolean).join(' · '))}<span class="po">${e.rem?' — '+esc(e.rem):''}</span></div></td>
+   <td class="wo rm">${esc(e.rem||'')}</td><td class="r wo" style="color:var(--red)">${e.t==='exp'||(e.t==='memo'&&e.mt!=='inc')?num2(e.amt):''}</td><td class="r wo" style="color:var(--ok)">${e.t==='inc'||(e.t==='memo'&&e.mt==='inc')?num2(e.amt):''}</td>
+   <td class="r po" style="color:${e.t==='inc'?'var(--ok)':e.t==='exp'?'var(--red)':'var(--sl)'}">${e.t==='inc'||(e.t==='memo'&&e.mt==='inc')?'+':'−'}${num2(e.amt)}</td>${mbF.t==='memo'?'':`<td class="r">${num2(e.bal)}</td>`}</tr>`).join('')}
+  </tbody>${mbF.t==='memo'?'':`<tfoot><tr class="wo"><td></td><td>Total shown</td><td></td><td class="r">${num2(sExp)}</td><td class="r">${num2(sInc)}</td><td class="r">${num2(sInc-sExp)}</td></tr><tr class="po"><td></td><td>Shown: CN ${num2(sInc)} · expenses ${num2(sExp)}</td><td class="r">${num2(sInc-sExp)}</td><td></td></tr></tfoot>`}</table></div>`:`<p class="empty">${mbList().length?'No entries match.':'No entries yet. Import the opening ledger (the Excel from the Marico budget Sheet), or add entries.'}</p>`}
+  <p class="note">Cr (green) = Marico CN received, Dr (red) = expense issued; on a phone they show as one Amount column (+ / −). Tap a row to edit it or attach documents. Income = Manual Claim / Other Service Claim CNs from Marico (CN no. is the proof). Expenses = CA / CN / DN given to parties against Marico budget. "Not in budget" rows are kept for record and not counted.</p>`;
   $('#mb_inc').onclick=()=>mbEdit(null,'inc');$('#mb_exp').onclick=()=>mbEdit(null,'exp');
   $('#mb_dump').onchange=e=>mbDumpRead(e.target.files[0]);
-  $('#mb_xl').onclick=mbExcel;if($('#mb_imp'))$('#mb_imp').onchange=e=>mbImport(e.target.files[0]);
+  $('#mb_xl').onclick=mbExcel;$('#mb_pdf').onclick=mbPDF;if($('#mb_imp'))$('#mb_imp').onchange=e=>mbImport(e.target.files[0]);
   $('#mb_q').oninput=e=>{mbF.q=e.target.value;const p=e.target.selectionStart;renderMB();const n=$('#mb_q');n.focus();n.setSelectionRange(p,p)};
 }
 $('#main').addEventListener('click',e=>{if(view!=='mb')return;const c=e.target.closest('[data-mf]');if(c){mbF[c.dataset.mf]=c.dataset.mv;renderMB();return}
@@ -1027,6 +1039,36 @@ async function mbImport(f){if(!f)return;
         const dm=String(r[3]).match(/(\d{2})-(\d{2})-(\d{2,4})/);const d=dm?(dm[3].length===2?'20'+dm[3]:dm[3])+'-'+dm[2]+'-'+dm[1]:todayISO();
         await mbRef.child('entries/'+newId()).set({t:'memo',mt:/CN|claim/i.test(r[0])?'inc':'exp',d,p:String(r[0]).trim(),amt,party:'',ref:((String(r[0]).match(/CN\s*(\d{8,})/)||[])[1]||(/9{8,}/.test(String(r[2]))?'9999999999':'')),cm:'',rem:[r[2],r[3]].filter(Boolean).join(' · '),docs:{},src:'opening',by:signName(),at:Date.now()});m++}}
     toast(n+' ledger entries'+(m?' and '+m+' not-in-budget rows':'')+' imported')}catch(err){toast('Import failed: '+(err.message||err))}}
+
+// ---- PDF export (jsPDF + autotable) ----
+async function pdfLibs(){if(!window.jspdf)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+  if(!(window.jspdf&&window.jspdf.jsPDF&&window.jspdf.jsPDF.API.autoTable))await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js')}
+const pN=v=>(v===''||v==null||isNaN(+v))?'':(+v).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+async function makePDF({title,sub,kpis,head,body,foot,cols,file}){try{toast('Making the PDF…');await pdfLibs();
+  const doc=new jspdf.jsPDF({orientation:'landscape',unit:'pt',format:'a4'});const W=doc.internal.pageSize.getWidth();
+  doc.setFont('helvetica','bold');doc.setFontSize(15);doc.text('Sanya Pharma · '+title,36,40);
+  doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(90);doc.text(sub+' · Generated '+dmy(todayISO())+' by '+(whoNow()||''),36,56);doc.setTextColor(0);
+  let y=70;if(kpis&&kpis.length){const w=(W-72)/kpis.length;kpis.forEach((k,i)=>{const x=36+i*w;doc.setDrawColor(220);doc.roundedRect(x,y,w-8,38,4,4);doc.setFontSize(8);doc.setTextColor(110);doc.text(k[0],x+8,y+14);doc.setTextColor(0);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text(k[1],x+8,y+30);doc.setFont('helvetica','normal')});y+=50}
+  doc.autoTable({startY:y,head:[head],body,foot:foot?[foot.map(v=>/^-?[\d,]+\.\d\d$/.test(v)?{content:v,styles:{halign:'right'}}:v)]:undefined,showFoot:'lastPage',theme:'grid',margin:{left:36,right:36,bottom:34},
+    styles:{fontSize:7.5,cellPadding:3,overflow:'linebreak',valign:'top',lineColor:[225,225,225]},headStyles:{fillColor:[243,243,243],textColor:20,fontStyle:'bold'},footStyles:{fillColor:[250,250,250],textColor:20,fontStyle:'bold'},
+    columnStyles:cols||{},didDrawPage:()=>{const H=doc.internal.pageSize.getHeight();doc.setFontSize(8);doc.setTextColor(130);doc.text(title+' · Page '+doc.internal.getCurrentPageInfo().pageNumber,W-36,H-16,{align:'right'});doc.setTextColor(0)}});
+  await dl.save({filename:file,data:doc.output('blob')})}catch(err){toast('Could not make the PDF: '+(err.message||err))}}
+async function mbPDF(){const L=mbLedger(),T=mbTotals(),R={halign:'right'};
+  const body=L.map(e=>[dmy(e.d),e.cnd?dmy(e.cnd):'',e.p+([e.party,e.ref,e.cm].filter(Boolean).length?'\n'+[e.party,e.ref,e.cm].filter(Boolean).join(' · '):''),e.rem||'',e.t==='exp'?pN(e.amt):'',e.t==='inc'?pN(e.amt):'',pN(e.bal)]);
+  await makePDF({title:'Marico brand budget ledger',sub:'Distributor 14211 · CNs from Marico CSNG CN/DN dump (Cr) vs expenses issued (Dr)',kpis:[['Marico CN received (Cr)','Rs. '+pN(T.inc)],['Expenses issued (Dr)','Rs. '+pN(T.exp)],['Budget balance','Rs. '+pN(T.bal)]],
+    head:['Date','CN date','Particulars','Remarks','Dr – expense','Cr – Marico CN','Balance'],body,foot:['','','Total','',pN(T.exp),pN(T.inc),pN(T.bal)],
+    cols:{0:{cellWidth:52},1:{cellWidth:52},2:{cellWidth:230},3:{cellWidth:200},4:R,5:R,6:R},file:'Marico_budget_ledger_'+todayISO()+'.pdf'})}
+async function nocPDF(){const qq=nocF.q.toLowerCase(),R={halign:'right'};
+  const rows=nocList().filter(x=>(nocF.st==='all'||(nocF.st==='open'?nocOpen(x):!nocOpen(x)))&&(!qq||[x.ty,x.ref,x.items,x.st,x.cn,x.rem].join(' ').toLowerCase().includes(qq))).sort((a,b)=>a.d.localeCompare(b.d));
+  const tot=rows.reduce((a,x)=>a+(+x.amt||0),0),open=rows.filter(nocOpen);
+  const lab={open:'Open claims',done:'Settled claims',all:'All claims'}[nocF.st]||'Claims';
+  await makePDF({title:'Marico NOC tracker',sub:lab+(nocF.q?' matching "'+nocF.q+'"':'')+' · '+rows.length+' claims',kpis:[['Claims in this report',String(rows.length)],['Still open',String(open.length)],['Value (where known)','Rs. '+pN(tot)]],
+    head:['Date','Claim type','Invoice / PRN / ref','Items / details','Value','Status','Marico CN','Remarks'],body:rows.map(x=>[dmy(x.d),x.ty||'',x.ref||'',x.items||'',+x.amt?pN(x.amt):'',x.st||'',(x.cn||'')+(x.cnd?'\ndt '+dmy(x.cnd):''),x.rem||'']),
+    foot:['','','','Total',pN(tot),'','',''],cols:{0:{cellWidth:50},1:{cellWidth:70},2:{cellWidth:90},3:{cellWidth:150},4:{...R,cellWidth:62},5:{cellWidth:62},6:{cellWidth:75}},file:'Marico_NOC_'+(nocF.st||'all')+'_'+todayISO()+'.pdf'})}
+async function miPDF(){let bal=0,cr=0,dr=0;const R={halign:'right'};
+  const body=miscList().map(x=>{cr+=+x.cr||0;dr+=+x.dr||0;bal+=(+x.cr||0)-(+x.dr||0);return[dmy(x.d),x.txt+(x.ty||x.doc?'\n'+[x.ty,x.doc].filter(Boolean).join(' · '):''),x.rem||'',+x.dr?pN(x.dr):'',+x.cr?pN(x.cr):'',pN(bal)]});
+  await makePDF({title:'Marico misc ledger income',sub:'Marico ledger credits and debits not in the CSNG CN/DN dump',kpis:[['Credits','Rs. '+pN(cr)],['Debits','Rs. '+pN(dr)],['Net misc income','Rs. '+pN(cr-dr)]],
+    head:['Date','Particulars','Remarks','Debit','Credit','Net'],body,foot:['','Total','',pN(dr),pN(cr),pN(cr-dr)],cols:{0:{cellWidth:55},1:{cellWidth:240},2:{cellWidth:250},3:R,4:R,5:R},file:'Marico_misc_ledger_'+todayISO()+'.pdf'})}
 async function mbExcel(){try{await mbXLSX();const L=mbLedger(),T=mbTotals();
   const rows=[['Marico CN received (Cr)',T.inc],['Expenses issued (Dr)',T.exp],['Budget balance',T.bal],[],['Date','CN date','Particulars','Dr – Expense issued','Cr – Marico CN received','Balance','Party / Chain','CN / DN / Inv ref','Claim month','Remarks']];
   for(const e of L)rows.push([dmy(e.d),e.cnd?dmy(e.cnd):'',e.p,e.t==='exp'?e.amt:'',e.t==='inc'?e.amt:'',Math.round(e.bal*100)/100,e.party||'',e.ref||'',e.cm||'',e.rem||'']);
@@ -1048,12 +1090,12 @@ function renderNOC(){
   const qq=nocF.q.toLowerCase();
   const rows=nocList().filter(x=>(nocF.st==='all'||(nocF.st==='open'?nocOpen(x):!nocOpen(x)))&&(!qq||[x.ty,x.ref,x.items,x.st,x.cn,x.rem].join(' ').toLowerCase().includes(qq))).sort((a,b)=>a.d.localeCompare(b.d));
   const chip=(v,l)=>`<button class="chip" data-nf="${v}" aria-pressed="${nocF.st===v}">${l}</button>`;
-  $('#main').innerHTML=`<div class="acts" style="margin-top:0"><button class="btn" id="n_add">+ New claim</button><button class="btn o" id="n_xl">Download Excel</button></div>
+  $('#main').innerHTML=`<div class="acts" style="margin-top:0"><button class="btn" id="n_add">+ New claim</button><button class="btn o" id="n_xl">Download Excel</button><button class="btn o" id="n_pdf">Download PDF</button></div>
   <div class="filters"><div class="frow"><span class="fl">Show</span><div class="chips">${chip('open','Open')}${chip('done','Settled')}${chip('all','All')}</div></div>
    <div class="frow"><span class="fl">Search</span><div class="srch"><input type="search" id="n_q" placeholder="Invoice, PRN, item, CN no…" value="${esc(nocF.q)}"></div></div></div>
-  ${rows.length?`<div class="list">${rows.map(x=>`<button class="row" data-nc="${esc(x.id)}"><span><span class="n">${esc(x.ty)} · ${esc(x.ref||'')}</span>${x.docs&&Object.keys(x.docs).length?' 📎':''}<div class="m">${dmy(x.d)} · ${esc(x.items||'')}</div><div class="m"><span class="tag ${nocOpen(x)?'d':'s'}">${esc(x.st)}</span>${x.cn?'CN '+esc(x.cn)+(x.cnd?' dt '+dmy(x.cnd):'')+' · ':''}${esc(x.rem||'')}</div></span><span class="a">${+x.amt?inr(x.amt):'—'}</span></button>`).join('')}</div>`:'<p class="empty">No claims match.</p>'}
+  ${rows.length?`<div class="wo" style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Claim</th><th>Items</th><th class="r">Value</th><th>Status</th><th>Marico CN</th><th>Remarks</th></tr></thead><tbody>${rows.map(x=>`<tr data-nc="${esc(x.id)}" style="cursor:pointer"><td style="white-space:nowrap">${dmy(x.d)}</td><td><b style="font-weight:700">${esc(x.ty)}</b>${x.docs&&Object.keys(x.docs).length?' 📎':''}<div class="note">${esc(x.ref||'')}</div></td><td style="font-size:13px;min-width:140px">${esc(x.items||'')}</td><td class="r" style="white-space:nowrap">${+x.amt?inr(x.amt):'—'}</td><td><span class="tag ${nocOpen(x)?'d':'s'}">${esc(x.st)}</span></td><td style="font-size:13px">${esc(x.cn||'')}${x.cnd?'<div class="note">dt '+dmy(x.cnd)+'</div>':''}</td><td class="rm">${esc(x.rem||'')}</td></tr>`).join('')}</tbody></table></div><div class="list po">${rows.map(x=>`<button class="row" data-nc="${esc(x.id)}"><span><span class="n">${esc(x.ty)} · ${esc(x.ref||'')}</span>${x.docs&&Object.keys(x.docs).length?' 📎':''}<div class="m">${dmy(x.d)} · ${esc(x.items||'')}</div><div class="m"><span class="tag ${nocOpen(x)?'d':'s'}">${esc(x.st)}</span>${x.cn?'CN '+esc(x.cn)+(x.cnd?' dt '+dmy(x.cnd):'')+' · ':''}${esc(x.rem||'')}</div></span><span class="a">${+x.amt?inr(x.amt):'—'}</span></button>`).join('')}</div>`:'<p class="empty">No claims match.</p>'}
   <p class="note">Rows from Rahul's NOC tracker, with return CNs matched against the Marico ledger (14211); rows marked "From mails" or "Marico ledger" were added from mails / ledger. Mark replacement stock received from the CFA as "Replacement received".</p>`;
-  $('#n_add').onclick=()=>nocEdit(null);$('#n_xl').onclick=nocExcel;
+  $('#n_add').onclick=()=>nocEdit(null);$('#n_xl').onclick=nocExcel;$('#n_pdf').onclick=nocPDF;
   $('#n_q').oninput=e=>{nocF.q=e.target.value;const p=e.target.selectionStart;renderNOC();const n=$('#n_q');n.focus();n.setSelectionRange(p,p)};
 }
 $('#main').addEventListener('click',e=>{if(view!=='noc')return;const c=e.target.closest('[data-nf]');if(c){nocF.st=c.dataset.nf;renderNOC();return}const r=e.target.closest('[data-nc]');if(r)nocEdit(r.dataset.nc)});
@@ -1105,10 +1147,10 @@ function headerMI(){const L=miscList();const cr=L.reduce((a,x)=>a+(+x.cr||0),0),
 function renderMI(){
   if(!MISC.loaded){$('#main').innerHTML='<p class="empty">Loading…</p>';return}
   const L=miscList();let bal=0;
-  $('#main').innerHTML=`<div class="acts" style="margin-top:0"><button class="btn" id="mi_add">+ Add entry</button><label class="btn o" tabindex="0">Check Marico ledger (SAP Excel)<input type="file" id="mi_led" accept=".xlsx,.xls" hidden></label><button class="btn o" id="mi_xl">Download Excel</button></div>
-  ${L.length?`<div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Particulars</th><th class="r">Amount</th><th class="r">Net</th></tr></thead><tbody>${L.map(x=>{bal+=(+x.cr||0)-(+x.dr||0);return `<tr data-mi="${esc(x.id)}" style="cursor:pointer"><td style="white-space:nowrap">${dmy(x.d)}</td><td><b style="font-weight:700">${esc(x.txt)}</b>${x.docs&&Object.keys(x.docs).length?' 📎':''}<div class="note">${esc([x.ty,x.doc].filter(Boolean).join(' · '))}${x.rem?' — '+esc(x.rem):''}</div></td><td class="r" style="color:${+x.cr?'var(--ok)':'var(--red)'}">${+x.cr?'+'+num2(x.cr):'−'+num2(x.dr)}</td><td class="r">${num2(bal)}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="empty">No entries.</p>'}
+  $('#main').innerHTML=`<div class="acts" style="margin-top:0"><button class="btn" id="mi_add">+ Add entry</button><label class="btn o" tabindex="0">Check Marico ledger (SAP Excel)<input type="file" id="mi_led" accept=".xlsx,.xls" hidden></label><button class="btn o" id="mi_xl">Download Excel</button><button class="btn o" id="mi_pdf">Download PDF</button></div>
+  ${L.length?`<div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Particulars</th><th class="wo">Remarks</th><th class="r wo">Debit</th><th class="r wo">Credit</th><th class="r po">Amount</th><th class="r">Net</th></tr></thead><tbody>${L.map(x=>{bal+=(+x.cr||0)-(+x.dr||0);return `<tr data-mi="${esc(x.id)}" style="cursor:pointer"><td style="white-space:nowrap">${dmy(x.d)}</td><td><b style="font-weight:700">${esc(x.txt)}</b>${x.docs&&Object.keys(x.docs).length?' 📎':''}<div class="note">${esc([x.ty,x.doc].filter(Boolean).join(' · '))}<span class="po">${x.rem?' — '+esc(x.rem):''}</span></div></td><td class="wo rm">${esc(x.rem||'')}</td><td class="r wo" style="color:var(--red)">${+x.dr?num2(x.dr):''}</td><td class="r wo" style="color:var(--ok)">${+x.cr?num2(x.cr):''}</td><td class="r po" style="color:${+x.cr?'var(--ok)':'var(--red)'}">${+x.cr?'+'+num2(x.cr):'−'+num2(x.dr)}</td><td class="r">${num2(bal)}</td></tr>`}).join('')}</tbody><tfoot><tr class="wo"><td></td><td>Total</td><td></td><td class="r">${num2(L.reduce((a,x)=>a+(+x.dr||0),0))}</td><td class="r">${num2(L.reduce((a,x)=>a+(+x.cr||0),0))}</td><td class="r">${num2(bal)}</td></tr></tfoot></table></div>`:'<p class="empty">No entries.</p>'}
   <p class="note">Credits and debits seen in the Marico customer ledger (14211) that are not in the CSNG CN/DN dump. They are not counted in the Marico budget. "Check Marico ledger" lists any new such entries in an uploaded SAP ledger.</p>`;
-  $('#mi_add').onclick=()=>miEdit(null);$('#mi_xl').onclick=miExcel;$('#mi_led').onchange=e=>miLedger(e.target.files[0]);
+  $('#mi_add').onclick=()=>miEdit(null);$('#mi_xl').onclick=miExcel;$('#mi_pdf').onclick=miPDF;$('#mi_led').onchange=e=>miLedger(e.target.files[0]);
 }
 $('#main').addEventListener('click',e=>{if(view!=='mi')return;const r=e.target.closest('[data-mi]');if(r)miEdit(r.dataset.mi)});
 function miEdit(id){const x=id?{...MISC.items[id]}:{d:todayISO(),doc:'',ty:'',txt:'',cr:'',dr:'',rem:'',docs:{}};const docs=x.docs||{};const pend={};
@@ -1162,6 +1204,169 @@ async function miExcel(){try{await mbXLSX();let bal=0;const rows=[['Date','Doc t
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'Misc ledger income');
   await dl.save({filename:'Marico_misc_ledger_income_'+todayISO()+'.xlsx',data:new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})])})}catch(err){toast('Could not make the Excel: '+(err.message||err))}}
 
+// ===== Mail follow-ups (Nihit only) — Gmail threads labelled FollowUp, via one Apps Script bridge per account. Firebase mailfu/v1 =====
+const GM_PATH='mailfu/v1',GM_KNOWN=['rb@sanyapharma.com','sanya.pharma@gmail.com'],GM_GAP=7,GM_AUTO_MAX=5,GM_TYPES=['Claim','Reconciliation','Payment','Other'];
+const gmKey=e=>String(e).toLowerCase().replace(/[^a-z0-9]/g,'_');
+let gmRef=null,GM={accts:{},loaded:false},gmF={f:'open',q:''},gmBusy=false;
+const gmBridges=()=>{try{return JSON.parse(localStorage.getItem('mailfu_bridge')||'{}')}catch(e){return {}}};
+const gmBridge=k=>{const b=gmBridges()[k];return b&&b.url&&b.secret?b:null};
+const gmAgo=ms=>{if(!ms)return '—';const d=Math.floor((Date.now()-ms)/864e5);if(d>0)return d+(d===1?' day':' days')+' ago';const h=Math.floor((Date.now()-ms)/36e5);return h>0?h+' h ago':'just now'};
+const gmDate=ms=>ms?new Date(ms).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'2-digit'}):'';
+function gmAcctList(){const ks=new Set(GM_KNOWN.map(gmKey));Object.keys(GM.accts).forEach(k=>ks.add(k));
+  return [...ks].map(k=>{const a=GM.accts[k]||{},m=a.meta||{};return {key:k,email:m.email||(GM_KNOWN.find(e=>gmKey(e)===k)||k),meta:m,threads:a.threads||{}}})}
+function gmRows(){const out=[];
+  for(const a of gmAcctList())for(const id of Object.keys(a.threads)){const t=a.threads[id]||{},g=t.g;if(!g||!g.id)continue;
+    const cfg=t.cfg||{},ai=t.ai||{},st=t.st||'open',log=Object.values(t.log||{}).sort((x,y)=>x.at-y.at);
+    const gap=+cfg.gap||GM_GAP,mode=cfg.mode||'',age=(Date.now()-(g.lastMs||0))/864e5,replied=!g.lastFromUs;
+    const paused=mode==='auto'&&replied&&cfg.resumeId!==g.lastId;
+    const stopped=mode==='auto'&&(cfg.autoStopped||(cfg.autoLeft!=null&&+cfg.autoLeft<=0));
+    const due=st==='open'&&!!mode&&age>=gap;
+    out.push({key:a.key,email:a.email,id:String(id),g,cfg,ai,st,log,gap,mode,age:Math.floor(age),replied,paused,stopped,due,t,
+      party:cfg.party||ai.party||'',type:cfg.type||ai.type||'',amt:cfg.amt!=null&&cfg.amt!==''?+cfg.amt:(ai.amount!=null?+ai.amount:null)})}
+  return out}
+const gmFlag=r=>r.st==='open'&&(!r.mode||r.due||r.paused||r.stopped||(r.replied&&r.ai&&r.ai.resolved));
+function headerGM(){const R=gmRows().filter(r=>r.st==='open');
+  $('#ttl').textContent='Mail follow-ups';
+  const ms=gmAcctList().map(a=>a.meta.sync).filter(Boolean);
+  $('#asof').textContent=!gmRef?'Connecting…':GM.loaded?(R.length+' open threads labelled FollowUp · '+gmAcctList().length+' Gmail accounts'+(ms.length?' · last sync '+gmAgo(Math.min(...ms)):'')):'Loading…';
+  $('#kpis').innerHTML=`<div class="k"><span>Open threads</span><b>${R.length}</b></div><div class="k hl"><span>Due for reminder</span><b>${R.filter(r=>r.due).length}</b></div><div class="k"><span>To assign</span><b>${R.filter(r=>!r.mode).length}</b></div><div class="k"><span>Party replied</span><b>${R.filter(r=>r.replied).length}</b></div>`}
+function gmConnect(){if(gmRef||!window.firebase)return;gmRef=firebase.app().database().ref(GM_PATH);
+  gmRef.child('accts').on('value',s=>{GM.accts=s.val()||{};GM.loaded=true;if(view==='gm'){if(!$('#sheet').classList.contains('on'))render();else headerGM()}},err=>{if(view==='gm')$('#asof').textContent='Could not read mail data: '+err.message})}
+async function gmCall(key,body){const b=gmBridge(key);if(!b)throw new Error('Bridge not set up on this device – open Setup');
+  const r=await fetch(b.url,{method:'POST',body:JSON.stringify({...body,secret:b.secret,by:signName()}),redirect:'follow'});
+  const txt=await r.text();let j;try{j=JSON.parse(txt)}catch(e){throw new Error(/<html/i.test(txt)?'Bridge returned a web page – check the deployment is "Anyone" and the URL ends in /exec':'Bad reply from bridge')}
+  if(!j.ok)throw new Error(j.error||'Bridge error');return j}
+const gmTP=(r,p)=>gmRef.child('accts/'+r.key+'/threads/'+r.id+(p?'/'+p:''));
+function gmTags(r){const T=[];
+  if(r.st!=='open')T.push(`<span class="tag">${r.st==='gone'?'Label removed':'Closed'}</span>`);
+  else{if(!r.mode)T.push('<span class="tag xr">Assign Manual / Auto</span>');else T.push(`<span class="tag">${r.mode==='auto'?'Auto'+(r.stopped?' stopped':' · '+(r.cfg.autoLeft!=null?r.cfg.autoLeft:GM_AUTO_MAX)+' left'):'Manual'}</span>`);
+    if(r.due)T.push('<span class="tag d">Due</span>');if(r.paused)T.push('<span class="tag xr">Auto paused – party replied</span>');else if(r.replied)T.push('<span class="tag s">Party replied</span>');
+    if(r.ai&&r.ai.resolved&&r.replied)T.push('<span class="tag s">Looks settled?</span>');if(r.t.autoErr&&r.t.autoErrAt>(r.log.length?r.log[r.log.length-1].at:0))T.push('<span class="tag xr">Auto failed</span>')}
+  return T.join('')}
+function gmRowHTML(r){const last=r.log.length?r.log[r.log.length-1]:null;
+  return `<button class="row" data-gmt="${esc(r.key+'|'+r.id)}"><span><span class="n">${esc(r.party||r.g.subj)}</span>${r.type?' <span class="tag">'+esc(r.type)+'</span>':''}
+   <div class="m">${esc(r.party?r.g.subj:'')}${r.party?' · ':''}${r.replied?'Last mail from '+esc(r.g.lastFrom):'Our last mail'} ${gmAgo(r.g.lastMs)} · ${r.log.length} reminder${r.log.length===1?'':'s'} via app${last?' (last '+gmDate(last.at)+')':''}</div>
+   ${r.ai&&r.ai.summary?`<div class="m">${esc(r.ai.summary)}</div>`:''}<div class="m">${gmTags(r)}</div></span>
+   <span class="a">${r.amt?inr(r.amt):''}<div class="m" style="font-weight:700;color:${r.due?'var(--red)':'var(--sl)'}">${r.age}d</div></span></button>`}
+function renderGM(){
+  if(!GM.loaded){$('#main').innerHTML='<p class="empty">Loading mail follow-ups…</p>';return}
+  const all=gmRows(),qq=gmF.q.toLowerCase();
+  const F={open:r=>r.st==='open',due:r=>r.st==='open'&&r.due,assign:r=>r.st==='open'&&!r.mode,replied:r=>r.st==='open'&&r.replied,auto:r=>r.st==='open'&&r.mode==='auto',closed:r=>r.st!=='open',all:()=>true};
+  const cnt=k=>all.filter(F[k]).length;
+  const chip=(v,l)=>`<button class="chip" data-gf="${v}" aria-pressed="${gmF.f===v}">${l}<span class="cnt">${cnt(v)}</span></button>`;
+  const rows=all.filter(F[gmF.f]).filter(r=>!qq||[r.g.subj,r.party,r.type,r.g.lastFrom,(r.g.people||[]).join(' '),r.ai.summary||''].join(' ').toLowerCase().includes(qq))
+    .sort((a,b)=>(gmFlag(b)-gmFlag(a))||(b.due-a.due)||(b.age-a.age));
+  const toAssign=all.filter(F.assign);
+  $('#main').innerHTML=`<div class="acts" style="margin-top:0"><button class="btn" id="gm_sync">⟳ Sync now</button><button class="btn o" id="gm_png">WhatsApp image</button><button class="btn o" id="gm_setup">Setup</button></div>
+  ${toAssign.length?`<div class="filters" style="border-color:var(--red)"><p style="margin:8px 0"><b>${toAssign.length} new thread${toAssign.length>1?'s':''} to assign.</b> <span class="note">Nothing is sent for a thread until you pick Manual (you click send when due) or Auto (sent every ${GM_GAP} days, weekdays 10am–6pm, max ${GM_AUTO_MAX}).</span></p>
+   ${toAssign.map(r=>`<div class="bar" style="border-top:1px solid var(--ln);padding-top:8px"><span style="flex:1 1 220px"><b style="font-weight:700">${esc(r.party||r.g.subj)}</b><div class="note">${esc(r.email)} · ${esc(r.g.subj)}</div></span><button class="chip" data-gas="${esc(r.key+'|'+r.id+'|flag')}">Manual</button><button class="chip" data-gas="${esc(r.key+'|'+r.id+'|auto')}">Auto</button><button class="chip" data-gmt="${esc(r.key+'|'+r.id)}">Open</button></div>`).join('')}</div>`:''}
+  <div class="filters"><div class="frow"><span class="fl">Show</span><div class="chips">${chip('open','Open')}${chip('due','Due')}${chip('assign','To assign')}${chip('replied','Replied')}${chip('auto','Auto')}${chip('closed','Closed')}${chip('all','All')}</div></div>
+   <div class="frow"><span class="fl">Search</span><div class="srch"><input type="search" id="gm_q" placeholder="Party, subject, email…" value="${esc(gmF.q)}"></div></div></div>
+  ${gmAcctList().map(a=>{const rs=rows.filter(r=>r.key===a.key),m=a.meta,br=gmBridge(a.key);
+    return `<h3 style="margin:22px 0 4px;font-size:18px">${esc(a.email)}</h3>
+    <p class="note" style="margin:0 0 8px">${m.sync?'Synced '+gmAgo(m.sync)+' · '+(m.n||0)+' labelled · send quota left today '+(m.quota!=null?m.quota:'?')+' · AI '+esc(m.ai||'—'):'Not connected yet – set up the bridge in this Gmail account (see Setup).'}${br?'':' · <span style="color:var(--red)">bridge not saved on this device</span>'}</p>
+    ${rs.length?`<div class="list">${rs.map(gmRowHTML).join('')}</div>`:`<p class="empty" style="padding:10px 4px">${m.sync?'No threads in this view.':'Label threads "FollowUp" in Gmail once the bridge is set up.'}</p>`}`}).join('')}
+  <p class="note">Label a Gmail thread <b>FollowUp</b> to add it here (synced every hour, or tap Sync now). Reminders go as reply-all inside the same thread, with that account's Gmail signature, re-attaching the files from our last mail that had attachments. Mark closed moves it to the <b>FollowUp-Closed</b> label.</p>`;
+  $('#gm_sync').onclick=gmSyncAll;$('#gm_setup').onclick=gmSetup;$('#gm_png').onclick=gmPNG;
+  $('#gm_q').oninput=e=>{gmF.q=e.target.value;const p=e.target.selectionStart;renderGM();const n=$('#gm_q');n.focus();n.setSelectionRange(p,p)};
+}
+$('#main').addEventListener('click',e=>{if(view!=='gm')return;
+  const f=e.target.closest('[data-gf]');if(f){gmF.f=f.dataset.gf;renderGM();return}
+  const as=e.target.closest('[data-gas]');if(as){const [k,id,m]=as.dataset.gas.split('|');const r=gmRows().find(x=>x.key===k&&x.id===id);if(r)gmSetMode(r,m);return}
+  const t=e.target.closest('[data-gmt]');if(t){const [k,id]=t.dataset.gmt.split('|');gmOpen(k,id)}});
+async function gmSetMode(r,m){const c={mode:m};if(m==='auto'){c.autoLeft=GM_AUTO_MAX;c.autoStopped=false;c.resumeId=r.g.lastId}
+  try{await gmTP(r,'cfg').update(c);toast(m==='auto'?'Auto reminders on':'Manual – flagged when due')}catch(err){toast('Could not save: '+(err.message||err))}}
+async function gmSyncAll(){if(gmBusy)return;const ks=gmAcctList().filter(a=>gmBridge(a.key));if(!ks.length){gmSetup();return}
+  gmBusy=true;const b=$('#gm_sync');if(b){b.disabled=true;b.textContent='Syncing…'}
+  const msg=[];for(const a of ks){try{const r=await gmCall(a.key,{action:'sync'});msg.push(a.email.split('@')[0]+': '+r.n)}catch(err){msg.push(a.email.split('@')[0]+': '+err.message)}}
+  gmBusy=false;toast(msg.join(' · '));if(view==='gm'&&!$('#sheet').classList.contains('on'))renderGM()}
+function gmOpen(key,id){const r=gmRows().find(x=>x.key===key&&x.id===String(id));if(!r)return;const g=r.g,ai=r.ai,cfg=r.cfg;
+  const gl='https://mail.google.com/mail/u/'+encodeURIComponent(r.email)+'/#all/'+g.id;
+  $('#panel').innerHTML=`<button class="x" id="close" aria-label="Close">×</button><h2>${esc(g.subj)}</h2>
+  <p class="note" style="margin:0">${esc(r.email)} · ${g.n} mails since ${gmDate(g.firstMs)} · <a href="${gl}" target="_blank" rel="noopener">Open in Gmail ↗</a></p>
+  <div style="margin:8px 0">${gmTags(r)}</div>
+  ${ai.summary?`<div class="rem"><b style="font-weight:700">AI summary</b><div>${esc(ai.summary)}</div>${ai.pending?'<div class="meta">Pending: '+esc(ai.pending)+'</div>':''}</div>`:''}
+  ${ai.err?`<p class="note" style="color:var(--red)">AI: ${esc(ai.err)}</p>`:''}
+  <div class="rem${r.replied?'':' due'}"><div class="meta">Last mail ${gmAgo(g.lastMs)} · ${esc(g.lastFrom)}${g.lastFromUs?' (us)':''}</div><div style="font-size:14px;white-space:pre-wrap">${esc(g.snip||'')}</div></div>
+  <p class="note">People on thread: ${esc((g.people||[]).join(', ')||'—')}${g.att&&g.att.length?'<br>Files to re-attach: '+esc(g.att.join(', ')):''}</p>
+  ${r.st==='open'?`<div class="grid2" style="margin-top:8px">
+   <label class="f">Party<input type="text" id="g_party" value="${esc(cfg.party||'')}" placeholder="${esc(ai.party||'')}"></label>
+   <label class="f">Type<select id="g_type"><option value="">${esc(ai.type?ai.type+' (AI)':'—')}</option>${GM_TYPES.map(t=>`<option${cfg.type===t?' selected':''}>${t}</option>`).join('')}</select></label>
+   <label class="f">Amount (₹)<input type="number" id="g_amt" step="0.01" value="${esc(cfg.amt!=null?cfg.amt:'')}" placeholder="${esc(ai.amount!=null?ai.amount:'')}"></label>
+   <label class="f">Remind every (days)<input type="number" id="g_gap" min="1" max="60" value="${esc(cfg.gap||GM_GAP)}"></label>
+   <label class="f" style="grid-column:1/-1">Note<input type="text" id="g_note" value="${esc(cfg.note||'')}"></label></div>
+  <div class="bar" style="margin-top:10px"><span class="note" style="margin:0">Reminder mode:</span><button class="chip" data-gm="flag" aria-pressed="${r.mode==='flag'}">Manual</button><button class="chip" data-gm="auto" aria-pressed="${r.mode==='auto'}">Auto</button>
+   ${r.paused||r.stopped?'<button class="chip" id="g_resume">Resume auto</button>':''}</div>
+  <p class="note" style="margin:0">${r.mode==='auto'?'Auto: sent when '+r.gap+' days pass after the last mail, weekdays 10am–6pm IST; '+(cfg.autoLeft!=null?cfg.autoLeft:GM_AUTO_MAX)+' of '+GM_AUTO_MAX+' left. If the party replies, auto pauses for your review.':r.mode==='flag'?'Manual: flagged Due after '+r.gap+' days; you send.':'Not assigned – nothing will be sent.'}</p>`:`<p class="note">Closed ${gmDate(r.t.closedAt||r.t.goneAt)}${r.t.closeNote?' – '+esc(r.t.closeNote):''}${r.t.closedBy?' ('+esc(r.t.closedBy)+')':''}</p>`}
+  <h3 style="margin:16px 0 6px;font-size:16px">Reminders sent via app (${r.log.length})</h3>
+  ${r.log.length?r.log.slice().reverse().map(l=>`<div class="rem"><div class="meta">${new Date(l.at).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'numeric',minute:'2-digit'})} · ${l.mode==='auto'?'Auto':'Sent by '+esc(l.by)}${l.files?' · '+l.files+' file'+(l.files>1?'s':''):''}</div><div style="font-size:13px">To ${esc(l.to)}${l.cc?' · Cc '+esc(l.cc):''}</div></div>`).join(''):'<p class="note" style="margin:0">None yet.</p>'}
+  ${r.t.autoErr?`<p class="note" style="color:var(--red)">Last auto attempt failed: ${esc(r.t.autoErr)}</p>`:''}
+  <div id="g_draft"></div><p class="note" id="g_msg" aria-live="polite"></p>
+  <div class="acts">${r.st==='open'?`<button class="btn" id="g_prep">Prepare reminder</button><button class="btn o" id="g_save">Save details</button><button class="btn o" id="g_close">Mark closed</button>`:`<button class="btn o" id="g_reopen">Reopen</button>`}<button class="btn o" id="g_cancel">Close</button></div>`;
+  $('#sheet').classList.add('on');$('#close').onclick=$('#g_cancel').onclick=closeSheet;
+  const msg=t=>{$('#g_msg').textContent=t};
+  const cfgForm=()=>({party:$('#g_party').value.trim(),type:$('#g_type').value,amt:$('#g_amt').value===''?null:Math.round(parseFloat($('#g_amt').value)*100)/100,gap:Math.max(1,parseInt($('#g_gap').value,10)||GM_GAP),note:$('#g_note').value.trim()});
+  if(r.st==='open'){
+    $('#panel').querySelectorAll('[data-gm]').forEach(b=>b.onclick=async()=>{await gmTP(r,'cfg').update(cfgForm());await gmSetMode(r,b.dataset.gm);gmOpen(key,id)});
+    if($('#g_resume'))$('#g_resume').onclick=async()=>{await gmTP(r,'cfg').update({resumeId:r.g.lastId,autoStopped:false,autoLeft:(r.stopped?GM_AUTO_MAX:(cfg.autoLeft!=null?cfg.autoLeft:GM_AUTO_MAX))});toast('Auto resumed');gmOpen(key,id)};
+    $('#g_save').onclick=async()=>{try{await gmTP(r,'cfg').update(cfgForm());toast('Saved')}catch(err){msg('Could not save: '+(err.message||err))}};
+    $('#g_close').onclick=()=>{$('#g_draft').innerHTML=`<label class="f" style="margin-top:10px">Closing note<input type="text" id="g_cnote" placeholder="e.g. CN 4501233 received 05-12-26"></label><div class="acts"><button class="btn" id="g_cdo">Confirm close</button></div>`;$('#g_cnote').focus();
+      $('#g_cdo').onclick=async()=>{const note=$('#g_cnote').value.trim();$('#g_cdo').disabled=true;
+        try{await gmTP(r).update({st:'closed',closedAt:Date.now(),closeNote:note,closedBy:signName()});
+          try{await gmCall(r.key,{action:'close',id:r.id,note})}catch(e){toast('Closed here – Gmail label will update at next sync')}
+          closeSheet();toast('Marked closed');render()}catch(err){msg('Could not close: '+(err.message||err));$('#g_cdo').disabled=false}}};
+    $('#g_prep').onclick=()=>gmPrepare(r);
+  }else $('#g_reopen').onclick=async()=>{try{await gmTP(r).update({st:'open',closedAt:null,reopenNote:'Reopened by '+signName()});try{await gmCall(r.key,{action:'reopen',id:r.id})}catch(e){toast('Reopened here – re-add the FollowUp label in Gmail if it does not come back')}closeSheet();render()}catch(err){toast('Could not reopen: '+(err.message||err))}};
+}
+async function gmPrepare(r){const box=$('#g_draft'),b=$('#g_prep');
+  if(!gmBridge(r.key)){box.innerHTML='<p class="note" style="color:var(--red)">The bridge for '+esc(r.email)+' is not saved on this device. Open Setup on the Mail follow-ups tab.</p>';return}
+  b.disabled=true;b.textContent='Reading the thread…';box.innerHTML='<p class="note">Reading the mail trail and attachments – this can take 10–40 seconds…</p>';
+  try{const d=await gmCall(r.key,{action:'draft',id:r.id,n:r.log.length+1});
+    box.innerHTML=`<h3 style="margin:16px 0 6px;font-size:16px">Reminder ${r.log.length+1} ${d.ai?'<span class="tag s">AI draft</span>':'<span class="tag">Standard reminder</span>'}</h3>
+    ${d.aiError?'<p class="note" style="color:var(--red)">AI not used: '+esc(d.aiError)+'</p>':''}${d.resolved?'<p class="note" style="color:var(--red)">AI thinks the party\'s last mail says this is settled – check before sending.</p>':''}
+    <p class="note" style="margin:0">To: ${esc(d.to.join(', '))}${d.cc.length?'<br>Cc: '+esc(d.cc.join(', ')):''}<br>Subject: Re: ${esc(d.subject.replace(/^re:\s*/i,''))}</p>
+    ${d.att.length?`<label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0"><input type="checkbox" id="g_att" checked style="margin-top:4px"><span>Re-attach ${d.att.length} file${d.att.length>1?'s':''}: ${esc(d.att.map(a=>a.name+' ('+Math.round(a.size/1024)+' KB)').join(', '))}</span></label>`:'<p class="note">No files to re-attach.</p>'}
+    <textarea id="g_body" rows="12" style="width:100%;font:15px/1.5 Manrope,sans-serif;padding:10px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--ink)">${esc(d.draft)}</textarea>
+    <p class="note" style="margin:4px 0">${d.sig?'The Gmail signature of '+esc(r.email)+' is added below this text, then the previous mail is quoted.':'No Gmail signature is set for this account – add one in Gmail settings if needed.'}</p>
+    <div class="acts"><button class="btn" id="g_send">Send reminder</button><button class="btn o" id="g_regen">Redraft</button></div>`;
+    $('#g_regen').onclick=()=>gmPrepare(r);
+    $('#g_send').onclick=async()=>{const body=$('#g_body').value.trim();if(body.length<10){toast('Reminder text is empty');return}
+      if(!confirm('Send this reminder to '+(d.to.length+d.cc.length)+' recipient(s) from '+r.email+'?'))return;
+      const s=$('#g_send');s.disabled=true;s.textContent='Sending…';
+      try{const x=await gmCall(r.key,{action:'send',id:r.id,body,attach:$('#g_att')?$('#g_att').checked:false});closeSheet();toast('Reminder sent to '+x.to.length+(x.cc.length?' + '+x.cc.length+' cc':''));render()}
+      catch(err){s.disabled=false;s.textContent='Send reminder';$('#g_msg').textContent='Not sent: '+(err.message||err)}};
+  }catch(err){box.innerHTML='<p class="note" style="color:var(--red)">Could not prepare: '+esc(err.message||err)+'</p>'}
+  b.disabled=false;b.textContent='Prepare reminder'}
+function gmSetup(){const B=gmBridges();
+  $('#panel').innerHTML=`<button class="x" id="close" aria-label="Close">×</button><h2>Mail bridge setup</h2>
+  <p class="note">Each Gmail account runs its own small Google Apps Script (the "bridge"). Paste its Web app URL and secret here. They are saved only on this device (phone and laptop each need it once).</p>
+  ${gmAcctList().map(a=>{const b=B[a.key]||{};return `<div class="filters" style="padding:10px 14px"><b>${esc(a.email)}</b>
+   <label class="f" style="margin-top:8px">Web app URL<input type="text" data-su="${esc(a.key)}" value="${esc(b.url||'')}" placeholder="https://script.google.com/macros/s/…/exec"></label>
+   <label class="f" style="margin-top:8px">Secret<input type="text" data-ss="${esc(a.key)}" value="${esc(b.secret||'')}"></label>
+   <div class="acts"><button class="btn o" data-st="${esc(a.key)}">Save &amp; test</button><span class="note" data-sm="${esc(a.key)}"></span></div></div>`}).join('')}
+  <div class="acts"><button class="btn o" id="s_close">Done</button></div>`;
+  $('#sheet').classList.add('on');$('#close').onclick=$('#s_close').onclick=()=>{closeSheet();render()};
+  $('#panel').querySelectorAll('[data-st]').forEach(btn=>btn.onclick=async()=>{const k=btn.dataset.st,m=$('[data-sm="'+k+'"]');
+    const url=$('[data-su="'+k+'"]').value.trim(),secret=$('[data-ss="'+k+'"]').value.trim();const all=gmBridges();
+    if(!url){delete all[k];localStorage.setItem('mailfu_bridge',JSON.stringify(all));m.textContent='Removed';return}
+    if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)){m.textContent='URL should start with https://script.google.com and end with /exec';return}
+    all[k]={url,secret};localStorage.setItem('mailfu_bridge',JSON.stringify(all));m.textContent='Testing…';
+    try{const r=await gmCall(k,{action:'ping'});m.textContent='✓ Connected as '+r.email+' · quota '+r.quota+' · AI '+(r.ai?'key set':'no key');
+      if(gmKey(r.email)!==k)m.textContent+=' – note: this bridge belongs to '+r.email}catch(err){m.textContent='✗ '+err.message}})}
+async function gmPNG(){const R=gmRows().filter(r=>r.st==='open').sort((a,b)=>(b.due-a.due)||(b.age-a.age));if(!R.length){toast('No open threads');return}
+  const W=1080,P=48,RH=92,heads=gmAcctList().filter(a=>R.some(r=>r.key===a.key));const H=P*2+120+heads.length*70+R.length*RH;
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);
+  const T=(s,X,Y,f,col,al)=>{x.font=f;x.fillStyle=col||'#101418';x.textAlign=al||'left';x.fillText(s,X,Y)};
+  const cut=(s,f,w)=>{x.font=f;s=String(s||'');if(x.measureText(s).width<=w)return s;while(s.length&&x.measureText(s+'…').width>w)s=s.slice(0,-1);return s+'…'};
+  let y=P+44;T('Mail follow-ups – open',P,y,'800 44px Manrope,sans-serif');y+=44;T(R.length+' open · '+R.filter(r=>r.due).length+' due · as on '+new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}),P,y,'600 26px Manrope,sans-serif','#5b6672');y+=32;
+  for(const a of heads){y+=56;T(a.email,P,y,'800 30px Manrope,sans-serif');x.fillStyle='#e3e7eb';x.fillRect(P,y+14,W-2*P,2);y+=14;
+    for(const r of R.filter(q=>q.key===a.key)){y+=RH;if(r.due){x.fillStyle='#ffd84a';x.fillRect(P,y-RH+12,10,RH-20)}
+      const f1='700 28px Manrope,sans-serif',f2='500 22px Manrope,sans-serif';
+      T(cut(r.party||r.g.subj,f1,W-2*P-260),P+24,y-48,f1);T(cut((r.type?r.type+' · ':'')+r.g.subj,f2,W-2*P-260),P+24,y-16,f2,'#5b6672');
+      T(r.amt?'Rs. '+Math.round(r.amt).toLocaleString('en-IN'):'',W-P,y-48,f1,'#101418','right');T(r.age+' days · '+r.log.length+' rem.',W-P,y-16,f2,r.due?'#b3261e':'#5b6672','right')}}
+  const blob=await new Promise(res=>c.toBlob(res,'image/png'));
+  try{await dl.save({filename:'Mail_followups_'+todayISO()+'.png',data:blob})}catch(e){}try{await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);toast('Image downloaded & copied – paste in WhatsApp')}catch(e){toast('Image downloaded')}}
+
 build();render();
 
 (async()=>{
@@ -1177,12 +1382,13 @@ build();render();
       await loadScript('https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js');
       const app=firebase.apps.length?firebase.app():firebase.initializeApp(FB_CONFIG);
       if(tabsOf().includes('mb'))mbConnect();
+      if(tabsOf().includes('gm'))gmConnect();
       if(!canSalon()){fbRef=app.database().ref(FB_PATH);render();return}
       fbRef=app.database().ref(FB_PATH);
       fbRef.on('value',snap=>{const v=snap.val()||{};const P=k=>{try{return v[k]&&v[k].json?JSON.parse(v[k].json):null}catch(e){return null}};
         const A=P('reports'),B=P('sent'),C=P('settings');
         S.reports=Array.isArray(A)?A:[];S.sent=B||{};if(C)S.settings={...S.settings,...C};S.remarks=v.remarks||{};S.assign=v.assign||{};
-        build();if(autoUp&&S.reports.length){autoUp=false;view='rem';render()}else if($('#sheet').classList.contains('on')||(view==='up'&&S.reports.length))header();else render()},
+        build();if(autoUp&&S.reports.length){autoUp=false;if(view==='up')view='rem';render()}else if($('#sheet').classList.contains('on')||(view==='up'&&S.reports.length))header();else render()},
         err=>{$('#asof').textContent='Could not connect to the database: '+err.message});
     }catch(e){$('#asof').textContent='Could not load the database library – check the internet connection.'}
     return;
