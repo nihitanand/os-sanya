@@ -163,7 +163,7 @@ const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearT
 
 const OFFLINE=false,WEB=true;
 const FB_CONFIG={apiKey:"AIzaSyBJcohYrAYOMn-C_qdbPXMwOeMyGy8Sw1M",authDomain:"fintech-nd.firebaseapp.com",databaseURL:"https://fintech-nd-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"fintech-nd",storageBucket:"fintech-nd.firebasestorage.app",messagingSenderId:"577595905463",appId:"1:577595905463:web:69beb0a824b0d972560432"};
-const APP_VER='v1.11 · 09 Dec 2026';
+const APP_VER='v1.12 · 09 Dec 2026';
 const FB_PATH='salonos/v1',APP_PIN='sanya',USERS=['Nihit Dalmia','Manish Kumar','Rahul Raj'];
 // per-user password (falls back to APP_PIN) and the tabs each user sees
 const USER_PIN={},pinOf=u=>USER_PIN[u]||APP_PIN;
@@ -171,6 +171,10 @@ const SALON_TABS=['rem','gl','bk','fs','up'],ROLES={'Nihit Dalmia':[...SALON_TAB
 const whoNow=()=>localStorage.getItem('salonos_who')||'',tabsOf=()=>ROLES[whoNow()]||SALON_TABS,canSalon=()=>tabsOf().includes('rem'),MBV=v=>v==='mb'||v==='noc'||v==='mi';
 const signName=()=>{if(WEB){const w=localStorage.getItem('salonos_who');if(USERS.includes(w))return w}return S.settings.sign};
 let fbRef=null;
+const daysSince=iso=>{if(!iso)return 0;const a=new Date(iso+'T00:00:00'),t=new Date();t.setHours(0,0,0,0);return Math.max(0,Math.round((t-a)/864e5))};
+const ageRep=r=>{const s=daysSince(r.asOf);if(r._s===s)return r;const base=r._s?unageRep(r):r;return s?{...base,_s:s,parties:base.parties.map(p=>({...p,bills:p.bills.map(b=>({...b,days:b.days+s}))}))}:{...base,_s:0}};
+const unageRep=r=>{const s=r._s||0;const o={...r,parties:s?r.parties.map(p=>({...p,bills:p.bills.map(b=>({...b,days:b.days-s}))})):r.parties};delete o._s;return o};
+const ageAll=a=>(Array.isArray(a)?a:[]).map(ageRep);
 const FIELD=/^\/field(\/|$)/.test(location.pathname)||location.hash==='#field';
 let S={reports:JSON.parse($('#seed').textContent),sent:{},settings:{min:500,od:30,sign:'Nihit Dalmia',excluded:[],links:[]},remarks:{},assign:{}};
 if(OFFLINE){
@@ -180,7 +184,8 @@ if(OFFLINE){
     if(a&&a.length)S.reports=a;if(b)S.sent=b;if(c)S.settings={...S.settings,...c}}catch(e){}
 }
 const DEF_LINKS=[['DF-KK','DF-LXM']];
-let typeF='all',sentF='all',view='rem',brandF='ALL',q='',sortBy='amt',glBrand='VB',db=null,dl=null,groups=[];
+let SAVED_VIEW='';try{SAVED_VIEW=sessionStorage.getItem('salonos_view')||''}catch(e){}
+let typeF='all',sentF='all',view=SAVED_VIEW||'rem',brandF='ALL',q='',sortBy='amt',glBrand='VB',db=null,dl=null,groups=[];
 if(OFFLINE||WEB)dl={save:async({filename,data})=>{const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),8000);return{status:'saved'}}};
 
 function build(){bkSel=null;
@@ -237,13 +242,13 @@ const isExcl=g=>g.codes.every(c=>S.settings.excluded.includes(c))||(INTER.test(g
 
 function header(){
   if(WEB&&localStorage.getItem('salonos_ok')){const u=$('#ubar');u.hidden=false;u.innerHTML=`<span class="note" style="margin:0">Signed in as</span><b>${esc(signName())}</b><button class="btn o" id="u_ref" title="Reload latest data">⟳ Refresh</button><button class="btn o" id="u_out">Log out</button><span class="note" style="margin:0 0 0 auto">${APP_VER}</span>`;
-    $('#u_ref').onclick=()=>location.reload();$('#u_out').onclick=()=>{localStorage.removeItem('salonos_ok');location.reload()}}
+    $('#u_ref').onclick=()=>{try{sessionStorage.setItem('salonos_view',view)}catch(e){}location.reload()};$('#u_out').onclick=()=>{localStorage.removeItem('salonos_ok');location.reload()}}
   if(view==='gm'){headerGM();return}
   if(MBV(view)){headerMB();return}
   $('#ttl').textContent='Salon overdue reminders';
   if(!S.reports.length){$('#asof').textContent=WEB&&!fbRef?'Connecting…':'No reports yet – upload the ageing PDFs to begin.';$('#kpis').innerHTML='';return}
   const as=[...new Set(S.reports.map(r=>r.asOf))].map(longDate).join(', ');
-  $('#asof').textContent='As on '+as+' · '+S.reports.map(r=>bn(r.brandCode)).join(', ')+' · excluded parties not counted';
+  $('#asof').textContent='OS as on '+as+' · days counted to today ('+longDate(todayISO())+') · '+S.reports.map(r=>bn(r.brandCode)).join(', ')+' · excluded parties not counted';
   let od=0,o50=0,n=0,tot=0;
   for(const g of groups){if(isExcl(g))continue;let any=false;for(const l of g.ledgers){if(ledExcl(l))continue;tot+=l.bills.reduce((a,b)=>a+b.os,0);const x=ledOD(l,S.settings.od);if(x.amt>=S.settings.min){od+=x.amt;any=true;o50+=l.bills.filter(b=>b.days>=50).reduce((a,b)=>a+b.os,0)}}if(any)n++}
   $('#kpis').innerHTML=`<div class="k"><span>Total outstanding</span><b>${inr(tot)}</b></div><div class="k hl"><span>Overdue above ${S.settings.od} days</span><b>${inr(od)}</b></div><div class="k"><span>Of which 50+ days</span><b>${inr(o50)}</b></div><div class="k"><span>Parties to remind</span><b>${n}</b></div>`;
@@ -328,7 +333,7 @@ async function fullSlip(g,o={}){
   const c=document.createElement('canvas');c.width=W;c.height=H;const k=c.getContext('2d');
   k.fillStyle='#fff';k.fillRect(0,0,W,H);k.fillStyle='#101418';k.fillRect(0,0,W,14);
   const fit=(t,w)=>{if(k.measureText(t).width<=w)return t;while(t.length>3&&k.measureText(t+'…').width>w)t=t.slice(0,-1);return t+'…'};
-  let y=P+30;k.fillStyle='#5b6672';k.font='700 24px '+F;k.fillText('OUTSTANDING STATEMENT · as on '+longDate(R.asOf),P,y);y+=58;
+  let y=P+30;k.fillStyle='#5b6672';k.font='700 24px '+F;k.fillText('OUTSTANDING STATEMENT · as on '+longDate(R.asOf)+(daysSince(R.asOf)?' · days to '+dmy(todayISO()):''),P,y);y+=58;
   k.fillStyle='#101418';k.font='800 44px '+F;k.fillText(fit(g.name,W-2*P),P,y);y+=36;
   const cx=[P,P+330,P+620,W-P];
   const seg=(t,col,bg)=>{y+=40;k.fillStyle=bg;k.fillRect(P,y-27,W-2*P,36);k.fillStyle=col;k.font='800 19px '+F;k.fillText(t,P+10,y)};
@@ -416,7 +421,7 @@ async function partySlip(g,o={}){
   let H=P+140;for(const b of BB){H+=70+44;for(const x of b.led)H+=(x.showName?58:0)+x.bills.length*RH+(b.led.length>1?50:0);H+=70}H+=200+P;
   const c=document.createElement('canvas');c.width=W;c.height=H;const k=c.getContext('2d');
   k.fillStyle='#fff';k.fillRect(0,0,W,H);k.fillStyle='#101418';k.fillRect(0,0,W,14);
-  let y=P+30;k.fillStyle='#5b6672';k.font='700 24px '+F;k.fillText((all?'OUTSTANDING STATEMENT':'PAYMENT REMINDER')+' · as on '+longDate(R.asOf),P,y);y+=58;
+  let y=P+30;k.fillStyle='#5b6672';k.font='700 24px '+F;k.fillText((all?'OUTSTANDING STATEMENT':'PAYMENT REMINDER')+' · as on '+longDate(R.asOf)+(daysSince(R.asOf)?' · days to '+dmy(todayISO()):''),P,y);y+=58;
   const fit=(t,w)=>{if(k.measureText(t).width<=w)return t;while(t.length>3&&k.measureText(t+'…').width>w)t=t.slice(0,-1);return t+'…'};
   k.fillStyle='#101418';k.font='800 44px '+F;k.fillText(fit(g.name,W-2*P),P,y);y+=36;
   const cx=[P,P+330,P+620,W-P];
@@ -707,14 +712,14 @@ async function ingest(files){
       const sum=r.parties.reduce((a,p)=>a+p.bills.reduce((s,b)=>s+b.os,0),0);
       const chk=r.grand!=null&&Math.abs(sum-r.grand)<1?'✓ matches grand total '+inr(r.grand):'⚠ total '+inr(sum)+' vs grand '+inr(r.grand||0);
       const rec={firm:r.firm,asOf:r.asOf,brandCode:r.brandCode,parties:r.parties.map(p=>({name:p.name,code:p.code,brandCode:p.brandCode,city:p.city,phones:p.phones,bills:p.bills}))};
-      const i=S.reports.findIndex(x=>x.brandCode===r.brandCode);if(i>=0)S.reports[i]=rec;else S.reports.push(rec);
+      const i=S.reports.findIndex(x=>x.brandCode===r.brandCode);if(i>=0)S.reports[i]=ageRep(rec);else S.reports.push(ageRep(rec));
       done.push(bn(r.brandCode)+' as on '+dmy(r.asOf)+': '+r.parties.length+' parties, '+chk)}
     await save('reports');build();header();msg.textContent=done.join(' · ');
   }catch(e){msg.textContent='Could not read the PDF: '+(e&&e.message||e)}
 }
 async function save(what){
-  if(WEB){if(!fbRef){toast('Not connected – change not saved');return}try{await fbRef.child(what).set({json:JSON.stringify(what==='reports'?S.reports:what==='sent'?S.sent:S.settings),at:Date.now(),by:localStorage.getItem('salonos_who')||''})}catch(e){toast('Could not save: '+(e.message||e))}return}
-  if(OFFLINE){try{localStorage.setItem('salonos_'+what,JSON.stringify(what==='reports'?S.reports:what==='sent'?S.sent:S.settings))}catch(e){toast('Could not save in this browser')}return}
+  if(WEB){if(!fbRef){toast('Not connected – change not saved');return}try{await fbRef.child(what).set({json:JSON.stringify(what==='reports'?S.reports.map(unageRep):what==='sent'?S.sent:S.settings),at:Date.now(),by:localStorage.getItem('salonos_who')||''})}catch(e){toast('Could not save: '+(e.message||e))}return}
+  if(OFFLINE){try{localStorage.setItem('salonos_'+what,JSON.stringify(what==='reports'?S.reports.map(unageRep):what==='sent'?S.sent:S.settings))}catch(e){toast('Could not save in this browser')}return}
   if(!db)return;
   try{if(what==='reports')await db.doc('os/reports').set({reports:S.reports});
       if(what==='sent')await db.doc('os/sent').set({sent:S.sent});
@@ -745,7 +750,7 @@ const fupDue=r=>!!(r&&r.kind!=='pay'&&r.fup&&r.fup<=todayISO());
 function remBits(r){const b=[];if(r.kind==='pay'){if(r.amt)b.push('Paid '+inr(r.amt));if(r.date)b.push((r.status==='Cheque ready'?'chq ':'')+'dt '+dmy(r.date))}else{if(r.amt||r.date)b.push('Promised '+(r.amt?inr(r.amt):'')+(r.date?' by '+dmy(r.date):''))}if(r.fup)b.push('Follow-up '+dmy(r.fup));return b}
 function remHTML(r,editable){const bits=remBits(r);
   return `<div class="rem ${fupDue(r)?'due':''}" style="${r.kind==='pay'?'border-color:#1d6b3a':''}"><b>${esc(r.status||'Remark')}</b>${r.brand?' <span class="tag">'+esc(bn(r.brand))+'</span>':''}${bits.length?' · '+esc(bits.join(' · ')):''}${r.text?'<br>'+esc(r.text):''}<div class="meta">${esc(r.by||'')} · ${esc(dtm(r.at))}${r.editedAt?' · edited '+esc(dtm(r.editedAt)):''}${editable?` · <a href="#" data-redit="${esc(r.id)}">✎ Edit</a>`:''}</div></div>`}
-function remTag(g){const r=remarksOf(g)[0];if(!r)return '';return `<span class="tag ${fupDue(r)?'x':r.kind==='pay'?'s':''}">${fupDue(r)?'Follow-up due · ':''}${esc(r.status||'Remark')}${r.amt?' '+esc(inr(r.amt)):''} · ${esc(dtm(r.at).split(',')[0])}</span>`}
+function remTag(g){const r=remarksOf(g)[0];if(!r)return '';return `<span class="tag ${fupDue(r)?'xr':r.kind==='pay'?'s':''}">${fupDue(r)?'Follow-up due · ':''}${esc(r.status||'Remark')}${r.amt?' '+esc(inr(r.amt)):''} · ${esc(dtm(r.at).split(',')[0])}</span>`}
 function billsHTML(g,br){const F=fullData(g,br&&br!=='ALL'?{brand:br,skipExcl:true}:{skipExcl:true}),od=S.settings.od;let o='';
   for(const b of byBrand(F,g)){const bo=b.led.reduce((a,x)=>a+x.oa,0),bd=b.led.reduce((a,x)=>a+x.da,0);
     o+=`<h3 style="margin:14px 0 4px;font-size:16px">${esc(b.firm)} · ${esc(b.brand)}</h3>`;
@@ -835,14 +840,14 @@ async function startField(){
   try{await loadScript('https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js');await loadScript('https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js');
     const app=firebase.apps.length?firebase.app():firebase.initializeApp(FB_CONFIG);fbRef=app.database().ref(FB_PATH);
     fbRef.on('value',snap=>{const v=snap.val()||{};const P=k=>{try{return v[k]&&v[k].json?JSON.parse(v[k].json):null}catch(e){return null}};
-      const A=P('reports'),C=P('settings');S.reports=Array.isArray(A)?A:[];if(C)S.settings={...S.settings,...C};S.remarks=v.remarks||{};S.assign=v.assign||{};build();
+      const A=P('reports'),C=P('settings');S.reports=ageAll(A);if(C)S.settings={...S.settings,...C};S.remarks=v.remarks||{};S.assign=v.assign||{};build();
       if($('#sheet').classList.contains('on')||fOpenRow)return;renderField()},
       err=>{$('#asof').textContent='Could not connect: '+err.message});
   }catch(e){$('#asof').textContent='Could not load – check the internet connection.'}
 }
 
 let autoUp=false;
-function render(){if(FIELD){renderField();return}const tabs=WEB?tabsOf():SALON_TABS;if(!tabs.includes(view))view=tabs[0];
+function render(){if(FIELD){renderField();return}try{if(!autoUp)sessionStorage.setItem('salonos_view',view)}catch(e){}const tabs=WEB?tabsOf():SALON_TABS;if(!tabs.includes(view))view=tabs[0];
   if(!S.reports.length&&!MBV(view)&&view!=='gm'&&canSalon()){view='up';autoUp=true}header();document.querySelectorAll('nav button').forEach(b=>{b.hidden=!tabs.includes(b.dataset.v);b.setAttribute('aria-selected',b.dataset.v===view)});
   if(view==='gm')renderGM();else if(view==='mb')renderMB();else if(view==='noc')renderNOC();else if(view==='mi')renderMI();else if(view==='rem')renderRem();else if(view==='gl')renderGl();else if(view==='bk'||view==='fs')renderBulk();else renderUp()}
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b&&(!WEB||tabsOf().includes(b.dataset.v))){if(view!==b.dataset.v){bkSel=null;bkDone=null}view=b.dataset.v;render()}};
@@ -1387,8 +1392,8 @@ build();render();
       fbRef=app.database().ref(FB_PATH);
       fbRef.on('value',snap=>{const v=snap.val()||{};const P=k=>{try{return v[k]&&v[k].json?JSON.parse(v[k].json):null}catch(e){return null}};
         const A=P('reports'),B=P('sent'),C=P('settings');
-        S.reports=Array.isArray(A)?A:[];S.sent=B||{};if(C)S.settings={...S.settings,...C};S.remarks=v.remarks||{};S.assign=v.assign||{};
-        build();if(autoUp&&S.reports.length){autoUp=false;if(view==='up')view='rem';render()}else if($('#sheet').classList.contains('on')||(view==='up'&&S.reports.length))header();else render()},
+        S.reports=ageAll(A);S.sent=B||{};if(C)S.settings={...S.settings,...C};S.remarks=v.remarks||{};S.assign=v.assign||{};
+        build();if(autoUp&&S.reports.length){autoUp=false;if(view==='up')view=(SAVED_VIEW&&SAVED_VIEW!=='up')?SAVED_VIEW:'rem';render()}else if($('#sheet').classList.contains('on')||(view==='up'&&S.reports.length))header();else render()},
         err=>{$('#asof').textContent='Could not connect to the database: '+err.message});
     }catch(e){$('#asof').textContent='Could not load the database library – check the internet connection.'}
     return;
