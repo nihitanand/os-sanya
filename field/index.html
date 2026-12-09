@@ -92,6 +92,7 @@ body.fieldmode nav,body.fieldmode #kpis,body.fieldmode #ubar{display:none!import
   <button role="tab" data-v="fs" aria-selected="false">Full OS statement</button>
   <button role="tab" data-v="up" aria-selected="false">Update data &amp; settings</button>
   <button role="tab" data-v="mb" aria-selected="false" hidden>Marico budget</button>
+  <button role="tab" data-v="nb" aria-selected="false" hidden>Natures budget</button>
   <button role="tab" data-v="noc" aria-selected="false" hidden>NOC</button>
   <button role="tab" data-v="mi" aria-selected="false" hidden>Misc ledger</button>
   <button role="tab" data-v="gm" aria-selected="false" hidden>Mail follow-ups</button>
@@ -163,12 +164,12 @@ const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearT
 
 const OFFLINE=false,WEB=true;
 const FB_CONFIG={apiKey:"AIzaSyBJcohYrAYOMn-C_qdbPXMwOeMyGy8Sw1M",authDomain:"fintech-nd.firebaseapp.com",databaseURL:"https://fintech-nd-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"fintech-nd",storageBucket:"fintech-nd.firebasestorage.app",messagingSenderId:"577595905463",appId:"1:577595905463:web:69beb0a824b0d972560432"};
-const APP_VER='v1.15 · 09 Dec 2026';
-const FB_PATH='salonos/v1',APP_PIN='sanya',USERS=['Nihit Dalmia','Manish Kumar','Rahul Raj'];
+const APP_VER='v1.16 · 09 Dec 2026';
+const FB_PATH='salonos/v1',APP_PIN='sanya',USERS=['Nihit Dalmia','Manish Kumar','Rahul Raj','Ved Prakash'];
 // per-user password (falls back to APP_PIN) and the tabs each user sees
 const USER_PIN={},pinOf=u=>USER_PIN[u]||APP_PIN;
-const SALON_TABS=['rem','gl','bk','fs','up'],ROLES={'Nihit Dalmia':[...SALON_TABS,'mb','noc','mi','gm'],'Manish Kumar':SALON_TABS,'Rahul Raj':['mb','noc']};
-const whoNow=()=>localStorage.getItem('salonos_who')||'',tabsOf=()=>ROLES[whoNow()]||SALON_TABS,canSalon=()=>tabsOf().includes('rem'),MBV=v=>v==='mb'||v==='noc'||v==='mi';
+const SALON_TABS=['rem','gl','bk','fs','up'],ROLES={'Nihit Dalmia':[...SALON_TABS,'mb','nb','noc','mi','gm'],'Manish Kumar':SALON_TABS,'Rahul Raj':['mb','noc'],'Ved Prakash':['nb']};
+const whoNow=()=>localStorage.getItem('salonos_who')||'',tabsOf=()=>ROLES[whoNow()]||SALON_TABS,canSalon=()=>tabsOf().includes('rem'),MBV=v=>v==='mb'||v==='nb'||v==='noc'||v==='mi';
 const signName=()=>{if(WEB){const w=localStorage.getItem('salonos_who');if(USERS.includes(w))return w}return S.settings.sign};
 let fbRef=null;
 const daysSince=iso=>{if(!iso)return 0;const a=new Date(iso+'T00:00:00'),t=new Date();t.setHours(0,0,0,0);return Math.max(0,Math.round((t-a)/864e5))};
@@ -879,9 +880,9 @@ async function startField(){
 }
 
 let autoUp=false;
-function render(){if(FIELD){renderField();return}try{if(!autoUp)sessionStorage.setItem('salonos_view',view)}catch(e){}const tabs=WEB?tabsOf():SALON_TABS;if(!tabs.includes(view))view=tabs[0];
+function render(){if(FIELD){renderField();return}try{if(!autoUp)sessionStorage.setItem('salonos_view',view)}catch(e){}const tabs=WEB?tabsOf():SALON_TABS;if(!tabs.includes(view))view=tabs[0];if(view==='nb')useBook('nb');else if(MBV(view))useBook('mb');
   if(!S.reports.length&&!MBV(view)&&view!=='gm'&&canSalon()){view='up';autoUp=true}header();document.querySelectorAll('nav button').forEach(b=>{b.hidden=!tabs.includes(b.dataset.v);b.setAttribute('aria-selected',b.dataset.v===view)});
-  if(view==='gm')renderGM();else if(view==='mb')renderMB();else if(view==='noc')renderNOC();else if(view==='mi')renderMI();else if(view==='rem')renderRem();else if(view==='gl')renderGl();else if(view==='bk'||view==='fs')renderBulk();else renderUp()}
+  if(view==='gm')renderGM();else if(view==='mb'||view==='nb')renderMB();else if(view==='noc')renderNOC();else if(view==='mi')renderMI();else if(view==='rem')renderRem();else if(view==='gl')renderGl();else if(view==='bk'||view==='fs')renderBulk();else renderUp()}
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b&&(!WEB||tabsOf().includes(b.dataset.v))){if(view!==b.dataset.v){bkSel=null;bkDone=null}view=b.dataset.v;render()}};
 $('#main').addEventListener('click',e=>{if(e.target.matches('input[type=checkbox]'))return;const tf=e.target.closest('[data-tf],[data-sf]');if(tf){if(tf.dataset.tf)typeF=tf.dataset.tf;else sentF=tf.dataset.sf;renderRem();return}const t=e.target.closest('[data-g],[data-b],[data-gb],[data-gt]');if(!t)return;
   if(t.dataset.g)openParty(t.dataset.g);else if(t.dataset.b){brandF=t.dataset.b;renderRem()}else if(t.dataset.gb){glBrand=t.dataset.gb;renderGl()}else{const id=t.dataset.gt;if(glTabs.has(id)){if(glTabs.size>1)glTabs.delete(id)}else glTabs.add(id);renderGl()}});
@@ -892,6 +893,12 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 // ===== Marico budget (CN received vs expenses issued) — Firebase path marico/v1 =====
 const MB_PATH='marico/v1',BUDGET_TYPES=['MANUAL CLAIM','OTHER SERVICE CLAIM'],DOC_MAX=500000;
 let mbRef=null,MB={entries:{},loaded:false,meta:{}},mbF={fy:'ALL',t:'all',q:''},mbDump=null;
+const BOOKS={mb:{key:'mb',path:'marico/v1',name:'Marico',party:'Marico India Ltd'},nb:{key:'nb',path:'natures/v1',name:'Natures',party:'ESME (Natures)'}};
+let BOOK=BOOKS.mb;const BST={mb:{ref:null,MB},nb:{ref:null,MB:{entries:{},loaded:false,meta:{}}}};
+function useBook(k){if(BOOK.key===k)return;BST[BOOK.key].ref=mbRef;BOOK=BOOKS[k];MB=BST[k].MB;mbRef=BST[k].ref;mbF={fy:'ALL',t:'all',q:''}}
+function nbConnect(){if(BST.nb.ref||!window.firebase)return;const r=firebase.app().database().ref(BOOKS.nb.path);BST.nb.ref=r;if(BOOK.key==='nb')mbRef=r;const M=BST.nb.MB;
+  r.child('entries').on('value',s=>{M.entries=s.val()||{};M.loaded=true;if(view==='nb'){if(!$('#sheet').classList.contains('on'))render();else headerMB()}},err=>{if(view==='nb')$('#asof').textContent='Could not read Natures data: '+err.message});
+  r.child('meta').on('value',s=>{M.meta=s.val()||{};if(view==='nb')headerMB()})}
 const mbList=()=>Object.keys(MB.entries).map(k=>({...MB.entries[k],id:k})).filter(x=>x&&x.d);
 const fyOf=iso=>{const y=+iso.slice(0,4),m=+iso.slice(5,7);const s=m>=4?y:y-1;return 'FY'+String(s%100).padStart(2,'0')+'-'+String((s+1)%100).padStart(2,'0')};
 const num2=n=>(Math.round(n*100)/100).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -900,20 +907,20 @@ const normDoc=s=>String(s==null?'':s).replace(/\.0+$/,'').replace(/^'/,'').trim(
 // sorted ledger with running balance; memo rows ('Not in budget') carry no balance
 function mbLedger(){
   const L=mbList().filter(e=>e.t!=='memo').sort((a,b)=>a.d.localeCompare(b.d)||(a.t==='inc'?-1:1)-(b.t==='inc'?-1:1)||String(a.at||0).localeCompare(String(b.at||0)));
-  let bal=0;for(const e of L){bal+=e.t==='inc'?+e.amt:-e.amt;e.bal=bal}return L}
-function mbTotals(){let inc=0,exp=0;for(const e of mbList()){if(e.t==='inc')inc+=+e.amt;else if(e.t==='exp')exp+=+e.amt}return{inc,exp,bal:inc-exp}}
+  let bal=0;for(const e of L){if(!e.pend)bal+=e.t==='inc'?+e.amt:-e.amt;e.bal=bal}return L}
+function mbTotals(){let inc=0,exp=0,pend=0;for(const e of mbList()){if(e.t==='inc')inc+=+e.amt;else if(e.t==='exp'){if(e.pend)pend+=+e.amt;else exp+=+e.amt}}return{inc,exp,pend,bal:inc-exp}}
 function headerMB(){
-  const T=mbTotals();$('#ttl').textContent=view==='noc'?'Marico NOC tracker':'Marico budget';
+  const T=mbTotals();$('#ttl').textContent=view==='noc'?'Marico NOC tracker':BOOK.name+' budget';
   if(view==='noc'){headerNOC();return}
   if(view==='mi'){$('#ttl').textContent='Marico misc ledger income';headerMI();return}
-  $('#asof').textContent=!mbRef?'Connecting…':MB.loaded?mbList().length+' entries · CN received from Marico vs expenses issued'+(MB.meta.lastDump?' · last CN/DN dump '+longDate(MB.meta.lastDump.on||'')+' by '+(MB.meta.lastDump.by||''):''):'Loading…';
-  $('#kpis').innerHTML=`<div class="k"><span>CN received (Cr)</span><b>${inr(T.inc)}</b></div><div class="k"><span>Expenses issued (Dr)</span><b>${inr(T.exp)}</b></div><div class="k hl"><span>Budget balance</span><b>${inr(T.bal)}</b></div><div class="k"><span>Not in budget</span><b>${mbList().filter(e=>e.t==='memo').length}</b></div>`}
+  $('#asof').textContent=!mbRef?'Connecting…':MB.loaded?mbList().length+' entries · CN received from '+BOOK.name+' vs expenses issued'+(MB.meta.lastDump?' · last CN/DN dump '+longDate(MB.meta.lastDump.on||'')+' by '+(MB.meta.lastDump.by||''):''):'Loading…';
+  $('#kpis').innerHTML=`<div class="k"><span>CN received (Cr)</span><b>${inr(T.inc)}</b></div><div class="k"><span>Expenses issued (Dr)</span><b>${inr(T.exp)}</b></div><div class="k hl"><span>Budget balance</span><b>${inr(T.bal)}</b></div>${T.pend>0?`<div class="k" style="border-color:#b3261e"><span>Pending approval</span><b style="color:#b3261e">${inr(T.pend)}</b><span>Balance after pending ${inr(T.bal-T.pend)}</span></div>`:`<div class="k"><span>Not in budget</span><b>${mbList().filter(e=>e.t==='memo').length}</b></div>`}`}
 async function mbConnect(){
-  if(mbRef||!window.firebase)return;
-  mbRef=firebase.app().database().ref(MB_PATH);
-  mbRef.child('entries').on('value',s=>{MB.entries=s.val()||{};MB.loaded=true;if(view==='mb'){if(!$('#sheet').classList.contains('on'))render();else headerMB()}},err=>{$('#asof').textContent='Could not read Marico data: '+err.message});
-  mbRef.child('meta').on('value',s=>{MB.meta=s.val()||{};if(view==='mb')headerMB()});
-  nocConnect();if(tabsOf().includes('mi'))miscConnect();
+  if(BST.mb.ref||!window.firebase)return;
+  const r=firebase.app().database().ref(MB_PATH);BST.mb.ref=r;const sv=mbRef;mbRef=r;const M=BST.mb.MB;
+  r.child('entries').on('value',s=>{M.entries=s.val()||{};M.loaded=true;if(view==='mb'){if(!$('#sheet').classList.contains('on'))render();else headerMB()}},err=>{$('#asof').textContent='Could not read Marico data: '+err.message});
+  r.child('meta').on('value',s=>{M.meta=s.val()||{};if(view==='mb')headerMB()});
+  nocConnect();if(tabsOf().includes('mi'))miscConnect();if(BOOK.key!=='mb')mbRef=sv;
 }
 async function mbPut(id,e){if(!mbRef){toast('Not connected – not saved');return false}
   try{await mbRef.child('entries/'+id).set({...e,by:signName(),at:Date.now()});return true}catch(err){toast('Could not save: '+(err.message||err));return false}}
@@ -923,37 +930,38 @@ function renderMB(){
   const fys=[...new Set(mbList().map(e=>fyOf(e.d)))].sort();
   const qq=mbF.q.toLowerCase(),hit=e=>!qq||[e.p,e.party,e.ref,e.rem,e.cm].join(' ').toLowerCase().includes(qq);
   const rows=(mbF.t==='memo'?memo:all).filter(e=>(mbF.fy==='ALL'||fyOf(e.d)===mbF.fy)&&(mbF.t==='all'||mbF.t==='memo'||e.t===mbF.t)&&hit(e));
-  const sInc=rows.filter(e=>e.t==='inc').reduce((a,e)=>a+ +e.amt,0),sExp=rows.filter(e=>e.t==='exp').reduce((a,e)=>a+ +e.amt,0);
+  const sInc=rows.filter(e=>e.t==='inc').reduce((a,e)=>a+ +e.amt,0),sExp=rows.filter(e=>e.t==='exp'&&!e.pend).reduce((a,e)=>a+ +e.amt,0);
   const chip=(k,v,l)=>`<button class="chip" data-mf="${k}" data-mv="${esc(v)}" aria-pressed="${mbF[k]===v}">${esc(l)}</button>`;
   $('#main').innerHTML=`
-  <div class="acts" style="margin-top:0"><button class="btn" id="mb_inc">+ Income (Marico CN)</button><button class="btn" id="mb_exp">+ Expense</button>
-   <label class="btn o" tabindex="0">Upload CN/DN dump<input type="file" id="mb_dump" accept=".xlsx,.xls,.csv" hidden></label>
-   <button class="btn o" id="mb_xl">Download Excel</button><button class="btn o" id="mb_pdf">Download PDF</button>${!mbList().length?'<label class="btn o" tabindex="0">Import opening ledger<input type="file" id="mb_imp" accept=".xlsx" hidden></label>':''}</div>
+  <div class="acts" style="margin-top:0"><button class="btn" id="mb_inc">+ Income (${BOOK.name} CN)</button><button class="btn" id="mb_exp">+ Expense</button>
+   ${BOOK.key==='nb'?'<label class="btn o" tabindex="0">Check company ledger (11000140)<input type="file" id="nb_led" accept=".xlsx,.xls" hidden></label>':'<label class="btn o" tabindex="0">Upload CN/DN dump<input type="file" id="mb_dump" accept=".xlsx,.xls,.csv" hidden></label>'}
+   <button class="btn o" id="mb_xl">Download Excel</button><button class="btn o" id="mb_pdf">Download PDF</button>${!mbList().length&&BOOK.key==='mb'?'<label class="btn o" tabindex="0">Import opening ledger<input type="file" id="mb_imp" accept=".xlsx" hidden></label>':''}</div>
   <div class="filters">
    <div class="frow"><span class="fl">Year</span><div class="chips">${chip('fy','ALL','All')}${fys.map(f=>chip('fy',f,f)).join('')}</div></div>
    <div class="frow"><span class="fl">Show</span><div class="chips">${chip('t','all','All')}${chip('t','inc','Income (CN)')}${chip('t','exp','Expenses')}${chip('t','memo','Not in budget ('+memo.length+')')}</div></div>
    <div class="frow"><span class="fl">Search</span><div class="srch"><input type="search" id="mb_q" placeholder="Party, CN no, particulars…" value="${esc(mbF.q)}"></div></div>
   </div>
   ${rows.length?`<div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Particulars</th><th class="wo">Remarks</th><th class="r wo">Dr (expense)</th><th class="r wo">Cr (CN)</th><th class="r po">Amount</th>${mbF.t==='memo'?'':'<th class="r">Balance</th>'}</tr></thead><tbody>
-  ${rows.map(e=>`<tr data-mb="${esc(e.id)}" style="cursor:pointer"><td style="white-space:nowrap">${dmy(e.d)}</td><td><b style="font-weight:700">${esc(e.p)}</b>${e.docs&&Object.keys(e.docs).length?' 📎':''}<div class="note">${esc([e.party,e.ref,e.cnd?'CN dt '+dmy(e.cnd):'',e.cm].filter(Boolean).join(' · '))}<span class="po">${e.rem?' — '+esc(e.rem):''}</span></div></td>
+  ${rows.map(e=>`<tr data-mb="${esc(e.id)}" style="cursor:pointer"><td style="white-space:nowrap">${dmy(e.d)}</td><td><b style="font-weight:700">${esc(e.p)}</b>${e.pend?' <span class="tag xr">Pending approval</span>':''}${e.docs&&Object.keys(e.docs).length?' 📎':''}<div class="note">${esc([e.party,e.ref,e.cnd?'CN dt '+dmy(e.cnd):'',e.cm].filter(Boolean).join(' · '))}<span class="po">${e.rem?' — '+esc(e.rem):''}</span></div></td>
    <td class="wo rm">${esc(e.rem||'')}</td><td class="r wo" style="color:var(--red)">${e.t==='exp'||(e.t==='memo'&&e.mt!=='inc')?num2(e.amt):''}</td><td class="r wo" style="color:var(--ok)">${e.t==='inc'||(e.t==='memo'&&e.mt==='inc')?num2(e.amt):''}</td>
-   <td class="r po" style="color:${e.t==='inc'?'var(--ok)':e.t==='exp'?'var(--red)':'var(--sl)'}">${e.t==='inc'||(e.t==='memo'&&e.mt==='inc')?'+':'−'}${num2(e.amt)}</td>${mbF.t==='memo'?'':`<td class="r">${num2(e.bal)}</td>`}</tr>`).join('')}
-  </tbody>${mbF.t==='memo'?'':`<tfoot><tr class="wo"><td></td><td>Total shown</td><td></td><td class="r">${num2(sExp)}</td><td class="r">${num2(sInc)}</td><td class="r">${num2(sInc-sExp)}</td></tr><tr class="po"><td></td><td>Shown: CN ${num2(sInc)} · expenses ${num2(sExp)}</td><td class="r">${num2(sInc-sExp)}</td><td></td></tr></tfoot>`}</table></div>`:`<p class="empty">${mbList().length?'No entries match.':'No entries yet. Import the opening ledger (the Excel from the Marico budget Sheet), or add entries.'}</p>`}
-  <p class="note">Cr (green) = Marico CN received, Dr (red) = expense issued; on a phone they show as one Amount column (+ / −). Tap a row to edit it or attach documents. Income = Manual Claim / Other Service Claim CNs from Marico (CN no. is the proof). Expenses = CA / CN / DN given to parties against Marico budget. "Not in budget" rows are kept for record and not counted.</p>`;
+   <td class="r po" style="color:${e.t==='inc'?'var(--ok)':e.t==='exp'?'var(--red)':'var(--sl)'}">${e.t==='inc'||(e.t==='memo'&&e.mt==='inc')?'+':'−'}${num2(e.amt)}</td>${mbF.t==='memo'?'':`<td class="r">${e.pend?'<span class="note">pending</span>':num2(e.bal)}</td>`}</tr>`).join('')}
+  </tbody>${mbF.t==='memo'?'':`<tfoot><tr class="wo"><td></td><td>Total shown</td><td></td><td class="r">${num2(sExp)}</td><td class="r">${num2(sInc)}</td><td class="r">${num2(sInc-sExp)}</td></tr><tr class="po"><td></td><td>Shown: CN ${num2(sInc)} · expenses ${num2(sExp)}</td><td class="r">${num2(sInc-sExp)}</td><td></td></tr></tfoot>`}</table></div>`:`<p class="empty">${mbList().length?'No entries match.':(BOOK.key==='nb'?'No entries yet. Add the company CNs as income, or check the company ledger.':'No entries yet. Import the opening ledger (the Excel from the Marico budget Sheet), or add entries.')}</p>`}
+  ${BOOK.key==='nb'?`<p class="note">Cr (green) = company credit memo (CN) received from Natures / ESME and kept as budget, Dr (red) = expense issued against it; on a phone they show as one Amount column (+ / −). Expenses marked <b>Pending approval</b> are shown but not deducted until you mark them issued (balance after pending is shown at the top). "Not in budget" rows are company CNs kept for record only. Tap a row to edit it, approve it or attach documents.</p>`:''}
+  <p class="note" ${BOOK.key==='nb'?'hidden':''}>Cr (green) = Marico CN received, Dr (red) = expense issued; on a phone they show as one Amount column (+ / −). Tap a row to edit it or attach documents. Income = Manual Claim / Other Service Claim CNs from Marico (CN no. is the proof). Expenses = CA / CN / DN given to parties against Marico budget. "Not in budget" rows are kept for record and not counted.</p>`;
   $('#mb_inc').onclick=()=>mbEdit(null,'inc');$('#mb_exp').onclick=()=>mbEdit(null,'exp');
-  $('#mb_dump').onchange=e=>mbDumpRead(e.target.files[0]);
+  if($('#mb_dump'))$('#mb_dump').onchange=e=>mbDumpRead(e.target.files[0]);if($('#nb_led'))$('#nb_led').onchange=e=>nbLedgerRead(e.target.files[0]);
   $('#mb_xl').onclick=mbExcel;$('#mb_pdf').onclick=mbPDF;if($('#mb_imp'))$('#mb_imp').onchange=e=>mbImport(e.target.files[0]);
   $('#mb_q').oninput=e=>{mbF.q=e.target.value;const p=e.target.selectionStart;renderMB();const n=$('#mb_q');n.focus();n.setSelectionRange(p,p)};
 }
-$('#main').addEventListener('click',e=>{if(view!=='mb')return;const c=e.target.closest('[data-mf]');if(c){mbF[c.dataset.mf]=c.dataset.mv;renderMB();return}
+$('#main').addEventListener('click',e=>{if(view!=='mb'&&view!=='nb')return;const c=e.target.closest('[data-mf]');if(c){mbF[c.dataset.mf]=c.dataset.mv;renderMB();return}
   const r=e.target.closest('[data-mb]');if(r)mbEdit(r.dataset.mb)});
 // add / edit one entry
 function mbEdit(id,type){
-  const e=id?{...MB.entries[id]}:{t:type,d:todayISO(),p:'',party:type==='inc'?'Marico India Ltd':'',ref:'',cm:'',amt:'',rem:'',docs:{}};
+  const e=id?{...MB.entries[id]}:{t:type,d:todayISO(),p:'',party:type==='inc'?BOOK.party:'',ref:'',cm:'',amt:'',rem:'',docs:{}};
   const docs=e.docs||{};const isInc=e.t==='inc'||(e.t==='memo'&&e.mt==='inc');
-  $('#panel').innerHTML=`<button class="x" id="close" aria-label="Close">×</button><h2>${id?'Edit entry':isInc?'Add income – Marico CN':'Add expense'}</h2>
+  $('#panel').innerHTML=`<button class="x" id="close" aria-label="Close">×</button><h2>${id?'Edit entry':isInc?'Add income – '+BOOK.name+' CN':'Add expense'}</h2>
   <div class="grid2" style="margin-top:12px">
-   <label class="f">Type<select id="m_t"><option value="inc"${e.t==='inc'?' selected':''}>Income – Marico CN</option><option value="exp"${e.t==='exp'?' selected':''}>Expense issued</option><option value="memo"${e.t==='memo'?' selected':''}>Not in budget (record only)</option></select></label>
+   <label class="f">Type<select id="m_t"><option value="inc"${e.t==='inc'?' selected':''}>Income – ${BOOK.name} CN</option><option value="exp"${e.t==='exp'?' selected':''}>Expense issued</option><option value="memo"${e.t==='memo'?' selected':''}>Not in budget (record only)</option></select></label>
    <label class="f">Date<input type="date" id="m_d" value="${esc(e.d)}"></label>
    <label class="f">CN date<input type="date" id="m_cnd" value="${esc(e.cnd||'')}"></label>
    <label class="f" style="grid-column:1/-1">Particulars<input type="text" id="m_p" value="${esc(e.p)}" placeholder="e.g. Manual claim – Q3 off-invoice LOC / Visibility – Pad Jasmin"></label>
@@ -962,6 +970,7 @@ function mbEdit(id,type){
    <label class="f">Claim month<input type="text" id="m_cm" value="${esc(e.cm)}" placeholder="e.g. Aug-26"></label>
    <label class="f">Amount (₹)<input type="number" id="m_amt" step="0.01" min="0" value="${esc(e.amt)}"></label>
    <label class="f" id="m_mtw" style="${e.t==='memo'?'':'display:none'}">Record as<select id="m_mt"><option value="exp">Expense side</option><option value="inc"${e.mt==='inc'?' selected':''}>CN side</option></select></label>
+   <label class="f" id="m_pdw" style="${e.t==='exp'?'':'display:none'}">Status<select id="m_pd"><option value="">Issued</option><option value="1"${e.pend?' selected':''}>Pending approval</option></select></label>
    <label class="f" style="grid-column:1/-1">Remarks<input type="text" id="m_rem" value="${esc(e.rem)}"></label>
   </div>
   <h3 style="margin:16px 0 6px;font-size:16px">Documents</h3>
@@ -972,7 +981,7 @@ function mbEdit(id,type){
   $('#sheet').classList.add('on');
   const pend={};
   $('#close').onclick=$('#m_cancel').onclick=closeSheet;
-  $('#m_t').onchange=ev=>{const v=ev.target.value;$('#m_mtw').style.display=v==='memo'?'':'none';$('#m_refl').textContent=v==='inc'?'CN no. (required)':'Ref – CN / DN / invoice no.'};
+  $('#m_t').onchange=ev=>{const v=ev.target.value;$('#m_mtw').style.display=v==='memo'?'':'none';$('#m_pdw').style.display=v==='exp'?'':'none';$('#m_refl').textContent=v==='inc'?'CN no. (required)':'Ref – CN / DN / invoice no.'};
   $('#m_file').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;
     $('#m_msg').textContent='Reading '+f.name+'…';
     try{const r=await mbFileData(f);const nm=/application\/pdf/.test(r.data.slice(0,30))&&!/\.pdf$/i.test(f.name)?f.name+'.pdf':/^data:image\/jpeg/.test(r.data)&&r.note?f.name.replace(/\.[^.]+$/,'')+'.jpg':f.name;
@@ -985,8 +994,9 @@ function mbEdit(id,type){
     const r={t:$('#m_t').value,d:$('#m_d').value,p:$('#m_p').value.trim(),party:$('#m_party').value.trim(),ref:normDoc($('#m_ref').value),cm:$('#m_cm').value.trim(),amt:Math.round(parseFloat($('#m_amt').value)*100)/100,rem:$('#m_rem').value.trim(),docs,src:e.src||'manual',cnd:$('#m_cnd').value||''};
     if(r.t==='inc'&&!r.cnd)r.cnd=r.d;
     if(r.t==='memo')r.mt=$('#m_mt').value;
+    if(r.t==='exp'&&$('#m_pd').value==='1')r.pend=true;
     if(!r.d||!r.p||!(r.amt>0)){$('#m_msg').textContent='Date, particulars and amount are needed.';return}
-    if(r.t==='inc'&&!r.ref){$('#m_msg').textContent='Enter the Marico CN no. – it is the proof for income.';return}
+    if(r.t==='inc'&&!r.ref){$('#m_msg').textContent='Enter the '+BOOK.name+' CN no. – it is the proof for income.';return}
     if(r.t==='inc'){const dup=mbList().find(x=>x.id!==id&&x.t==='inc'&&x.ref===r.ref&&Math.abs(x.amt-r.amt)<1);if(dup&&!confirm('CN '+r.ref+' for '+inr(r.amt)+' is already in the ledger. Add again?'))return}
     $('#m_save').disabled=true;
     try{for(const [k,v] of Object.entries(pend))await mbRef.child('docs/'+k).set({...v,by:signName(),at:Date.now()})}catch(err){$('#m_msg').textContent='Document upload failed: '+(err.message||err);$('#m_save').disabled=false;return}
@@ -1091,10 +1101,10 @@ async function makePDF({title,sub,kpis,head,body,foot,cols,file}){try{toast('Mak
     columnStyles:cols||{},didDrawPage:()=>{const H=doc.internal.pageSize.getHeight();doc.setFontSize(8);doc.setTextColor(130);doc.text(title+' · Page '+doc.internal.getCurrentPageInfo().pageNumber,W-36,H-16,{align:'right'});doc.setTextColor(0)}});
   await dl.save({filename:file,data:doc.output('blob')})}catch(err){toast('Could not make the PDF: '+(err.message||err))}}
 async function mbPDF(){const L=mbLedger(),T=mbTotals(),R={halign:'right'};
-  const body=L.map(e=>[dmy(e.d),e.cnd?dmy(e.cnd):'',e.p+([e.party,e.ref,e.cm].filter(Boolean).length?'\n'+[e.party,e.ref,e.cm].filter(Boolean).join(' · '):''),e.rem||'',e.t==='exp'?pN(e.amt):'',e.t==='inc'?pN(e.amt):'',pN(e.bal)]);
-  await makePDF({title:'Marico brand budget ledger',sub:'Distributor 14211 · CNs from Marico CSNG CN/DN dump (Cr) vs expenses issued (Dr)',kpis:[['Marico CN received (Cr)','Rs. '+pN(T.inc)],['Expenses issued (Dr)','Rs. '+pN(T.exp)],['Budget balance','Rs. '+pN(T.bal)]],
-    head:['Date','CN date','Particulars','Remarks','Dr – expense','Cr – Marico CN','Balance'],body,foot:['','','Total','',pN(T.exp),pN(T.inc),pN(T.bal)],
-    cols:{0:{cellWidth:52},1:{cellWidth:52},2:{cellWidth:230},3:{cellWidth:200},4:R,5:R,6:R},file:'Marico_budget_ledger_'+todayISO()+'.pdf'})}
+  const body=L.map(e=>[dmy(e.d),e.cnd?dmy(e.cnd):'',e.p+(e.pend?' [PENDING APPROVAL]':'')+([e.party,e.ref,e.cm].filter(Boolean).length?'\n'+[e.party,e.ref,e.cm].filter(Boolean).join(' · '):''),e.rem||'',e.t==='exp'?pN(e.amt):'',e.t==='inc'?pN(e.amt):'',pN(e.bal)]);
+  await makePDF({title:BOOK.name+' brand budget ledger',sub:BOOK.key==='nb'?'ESME budget · company credit memos (Cr) vs expenses issued (Dr)'+(T.pend?' · pending approval Rs. '+pN(T.pend)+' not deducted':''):'Distributor 14211 · CNs from Marico CSNG CN/DN dump (Cr) vs expenses issued (Dr)',kpis:[[BOOK.name+' CN received (Cr)','Rs. '+pN(T.inc)],['Expenses issued (Dr)','Rs. '+pN(T.exp)],['Budget balance','Rs. '+pN(T.bal)]].concat(T.pend?[['Balance after pending','Rs. '+pN(T.bal-T.pend)]]:[]),
+    head:['Date','CN date','Particulars','Remarks','Dr – expense','Cr – '+BOOK.name+' CN','Balance'],body,foot:['','','Total','',pN(T.exp),pN(T.inc),pN(T.bal)],
+    cols:{0:{cellWidth:52},1:{cellWidth:52},2:{cellWidth:230},3:{cellWidth:200},4:R,5:R,6:R},file:BOOK.name+'_budget_ledger_'+todayISO()+'.pdf'})}
 async function nocPDF(){const qq=nocF.q.toLowerCase(),R={halign:'right'};
   const rows=nocList().filter(x=>(nocF.st==='all'||(nocF.st==='open'?nocOpen(x):!nocOpen(x)))&&(!qq||[x.ty,x.ref,x.items,x.st,x.cn,x.rem].join(' ').toLowerCase().includes(qq))).sort((a,b)=>a.d.localeCompare(b.d));
   const tot=rows.reduce((a,x)=>a+(+x.amt||0),0),open=rows.filter(nocOpen);
@@ -1107,11 +1117,26 @@ async function miPDF(){let bal=0,cr=0,dr=0;const R={halign:'right'};
   await makePDF({title:'Marico misc ledger income',sub:'Marico ledger credits and debits not in the CSNG CN/DN dump',kpis:[['Credits','Rs. '+pN(cr)],['Debits','Rs. '+pN(dr)],['Net misc income','Rs. '+pN(cr-dr)]],
     head:['Date','Particulars','Remarks','Debit','Credit','Net'],body,foot:['','Total','',pN(dr),pN(cr),pN(cr-dr)],cols:{0:{cellWidth:55},1:{cellWidth:240},2:{cellWidth:250},3:R,4:R,5:R},file:'Marico_misc_ledger_'+todayISO()+'.pdf'})}
 async function mbExcel(){try{await mbXLSX();const L=mbLedger(),T=mbTotals();
-  const rows=[['Marico CN received (Cr)',T.inc],['Expenses issued (Dr)',T.exp],['Budget balance',T.bal],[],['Date','CN date','Particulars','Dr – Expense issued','Cr – Marico CN received','Balance','Party / Chain','CN / DN / Inv ref','Claim month','Remarks']];
-  for(const e of L)rows.push([dmy(e.d),e.cnd?dmy(e.cnd):'',e.p,e.t==='exp'?e.amt:'',e.t==='inc'?e.amt:'',Math.round(e.bal*100)/100,e.party||'',e.ref||'',e.cm||'',e.rem||'']);
+  const rows=[[BOOK.name+' CN received (Cr)',T.inc],['Expenses issued (Dr)',T.exp],['Budget balance',T.bal]].concat(T.pend?[['Pending approval (not deducted)',T.pend],['Balance after pending',T.bal-T.pend]]:[]).concat([[],['Date','CN date','Particulars','Dr – Expense issued','Cr – '+BOOK.name+' CN received','Balance','Party / Chain','CN / DN / Inv ref','Claim month','Remarks']]);
+  for(const e of L)rows.push([dmy(e.d),e.cnd?dmy(e.cnd):'',e.p+(e.pend?' [PENDING APPROVAL]':''),e.t==='exp'?e.amt:'',e.t==='inc'?e.amt:'',Math.round(e.bal*100)/100,e.party||'',e.ref||'',e.cm||'',e.rem||'']);
   const memo=[['Item','Amount','Side','Remarks']].concat(mbList().filter(e=>e.t==='memo').map(e=>[e.p,e.amt,e.mt==='inc'?'CN':'Expense',e.rem||'']));
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'Ledger');XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(memo),'Not in budget');
-  const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});await dl.save({filename:'Marico_budget_ledger_'+todayISO()+'.xlsx',data:new Blob([out])})}catch(err){toast('Could not make the Excel: '+(err.message||err))}}
+  const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});await dl.save({filename:BOOK.name+'_budget_ledger_'+todayISO()+'.xlsx',data:new Blob([out])})}catch(err){toast('Could not make the Excel: '+(err.message||err))}}
+// ---- Natures: check company ledger (SAP 11000140) for credit memos not yet in the tracker ----
+const usDate=v=>{if(v instanceof Date)return xlDate(v);if(typeof v==='number')return xlDate(v);const m=String(v||'').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);return m?m[3]+'-'+m[1].padStart(2,'0')+'-'+m[2].padStart(2,'0'):''};
+async function nbLedgerRead(f){if(!f)return;try{await mbXLSX();const wb=XLSX.read(await f.arrayBuffer(),{cellDates:false});const ws=wb.Sheets[wb.SheetNames[0]];const A=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''});
+  const hi=A.findIndex(r=>r.some(c=>String(c).trim()==='Document Type')&&r.some(c=>String(c).trim()==='Document No'));if(hi<0){toast('Not the company ledger – "Document Type" / "Document No" columns not found');return}
+  const H=A[hi].map(c=>String(c).trim()),ix=n=>H.indexOf(n),num=v=>typeof v==='number'?v:parseFloat(String(v).replace(/,/g,''))||0;
+  const have=new Set(mbList().map(e=>normDoc(e.ref)).filter(Boolean));
+  const cns=A.slice(hi+1).filter(r=>String(r[ix('Document Type')]).trim()==='DG').map(r=>({no:normDoc(r[ix('Document No')]),cnd:usDate(r[ix('Document Date')]),d:usDate(r[ix('Posting Date')])||usDate(r[ix('Document Date')]),p:String(r[ix('Text')]||'Company credit memo').trim(),amt:num(r[ix('Credit Amt.')])})).filter(x=>x.no&&x.amt>0);
+  const add=cns.filter(x=>!have.has(x.no)),known=cns.length-add.length;
+  $('#panel').innerHTML=`<button class="x" id="close" aria-label="Close">×</button><h2>Company ledger check</h2><p class="note">${cns.length} credit memos in the ledger · ${known} already in the tracker · ${add.length} new</p>
+  ${add.length?`<div class="list">${add.map((x,i)=>`<label class="row" style="grid-template-columns:auto minmax(0,1fr) auto;align-items:center"><input type="checkbox" data-ni="${i}" checked style="width:20px;height:20px"><span><span class="n">${esc(x.p)}</span><br><span class="m">CN ${esc(x.no)} · ${esc(dmy(x.cnd))}</span></span><span class="a">${inr(x.amt)}</span></label>`).join('')}</div>
+  <div class="acts"><button class="btn" id="nl_inc">Add ticked as income</button><button class="btn o" id="nl_memo">Add ticked as "Not in budget"</button></div>`:'<p class="empty">Nothing new – every credit memo is already in the tracker.</p>'}`;
+  $('#sheet').classList.add('on');$('#close').onclick=closeSheet;
+  const go=async memo=>{const sel=add.filter((x,i)=>{const c=document.querySelector(`[data-ni="${i}"]`);return c&&c.checked});for(const x of sel)await mbPut(newId(),{t:memo?'memo':'inc',mt:'inc',d:x.d,cnd:x.cnd,p:x.p,party:BOOK.party,ref:x.no,cm:'',amt:x.amt,rem:memo?'Company CN – not in budget':'',docs:{},src:'ledger'});closeSheet();toast(sel.length+' added')};
+  if($('#nl_inc'))$('#nl_inc').onclick=()=>go(false);if($('#nl_memo'))$('#nl_memo').onclick=()=>go(true);
+}catch(err){toast('Could not read the ledger: '+(err.message||err))}}
 // ---- NOC tracker: CFA shortage / damage / return / L&D claims vs Marico credits (Firebase marico/v1/noc) ----
 let NOC={items:{},loaded:false},nocF={st:'open',q:''};
 const NOC_TYPES=['Budget claim','Shortage','Damage','Saleable return','Low shelf life return','Wrong MRP return','Non-moving return','Invoice cancellation','L&D','Other'];
@@ -1418,7 +1443,7 @@ build();render();
       await loadScript('https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js');
       await loadScript('https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js');
       const app=firebase.apps.length?firebase.app():firebase.initializeApp(FB_CONFIG);
-      if(tabsOf().includes('mb'))mbConnect();
+      if(tabsOf().includes('mb'))mbConnect();if(tabsOf().includes('nb'))nbConnect();
       if(tabsOf().includes('gm'))gmConnect();
       if(!canSalon()){fbRef=app.database().ref(FB_PATH);render();return}
       fbRef=app.database().ref(FB_PATH);
