@@ -163,7 +163,7 @@ const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearT
 
 const OFFLINE=false,WEB=true;
 const FB_CONFIG={apiKey:"AIzaSyBJcohYrAYOMn-C_qdbPXMwOeMyGy8Sw1M",authDomain:"fintech-nd.firebaseapp.com",databaseURL:"https://fintech-nd-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"fintech-nd",storageBucket:"fintech-nd.firebasestorage.app",messagingSenderId:"577595905463",appId:"1:577595905463:web:69beb0a824b0d972560432"};
-const APP_VER='v1.13 · 09 Dec 2026';
+const APP_VER='v1.14 · 09 Dec 2026';
 const FB_PATH='salonos/v1',APP_PIN='sanya',USERS=['Nihit Dalmia','Manish Kumar','Rahul Raj'];
 // per-user password (falls back to APP_PIN) and the tabs each user sees
 const USER_PIN={},pinOf=u=>USER_PIN[u]||APP_PIN;
@@ -263,6 +263,20 @@ function shape(g){
 }
 const asOfMax=()=>S.reports.map(r=>r.asOf).sort().pop()||'';
 const sentNow=g=>{const ls=lastSent(g);return !!ls&&ls>=asOfMax()};
+function payBar(x){const brs=[...new Set(x.led.map(l=>l.l.brandCode))];const k=esc(x.g.key);
+  return `<div class="paybar" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:0 4px 10px;border-bottom:1px solid var(--ln);margin-top:-6px">
+  <span class="note" style="margin:0;font-size:12px">Payt recd</span>
+  <input type="number" inputmode="numeric" min="0" placeholder="Amount" data-pa="${k}" style="width:110px;min-height:36px;padding:4px 8px;font-size:15px">
+  <input type="date" data-pd="${k}" value="${todayISO()}" style="min-height:36px;padding:4px 6px;font-size:14px">
+  ${brandF==='ALL'&&brs.length>1?`<select data-pb="${k}" style="min-height:36px;padding:4px 6px;font-size:14px">${brs.map(b=>`<option value="${esc(b)}">${esc(bn(b))}</option>`).join('')}</select>`:`<input type="hidden" data-pb="${k}" value="${esc(brandF==='ALL'?brs[0]:brandF)}">`}
+  <button class="btn" data-ps="${k}" style="min-height:36px;padding:4px 12px;font-size:13px">Save</button></div>`}
+let payConfirm='';
+async function savePay(key){const g=groups.find(z=>z.key===key);if(!g||!fbRef){toast('Not connected');return}
+  const sel=s=>document.querySelector(`[${s}="${CSS.escape(key)}"]`);const amt=+sel('data-pa').value||0,dt=sel('data-pd').value||todayISO(),br=sel('data-pb').value;
+  if(!amt){toast('Enter the amount received');return}
+  const d=dupOf(g,br,amt,dt);const ck=key+'|'+amt+'|'+dt+'|'+br;if(d&&payConfirm!==ck){payConfirm=ck;toast('⚠ '+inr(d.amt)+' on '+dmy(pdate(d))+' already entered by '+whoSrc(d)+'. Tap Save again to save anyway.');return}payConfirm='';
+  const asOf=asOfBr(br);if(dt<=asOf){toast('Date is on or before the report date ('+dmy(asOf)+') – already in the ledger, not saved');return}
+  try{await fbRef.child('remarks').push({codes:g.codes,name:g.name,brand:br,status:'Payment received',src:'office',amt,date:dt,fup:'',text:'',by:signName(),at:firebase.database.ServerValue.TIMESTAMP});toast('Payment '+inr(amt)+' saved for '+g.name)}catch(e){toast('Could not save: '+(e.message||e))}}
 function renderRem(){
   let rows=groups.map(g=>({g,...groupOD(g),...shape(g)})).filter(x=>x.amt>0&&(!q||x.g.name.toLowerCase().includes(q)||x.g.codes.join(' ').toLowerCase().includes(q)));
   const TF={all:x=>true,mb:x=>x.nb>1,br:x=>x.br,any:x=>x.nb>1||x.br,single:x=>x.nb<=1&&!x.br};
@@ -272,7 +286,8 @@ function renderRem(){
   rows=rows.filter(x=>TF[typeF](x)&&SF[sentF](x));
   const ex=rows.filter(x=>isExcl(x.g));rows=rows.filter(x=>!isExcl(x.g));
   rows.sort((a,b)=>sortBy==='amt'?b.amt-a.amt:sortBy==='days'?b.maxd-a.maxd:a.g.name.localeCompare(b.g.name));
-  const item=x=>{const ls=lastSent(x.g);return `<button class="row" data-g="${esc(x.g.key)}"><span><span class="n">${esc(x.g.name)}</span><br><span class="m">${[...new Set(x.led.map(l=>bn(l.l.brandCode)))].map(b=>`<span class="tag">${esc(b)}</span>`).join('')}${x.maxd>=50?'<span class="tag d">'+x.maxd+' days oldest</span>':'<span class="tag">'+x.maxd+' days oldest</span>'}${x.nb>1?'<span class="tag">'+x.nb+' brands</span>':''}${x.br?'<span class="tag">Branches</span>':''}${ls?'<span class="tag '+(sentNow(x.g)?'s':'')+'">Sent '+esc(dmy(ls))+'</span>':''}${remTag(x.g)}</span></span><span class="a">${inr(x.amt)}<br><span class="m">of ${inr(x.tot)} OS</span></span></button>`};
+  rows.forEach(x=>{x.rc=recvOf(x.g,brandF)});ex.forEach(x=>{x.rc=recvOf(x.g,brandF)});
+  const item=x=>{const ls=lastSent(x.g);return `<button class="row" data-g="${esc(x.g.key)}"><span><span class="n">${esc(x.g.name)}</span><br><span class="m">${[...new Set(x.led.map(l=>bn(l.l.brandCode)))].map(b=>`<span class="tag">${esc(b)}</span>`).join('')}${x.maxd>=50?'<span class="tag d">'+x.maxd+' days oldest</span>':'<span class="tag">'+x.maxd+' days oldest</span>'}${x.nb>1?'<span class="tag">'+x.nb+' brands</span>':''}${x.br?'<span class="tag">Branches</span>':''}${ls?'<span class="tag '+(sentNow(x.g)?'s':'')+'">Sent '+esc(dmy(ls))+'</span>':''}${remTag(x.g)}${dupTag(x.g)}</span></span><span class="a">${inr(x.amt)}<br><span class="m">of ${inr(x.tot)} OS</span>${x.rc>0?`<br><span class="m" style="color:#1d6b3a">Recd ${inr(x.rc)} · Net OS ${inr(Math.max(0,x.tot-x.rc))}</span>`:''}</span></button>${WEB&&canSalon()?payBar(x):''}`};
   $('#main').innerHTML=`<div class="filters">
   <div class="frow"><span class="fl">Find</span><div class="srch"><input type="search" id="q" placeholder="Search salon or code" value="${esc(q)}" aria-label="Search">
   <select id="sort" aria-label="Sort"><option value="amt">Highest overdue</option><option value="days">Oldest bill</option><option value="name">Name A–Z</option></select></div></div>
@@ -284,6 +299,7 @@ function renderRem(){
   <div class="list">${rows.map(item).join('')||'<p class="empty">No overdue parties.</p>'}</div>
   ${ex.length?`<details style="margin-top:18px"><summary class="note">Excluded (${ex.length})</summary><div class="list">${ex.map(item).join('')}</div></details>`:''}`;
   $('#sort').value=sortBy;
+  document.querySelectorAll('[data-ps]').forEach(b=>b.onclick=e=>{e.stopPropagation();savePay(b.dataset.ps)});
 }
 
 // ---- slip / text ----
@@ -321,7 +337,7 @@ function fullText(g,o={}){
     }
     out.push('*'+b.brand+': Overdue '+inr(bo)+' · Due '+inr(bd)+' · Total '+inr(bo+bd)+'*','');
   }
-  out.push('*Summary*','Total outstanding: *'+inr(R.amt)+'*','Overdue (above '+od+' days): *'+inr(R.oa)+'*','Due (up to '+od+' days): '+inr(R.da));
+  out.push('*Summary*','Total outstanding: *'+inr(R.amt)+'*','Overdue (above '+od+' days): *'+inr(R.oa)+'*','Due (up to '+od+' days): '+inr(R.da));{const rc=rcFor(g,R);if(rc>0)out.push('Less: payment '+rcNote(R)+': '+inr(rc),'*Net outstanding: '+inr(Math.max(0,R.amt-rc))+'* (net overdue '+inr(Math.max(0,R.oa-rc))+')')}
   out.push('','Kindly clear the overdue amount at the earliest and share the payment details. Please ignore if already paid.','','Regards,',signName());
   return out.join('\n');
 }
@@ -359,7 +375,7 @@ async function fullSlip(g,o={}){
   y+=44;const bx=P-8,bw=W-2*P+16;
   k.fillStyle='#101418';k.fillRect(bx,y,bw,3);
   const line=(lbl,val,big,bg)=>{if(bg){k.fillStyle=bg;k.fillRect(bx,y,bw,66)}k.fillStyle='#101418';k.font=(big?'800 30px ':'700 26px ')+F;k.fillText(lbl,P+12,y+44);k.textAlign='right';k.font=(big?'800 38px ':'800 30px ')+F;k.fillText(val,W-P-12,y+46);k.textAlign='left';y+=66};
-  y+=3;line('Total outstanding',inr(R.amt),true,'#f5f7f9');line('Overdue (above '+od+' days)',inr(R.oa),false,'#ffd84a');line('Due (up to '+od+' days)',inr(R.da),false,'#fff');
+  y+=3;line('Total outstanding',inr(R.amt),true,'#f5f7f9');line('Overdue (above '+od+' days)',inr(R.oa),false,'#ffd84a');line('Due (up to '+od+' days)',inr(R.da),false,'#fff');{const rc=rcFor(g,R);if(rc>0){line('Less: payment '+rcNote(R),'−'+inr(rc),false,'#e8f5ec');line('Net outstanding',inr(Math.max(0,R.amt-rc)),true,'#f5f7f9')}}
   k.fillStyle='#101418';k.fillRect(bx,y,bw,3);y+=50;
   k.font='500 22px '+F;k.fillStyle='#5b6672';k.fillText('Kindly clear the overdue amount at the earliest. Please ignore if already paid.',P,y);y+=P;
   const out=document.createElement('canvas');out.width=W;out.height=Math.min(H,y);out.getContext('2d').drawImage(c,0,0);return out;
@@ -367,6 +383,8 @@ async function fullSlip(g,o={}){
 const slipFor=(kind,g,o)=>kind==='full'?fullSlip(g,o):partySlip(g,o);
 const textFor=(kind,g,o)=>kind==='full'?fullText(g,o):waText(g,o);
 const dataFor=(kind,g,o)=>kind==='full'?fullData(g,o):reminderData(g,o);
+const rcFor=(g,R)=>[...new Set(R.led.map(x=>x.l.brandCode))].reduce((a,b)=>a+recvOf(g,b),0);
+const rcNote=R=>'received after '+longDate(R.asOf);
 function waText(g,o={}){
   const R=reminderData(g,o),out=[];
   out.push('*Payment reminder – outstanding as on '+longDate(R.asOf)+'*','*'+g.name+'*','');
@@ -381,7 +399,7 @@ function waText(g,o={}){
     }
     out.push('*'+b.brand+' total: '+inr(b.amt)+'*','');
   }
-  out.push('*'+(BB.length>1?'Grand total':'Total')+' overdue (above '+S.settings.od+' days): '+inr(R.amt)+'*');
+  out.push('*'+(BB.length>1?'Grand total':'Total')+' overdue (above '+S.settings.od+' days): '+inr(R.amt)+'*');{const rc=rcFor(g,R);if(rc>0)out.push('Less: payment '+rcNote(R)+': '+inr(rc),'*Net overdue: '+inr(Math.max(0,R.amt-rc))+'*')}
   if(R.tot-R.amt>1)out.push('Bills within '+S.settings.od+' days (not yet overdue): '+inr(R.tot-R.amt));
   out.push('','Kindly arrange the payment at the earliest and share the payment details. Please ignore if already paid.','','Regards,',signName());
   return out.join('\n');
@@ -418,7 +436,7 @@ async function partySlip(g,o={}){
   const R=reminderData(g,o),all=(o.minDays??0)<0,BB=byBrand(R,g);
   try{await document.fonts.load('800 20px Manrope');await document.fonts.load('500 20px Manrope')}catch(e){}
   const W=1080,P=56,RH=48,F='Manrope,system-ui,sans-serif';
-  let H=P+140;for(const b of BB){H+=70+44;for(const x of b.led)H+=(x.showName?58:0)+x.bills.length*RH+(b.led.length>1?50:0);H+=70}H+=200+P;
+  let H=P+200;for(const b of BB){H+=70+44;for(const x of b.led)H+=(x.showName?58:0)+x.bills.length*RH+(b.led.length>1?50:0);H+=70}H+=200+P;
   const c=document.createElement('canvas');c.width=W;c.height=H;const k=c.getContext('2d');
   k.fillStyle='#fff';k.fillRect(0,0,W,H);k.fillStyle='#101418';k.fillRect(0,0,W,14);
   let y=P+30;k.fillStyle='#5b6672';k.font='700 24px '+F;k.fillText((all?'OUTSTANDING STATEMENT':'PAYMENT REMINDER')+' · as on '+longDate(R.asOf)+(daysSince(R.asOf)?' · days to '+dmy(todayISO()):''),P,y);y+=58;
@@ -440,9 +458,11 @@ async function partySlip(g,o={}){
     }
     y+=20;k.fillStyle='#101418';k.fillRect(P,y,W-2*P,2);y+=40;k.textAlign='right';k.font='800 27px '+F;k.fillText(b.brand+' '+(all?'outstanding':'overdue')+'   '+inr(b.amt),W-P,y);k.textAlign='left';
   }
+  const rcS=rcFor(g,R);
+  if(rcS>0){y+=44;k.textAlign='right';k.font='700 24px '+F;k.fillStyle='#1d6b3a';k.fillText((all?'Total outstanding ':'Total overdue ')+inr(R.amt)+'   ·   Less: payment '+rcNote(R)+'  −'+inr(rcS),W-P,y);k.textAlign='left'}
   y+=40;k.fillStyle='#ffd84a';k.fillRect(P-8,y,W-2*P+16,84);k.fillStyle='#101418';k.font='700 26px '+F;
-  k.fillText(all?'Grand total outstanding':(BB.length>1?'Grand total overdue':'Total overdue')+' above '+S.settings.od+' days',P+12,y+52);
-  k.font='800 40px '+F;k.textAlign='right';k.fillText(inr(R.amt),W-P-12,y+56);k.textAlign='left';y+=84;
+  k.fillText(rcS>0?(all?'Net outstanding':'Net overdue after payment received'):(all?'Grand total outstanding':(BB.length>1?'Grand total overdue':'Total overdue')+' above '+S.settings.od+' days'),P+12,y+52);
+  k.font='800 40px '+F;k.textAlign='right';k.fillText(inr(Math.max(0,R.amt-rcS)),W-P-12,y+56);k.textAlign='left';y+=84;
   y+=50;k.font='500 22px '+F;k.fillStyle='#5b6672';k.fillText('Kindly arrange payment at the earliest. Please ignore if already paid.',P,y);y+=P;
   const out=document.createElement('canvas');out.width=W;out.height=Math.min(H,y);out.getContext('2d').drawImage(c,0,0);return out;
 }
@@ -469,11 +489,12 @@ async function openParty(key){
   ${[...DEF_LINKS.filter(p=>!(S.settings.unlinked||[]).includes(p.join('|'))),...(S.settings.links||[])].filter(p=>g.codes.includes(p[0])||g.codes.includes(p[1])).map((p,i)=>`<div class="bar"><span class="note">Linked: ${esc(p[0])} + ${esc(p[1])}</span><button class="btn o" data-unlink="${esc(p[0]+'|'+p[1])}">Unlink</button></div>`).join('')}
   </details>
   <pre id="wtxt"></pre>
-  ${(()=>{const Rm=remarksOf(g);return `<h3 style="margin:16px 0 6px">Field remarks (${Rm.length})</h3>`+(Rm.map(remHTML).join('')||'<p class="note">No field remarks yet.</p>')})()}
+  ${(()=>{const Rm=remarksOf(g);return `<h3 style="margin:16px 0 6px">Payments & field remarks (${Rm.length})</h3>`+(Rm.map(r=>remHTML({...r,_dup:dupIds(g).has(r.id)})+(r.src==='office'?`<p style="margin:-4px 0 8px 14px"><a href="#" data-rdel="${esc(r.id)}" style="font-size:13px;color:var(--red)">Remove this payment entry</a></p>`:'')).join('')||'<p class="note">No payments or field remarks yet.</p>')})()}
   <div class="acts"><button class="btn" id="sent">Mark sent today</button><button class="btn o" id="excl">${isExcl(g)?'Include in reminders':'Exclude from reminders'}</button></div>`;
   $('#wtxt').textContent=txt;$('#sheet').classList.add('on');
   $('#close').onclick=closeSheet;
   document.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{pKind=b.dataset.pk;openParty(g.codes[0])});
+  document.querySelectorAll('[data-rdel]').forEach(a=>a.onclick=async e=>{e.preventDefault();if(!fbRef)return;try{await fbRef.child('remarks/'+a.dataset.rdel).set(null);toast('Payment entry removed');setTimeout(()=>openParty(g.codes[0]),300)}catch(err){toast('Could not remove')}});
   $('#cptxt').onclick=()=>copyText(txt);
   $('#cpimg').onclick=copyImg;if($('#dlimg'))$('#dlimg').onclick=dlImg;
   $('#lnkbtn').onclick=async()=>{const c=$('#lnksel').value;if(!c)return;S.settings.links=[...(S.settings.links||[]),[g.codes[0],c]];await save('settings');build();render();toast('Linked');openParty(g.codes[0])};
@@ -739,17 +760,23 @@ let fBr=null,fOpenRow=null,fEdit=null;
 const akey=k=>String(k).replace(/[.#$\[\]\/]/g,'_');
 const assignOf=(br,g)=>((S.assign||{})[br]||{})[akey(g.key)]||'';
 const isoOfMs=ms=>{const d=new Date(+ms);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const recN=r=>({...r,kind:PAYS.includes(r.status)?'pay':'note',amt:+(r.amt!=null?r.amt:r.pamt)||0,date:r.date||r.pdate||''});
+const recN=r=>({...r,kind:(PAYS.includes(r.status)||r.src==='office')?'pay':'note',amt:+(r.amt!=null?r.amt:r.pamt)||0,date:r.date||r.pdate||''});
 function remarksOf(g,br){return Object.entries(S.remarks||{}).map(([id,r])=>({id,...recN(r||{})})).filter(r=>Array.isArray(r.codes)&&r.codes.some(c=>g.codes.includes(c))&&(!br||br==='ALL'||!r.brand||r.brand===br)).sort((a,b)=>(+b.at||0)-(+a.at||0))}
 const dtm=ms=>{if(!ms)return '';const d=new Date(+ms);return d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'2-digit'})+', '+d.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})};
 const asOfBr=br=>{const xs=S.reports.filter(r=>!br||br==='ALL'||r.brandCode===br).map(r=>r.asOf).sort();return xs.length?(br&&br!=='ALL'?xs[0]:xs[xs.length-1]):''};
 const counts=r=>r.kind==='pay'&&(r.date||isoOfMs(r.at))>asOfBr(r.brand||'ALL');
 const recvOf=(g,br)=>remarksOf(g,br).filter(counts).reduce((a,r)=>a+r.amt,0);
+const dDiff=(a,b)=>Math.abs((new Date(a+'T00:00:00'))-(new Date(b+'T00:00:00')))/864e5;
+const pdate=r=>r.date||isoOfMs(r.at);
+function dupOf(g,br,amt,dt,exId){return remarksOf(g).find(r=>r.kind==='pay'&&r.id!==exId&&(!br||!r.brand||r.brand===br)&&Math.round(r.amt)===Math.round(amt)&&dDiff(pdate(r),dt)<=3)}
+function dupIds(g){const P=remarksOf(g).filter(r=>r.kind==='pay'),s=new Set();for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const a=P[i],b=P[j];if((!a.brand||!b.brand||a.brand===b.brand)&&Math.round(a.amt)===Math.round(b.amt)&&dDiff(pdate(a),pdate(b))<=3){s.add(a.id);s.add(b.id)}}return s}
+const dupTag=g=>dupIds(g).size?'<span class="tag xr">⚠ Possible duplicate payment</span>':'';
+const whoSrc=r=>r.src==='office'?'office':(r.by||'field')+' (field)';
 function expOf(g,br){const R=remarksOf(g,br);const lp=R.find(r=>r.kind==='pay');const ln=R.find(r=>r.kind==='note'&&r.amt>0);return ln&&(!lp||(+ln.at>+lp.at))?ln.amt:0}
 const fupDue=r=>!!(r&&r.kind!=='pay'&&r.fup&&r.fup<=todayISO());
 function remBits(r){const b=[];if(r.kind==='pay'){if(r.amt)b.push('Paid '+inr(r.amt));if(r.date)b.push((r.status==='Cheque ready'?'chq ':'')+'dt '+dmy(r.date))}else{if(r.amt||r.date)b.push('Promised '+(r.amt?inr(r.amt):'')+(r.date?' by '+dmy(r.date):''))}if(r.fup)b.push('Follow-up '+dmy(r.fup));return b}
 function remHTML(r,editable){const bits=remBits(r);
-  return `<div class="rem ${fupDue(r)?'due':''}" style="${r.kind==='pay'?'border-color:#1d6b3a':''}"><b>${esc(r.status||'Remark')}</b>${r.brand?' <span class="tag">'+esc(bn(r.brand))+'</span>':''}${bits.length?' · '+esc(bits.join(' · ')):''}${r.text?'<br>'+esc(r.text):''}<div class="meta">${esc(r.by||'')} · ${esc(dtm(r.at))}${r.editedAt?' · edited '+esc(dtm(r.editedAt)):''}${editable?` · <a href="#" data-redit="${esc(r.id)}">✎ Edit</a>`:''}</div></div>`}
+  return `<div class="rem ${fupDue(r)?'due':''}" style="${r.kind==='pay'?'border-color:#1d6b3a':''}"><b>${esc(r.status||'Remark')}</b>${r.brand?' <span class="tag">'+esc(bn(r.brand))+'</span>':''}${bits.length?' · '+esc(bits.join(' · ')):''}${r.text?'<br>'+esc(r.text):''}<div class="meta">${esc(r.src==='office'?'Office entry':(r.by||''))} · ${esc(dtm(r.at))}${r.editedAt?' · edited '+esc(dtm(r.editedAt)):''}${r.kind==='pay'&&r._dup?' · <b style="color:var(--red)">⚠ possible duplicate</b>':''}${editable&&r.src!=='office'?` · <a href="#" data-redit="${esc(r.id)}">✎ Edit</a>`:''}</div></div>`}
 function remTag(g){const r=remarksOf(g)[0];if(!r)return '';return `<span class="tag ${fupDue(r)?'xr':r.kind==='pay'?'s':''}">${fupDue(r)?'Follow-up due · ':''}${esc(r.status||'Remark')}${r.amt?' '+esc(inr(r.amt)):''} · ${esc(dtm(r.at).split(',')[0])}</span>`}
 function billsHTML(g,br){const F=fullData(g,br&&br!=='ALL'?{brand:br,skipExcl:true}:{skipExcl:true}),od=S.settings.od;let o='';
   for(const b of byBrand(F,g)){const bo=b.led.reduce((a,x)=>a+x.oa,0),bd=b.led.reduce((a,x)=>a+x.da,0);
@@ -775,6 +802,7 @@ function bindForm(root,g,rec,done){const q=s=>root.querySelector(s);
   q('.r_save').onclick=async e=>{e.preventDefault();const st=q('.r_st').value,tx=q('.r_tx').value.trim(),amt=+q('.r_amt').value||0,pay=PAYS.includes(st);
     if(!st&&!tx){q('.r_msg').textContent='Choose a status or write a remark.';return}
     if(pay&&!amt){q('.r_msg').textContent='Enter the payment amount.';return}
+    if(pay){const dt=q('.r_dt').value||todayISO(),br=fBr&&fBr!=='ALL'?fBr:'';const d=dupOf(g,br,amt,dt,rec&&rec.id);const ck=amt+'|'+dt;if(d&&root.dataset.ck!==ck){root.dataset.ck=ck;q('.r_msg').textContent='⚠ '+inr(d.amt)+' on '+dmy(pdate(d))+' already entered by '+whoSrc(d)+'. Tap Save again to save anyway.';return}}
     if(!fbRef){q('.r_msg').textContent='Not connected – try again.';return}
     const body={status:st,amt,date:q('.r_dt').value||'',fup:st==='Full payment received'?'':(q('.r_fu').value||''),text:tx};
     q('.r_save').disabled=true;
@@ -808,7 +836,7 @@ function renderField(){
   <div class="frow"><span class="fl">Find</span><div class="srch"><input type="search" id="fq" placeholder="Search salon" value="${esc(fq)}"></div></div>
   <div class="frow"><span class="fl">Show</span><div class="chips">${[['all','All'],['od','Overdue 30+'],['fup','Follow-up due'],['rem','With remarks'],['paid','Payment received'],['none','No remark yet']].map(([k,l])=>`<button class="chip" data-ff="${k}" aria-pressed="${fF===k}">${l}<span class="cnt">${base.filter(FF[k]).length}</span></button>`).join('')}</div></div></div>
   <div class="list">${rows.map(x=>{const k=esc(x.g.key),r=x.last;return `<div class="row" style="display:block;cursor:default;padding:12px 4px">
-    <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px"><span><span class="n">${esc(x.g.name)}</span><br><span class="m"><span class="tag ${x.mx>=50?'d':''}">${x.mx} days oldest</span>${fBr==='ALL'?[...new Set(x.F.led.map(l=>bn(l.l.brandCode)))].map(b=>`<span class="tag">${esc(b)}</span>`).join(''):''}</span></span>
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px"><span><span class="n">${esc(x.g.name)}</span><br><span class="m"><span class="tag ${x.mx>=50?'d':''}">${x.mx} days oldest</span>${dupTag(x.g)}${fBr==='ALL'?[...new Set(x.F.led.map(l=>bn(l.l.brandCode)))].map(b=>`<span class="tag">${esc(b)}</span>`).join(''):''}</span></span>
     <span class="a">${inr(x.F.oa)}<br><span class="m">of ${inr(x.F.amt)} OS</span>${x.rc?`<br><span class="m" style="color:#1d6b3a">−${inr(x.rc)} → ${inr(Math.max(0,x.F.amt-x.rc))}</span>`:''}</span></div>
     ${multi?`<label class="note" style="display:flex;align-items:center;gap:8px;margin:6px 0">Salesperson <select data-asg="${k}" style="min-height:36px;padding:4px 8px;font-size:14px"><option value="">– unassigned –</option>${reps.map(n=>`<option ${n===x.as?'selected':''}>${esc(n)}</option>`).join('')}</select></label>`:''}
     ${r?remHTML(r,true):'<p class="note" style="margin:6px 0">No remark yet.</p>'}
@@ -830,7 +858,7 @@ function openField(key){const g=groups.find(x=>x.key===key);if(!g)return;fOpen=k
   $('#panel').innerHTML=`<button class="x" id="close" aria-label="Close">×</button><h2>${esc(g.name)}</h2>
   ${billsHTML(g,fBr)}
   <h3 style="margin:18px 0 6px">Add remark</h3><div id="pform"></div>
-  <h3 style="margin:18px 0 6px">Remarks history (${Rm.length})</h3>${Rm.map(r=>remHTML(r,true)).join('')||'<p class="note">No remarks yet.</p>'}`;
+  <h3 style="margin:18px 0 6px">Remarks history (${Rm.length})</h3>${Rm.map(r=>remHTML({...r,_dup:dupIds(g).has(r.id)},true)).join('')||'<p class="note">No remarks yet.</p>'}`;
   $('#sheet').classList.add('on');$('#close').onclick=()=>{fOpen=null;closeSheet();renderField()};
   const pf=$('#pform');const mk=rec=>{pf.innerHTML=formHTML(rec);bindForm(pf,g,rec,saved=>{if(saved)openField(key);else{pf.innerHTML='';mk(null)}})};mk(null);
   document.querySelectorAll('#panel [data-redit]').forEach(a=>a.onclick=e=>{e.preventDefault();const rec=Rm.find(r=>r.id===a.dataset.redit);if(rec){mk(rec);pf.scrollIntoView({behavior:'smooth'})}});
