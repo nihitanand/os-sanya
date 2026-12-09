@@ -163,7 +163,7 @@ const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearT
 
 const OFFLINE=false,WEB=true;
 const FB_CONFIG={apiKey:"AIzaSyBJcohYrAYOMn-C_qdbPXMwOeMyGy8Sw1M",authDomain:"fintech-nd.firebaseapp.com",databaseURL:"https://fintech-nd-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"fintech-nd",storageBucket:"fintech-nd.firebasestorage.app",messagingSenderId:"577595905463",appId:"1:577595905463:web:69beb0a824b0d972560432"};
-const APP_VER='v1.12 · 09 Dec 2026';
+const APP_VER='v1.13 · 09 Dec 2026';
 const FB_PATH='salonos/v1',APP_PIN='sanya',USERS=['Nihit Dalmia','Manish Kumar','Rahul Raj'];
 // per-user password (falls back to APP_PIN) and the tabs each user sees
 const USER_PIN={},pinOf=u=>USER_PIN[u]||APP_PIN;
@@ -544,7 +544,7 @@ function renderGl(){
   <img class="slip" id="slipimg" alt="Brand glance list">
   <div class="acts"><button class="btn" id="cpimg">Copy image</button>${dl?'<button class="btn o" id="dlimg">Download PNG</button>':''}<button class="btn" id="cptxt">Copy text</button></div>`;
   const ttl=(glCrit?'Critical salons':'Salon overdue list')+' – '+FIRMNAME(G.r.firm)+' – '+bn(glBrand)+(glSp!=='ALL'?' – '+glSp:'');
-  const txt=()=>['*'+ttl+' · as on '+longDate(G.r.asOf)+'*',...sel.flatMap(b=>['','*'+b.lbl+'*','Salon | Avg days | Overdue',...b.rows.map(x=>(x.sub?'  ↳ ':'')+x.name+(x.loc?' – '+x.loc:'')+' | '+Math.round(x.avg)+' | '+inr(x.amt)),'*'+(sel.length>1?'Subtotal':'Total')+': '+inr(b.tot)+'*']),...(sel.length>1?['','*Grand total ('+gN+' salons): '+inr(gTot)+'*']:[])].join('\n');
+  const txt=()=>['*'+ttl+' · OS as on '+longDate(G.r.asOf)+(daysSince(G.r.asOf)?' · days to '+longDate(todayISO()):'')+'*',...sel.flatMap(b=>['','*'+b.lbl+'*','Salon | Avg days | Overdue',...b.rows.map(x=>(x.sub?'  ↳ ':'')+x.name+(x.loc?' – '+x.loc:'')+' | '+Math.round(x.avg)+' | '+inr(x.amt)),'*'+(sel.length>1?'Subtotal':'Total')+': '+inr(b.tot)+'*']),...(sel.length>1?['','*Grand total ('+gN+' salons): '+inr(gTot)+'*']:[]),'','_Amounts as per ledger on '+longDate(G.r.asOf)+'; payments received after this date are not reflected._'].join('\n');
   $('#selall').onclick=()=>{keys.forEach(k=>glSel.add(k));renderGl()};$('#selnone').onclick=()=>{keys.forEach(k=>glSel.delete(k));renderGl()};
   document.querySelectorAll('.gsel').forEach(c=>c.onchange=()=>{c.checked?glSel.add(c.dataset.k):glSel.delete(c.dataset.k);const b=$('#bulkgl');if(b)b.textContent='Download selected slips ('+keys.filter(k=>glSel.has(k)).length+') – ZIP'});
   document.querySelectorAll('[data-crit]').forEach(bt=>bt.onclick=async e=>{e.stopPropagation();const k=bt.dataset.crit,c=codesOf(k),s=critSet();if(isCrit(k))c.forEach(x=>s.delete(x));else c.forEach(x=>s.add(x));S.settings.critical=[...s];await save('settings');renderGl()});
@@ -555,10 +555,10 @@ function renderGl(){
   $('#cptxt').onclick=()=>copyText(txt());
   $('#cpimg').onclick=copyImg;if($('#dlimg'))$('#dlimg').onclick=dlImg;
   const P=56,W=1080;
-  slipCanvas((glCrit?'Critical salons – ':'')+bn(glBrand)+(glSp!=='ALL'?' – '+glSp:(glCrit?'':' – salon overdues')),(glCrit?'CRITICAL OVERDUES · ':'OVERDUE LIST · ')+FIRMNAME(G.r.firm).toUpperCase()+' · as on '+longDate(G.r.asOf),
+  slipCanvas((glCrit?'Critical salons – ':'')+bn(glBrand)+(glSp!=='ALL'?' – '+glSp:(glCrit?'':' – salon overdues')),(glCrit?'CRITICAL OVERDUES · ':'OVERDUE LIST · ')+FIRMNAME(G.r.firm).toUpperCase()+' · OS as on '+longDate(G.r.asOf)+(daysSince(G.r.asOf)?' · days to '+longDate(todayISO()):''),
     sel.map(b=>({head:b.lbl,cols:[{h:'Salon',x:P},{h:'Avg days',x:P+700,r:1,hl:1},{h:'Overdue',x:W-P,r:1}],
       rows:b.rows.map(x=>{let n=x.name;const lc=x.loc?' – '+x.loc:'';const mx=40-lc.length-(x.sub?2:0);if(n.length>mx)n=n.slice(0,mx-1)+'…';n=(x.sub?'↳ ':'')+n+lc;return Object.assign([n,Math.round(x.avg),inr(x.amt)],{hot:x.avg>=50})}),subLbl:b.n+' salons',sub:sel.length>1?inr(b.tot):''})),
-    (sel.length>1?'Grand total':'Total')+' · '+gN+' salons',inr(gTot),'').then(c=>showImg(c,fn(bn(glBrand))+(glCrit?'_critical':'')+'_OS_list.png'));
+    (sel.length>1?'Grand total':'Total')+' · '+gN+' salons',inr(gTot),'Amounts as per ledger on '+longDate(G.r.asOf)+'; payments received after this date are not reflected.').then(c=>showImg(c,fn(bn(glBrand))+(glCrit?'_critical':'')+'_OS_list.png'));
 }
 
 // ---- bulk download ----
