@@ -164,7 +164,7 @@ const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearT
 
 const OFFLINE=false,WEB=true;
 const FB_CONFIG={apiKey:"AIzaSyBJcohYrAYOMn-C_qdbPXMwOeMyGy8Sw1M",authDomain:"fintech-nd.firebaseapp.com",databaseURL:"https://fintech-nd-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"fintech-nd",storageBucket:"fintech-nd.firebasestorage.app",messagingSenderId:"577595905463",appId:"1:577595905463:web:69beb0a824b0d972560432"};
-const APP_VER='v1.18 · 10 Dec 2026';
+const APP_VER='v1.19 · 10 Dec 2026';
 const FB_PATH='salonos/v1',APP_PIN='sanya',USERS=['Nihit Dalmia','Manish Kumar','Rahul Raj','Ved Prakash'];
 // per-user password (falls back to APP_PIN) and the tabs each user sees
 const USER_PIN={},pinOf=u=>USER_PIN[u]||APP_PIN;
@@ -1149,17 +1149,77 @@ function headerNOC(){const L=nocList(),o=L.filter(nocOpen);const ov=o.reduce((a,
   $('#kpis').innerHTML=`<div class="k"><span>Open claims</span><b>${o.length}</b></div><div class="k hl"><span>Open value (known)</span><b>${inr(ov)}</b></div><div class="k"><span>Settled</span><b>${L.length-o.length}</b></div><div class="k"><span>Value not known</span><b>${o.filter(x=>!(+x.amt)).length}</b></div>`}
 function docCell(docs){const e=Object.entries(docs||{});if(!e.length)return '<span class="note">—</span>';
   return e.map(([k,n])=>`<div class="dl"><button class="chip" data-ov="${esc(k)}" title="View ${esc(n)}">📄 ${esc(n.replace(/\.[a-z0-9]+$/i,''))}</button><button class="chip" data-ow="${esc(k)}" title="Download ${esc(n)}" aria-label="Download ${esc(n)}">⬇</button></div>`).join('')}
+
+const nccD=iso=>iso.slice(8,10)+'-'+iso.slice(5,7)+'-'+iso.slice(0,4);const nccFY=iso=>{const y=+iso.slice(0,4),m=+iso.slice(5,7),s=m>=4?y:y-1;return s+'-'+(s+1)};
+const nccQ=iso=>['Jan-Mar','Jan-Mar','Jan-Mar','Apr-Jun','Apr-Jun','Apr-Jun','Jul-Sep','Jul-Sep','Jul-Sep','Oct-Dec','Oct-Dec','Oct-Dec'][+iso.slice(5,7)-1];
+const nccQN=iso=>({'Apr-Jun':1,'Jul-Sep':2,'Oct-Dec':3,'Jan-Mar':4})[nccQ(iso)];
+const nccMon=iso=>['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+iso.slice(5,7)-1]+'-'+iso.slice(2,4);
+function nccLastQEnd(){const t=todayISO(),y=+t.slice(0,4),m=+t.slice(5,7);const ends=[[y-1,12,31],[y,3,31],[y,6,30],[y,9,30]];let r=ends[0];for(const e of ends)if(e[1]<m)r=e;return r[0]+'-'+String(r[1]).padStart(2,'0')+'-'+String(r[2]).padStart(2,'0')}
+function nccBrand(x){const t=[x.ty,x.ref,x.items].join(' ');const B=[['Saffola',/saffola|saff\b|oodles|masala oats/i],['Parachute Advansed',/parachute adv|padv|pa adv|advansed/i],['Parachute',/parachute/i],['Set Wet',/set ?wet/i],['Nihar',/nihar|\bnhr\b/i],['Livon',/livon/i],['Hair & Care',/hair ?& ?care|h&c/i],['Mediker',/mediker/i],['Beardo',/beardo/i],['Kaya',/kaya/i]];const f=B.filter(b=>b[1].test(t)).map(b=>b[0]);return f.length===1?f[0]:(f.length?'Multiple':'Multiple')}
+function nccOpen(){const asOn=nccLastQEnd();const st={asOn,dt:todayISO(),nil:false,sel:{}};
+  const open=()=>nocList().filter(nocOpen).sort((a,b)=>a.d.localeCompare(b.d));
+  const defSel=()=>{st.sel={};for(const x of open())st.sel[x.id]=x.d<=st.asOn};defSel();
+  $('#panel').innerHTML=`<button class="x" id="close" aria-label="Close">×</button><h2>Marico No Claims Certificate (NCC)</h2>
+  <p class="note">Marico's quarterly NCC format (as shared by Partha). Pick the quarter closing date – the quarter, financial year and "prior and up to" date in the letter follow from it.</p>
+  <div class="grid2" style="margin-top:10px">
+   <label class="f">Quarter closing date (as on)<input type="date" id="c_as" value="${asOn}"></label>
+   <label class="f">Letter date<input type="date" id="c_dt" value="${st.dt}"></label></div>
+  <div class="chips" style="margin:10px 0"><button class="chip" data-cm="0" aria-pressed="true">With pending claims (conditional NCC)</button><button class="chip" data-cm="1" aria-pressed="false">NIL NCC</button></div>
+  <p class="note" id="c_q"></p><div id="c_list"></div>
+  <div class="acts"><button class="btn" id="c_go">Download NCC PDF</button><button class="btn o" id="c_cancel">Cancel</button></div>`;
+  $('#sheet').classList.add('on');$('#close').onclick=$('#c_cancel').onclick=closeSheet;
+  const draw=()=>{$('#c_q').textContent=`Q${nccQN(st.asOn)} – (${nccFY(st.asOn)}) · claims up to ${dmy(st.asOn)}`;
+    if(st.nil){$('#c_list').innerHTML='<p class="note">NIL NCC – Annexure 1 will show "Nill" and 0.00, as in Partha\'s format.</p>';return}
+    const L=open();$('#c_list').innerHTML=`<p class="note">Open claims from the NOC tab. Claims raised after the closing date are unticked (they belong to the next quarter). Brand and remarks print in Annexure 1 and are remembered for next time.</p>
+    <div style="overflow-x:auto"><table><thead><tr><th></th><th>No.</th><th>Date</th><th>Type</th><th class="r">Value</th><th>Brand</th><th>Remarks in Annexure 1</th></tr></thead><tbody>${L.map(x=>`<tr><td><input type="checkbox" data-cs="${esc(x.id)}" ${st.sel[x.id]?'checked':''}></td><td><b>${esc(nocNo(x))}</b></td><td style="white-space:nowrap">${dmy(x.d)}</td><td>${esc(x.ty)}</td><td class="r" style="white-space:nowrap">${+x.amt?inr(x.amt):'—'}</td>
+     <td><input type="text" data-cb="${esc(x.id)}" value="${esc(x.nb||nccBrand(x))}" style="min-width:110px"></td><td><textarea data-cr="${esc(x.id)}" rows="2" style="min-width:260px;width:100%">${esc(x.nr||('NOC '+nocNo(x)+' · '+(x.ref||'')).slice(0,180))}</textarea></td></tr>`).join('')}</tbody></table></div><p class="note" id="c_tot"></p>`;tot()};
+  const tot=()=>{const L=open().filter(x=>st.sel[x.id]);const t=$('#c_tot');if(t)t.textContent=L.length+' claims · total '+inr(L.reduce((a,x)=>a+(+x.amt||0),0))};
+  draw();
+  $('#c_as').onchange=e=>{if(e.target.value){st.asOn=e.target.value;defSel();draw()}};$('#c_dt').onchange=e=>{st.dt=e.target.value||todayISO()};
+  $('#panel').querySelectorAll('[data-cm]').forEach(b=>b.onclick=()=>{st.nil=b.dataset.cm==='1';$('#panel').querySelectorAll('[data-cm]').forEach(c=>c.setAttribute('aria-pressed',String(c===b)));draw()});
+  $('#c_list').onchange=e=>{const c=e.target.closest('[data-cs]');if(c){st.sel[c.dataset.cs]=c.checked;tot()}};
+  $('#c_go').onclick=async()=>{let rows=[];
+    if(!st.nil){const L=open().filter(x=>st.sel[x.id]);if(!L.length){toast('Tick at least one claim, or choose NIL NCC');return}
+      for(const x of L){const nb=($(`[data-cb="${x.id}"]`).value||'').trim(),nr=($(`[data-cr="${x.id}"]`).value||'').trim();rows.push({x,nb,nr});
+        if(mbRef&&(nb!==(x.nb||'')||nr!==(x.nr||'')))try{mbRef.child('noc/'+x.id).update({nb,nr}).catch(()=>{})}catch(e){}}}
+    await nccPDF({asOn:st.asOn,dt:st.dt,nil:st.nil,rows})}}
+async function nccPDF({asOn,dt,nil,rows}){try{toast('Making the NCC…');await pdfLibs();
+  const doc=new jspdf.jsPDF({unit:'pt',format:'a4'});const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),L=56,R=W-56;
+  const qt=`Q${nccQN(asOn)} - ( ${nccFY(asOn)} )`;
+  const foot=()=>{doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(110);doc.text('Marico Information classification: Official',20,H-14);doc.setTextColor(0)};
+  const head=t=>{doc.setFont('helvetica','bold');doc.setFontSize(12);['SANYA PHARMA','14211',t].forEach((s,i)=>doc.text(s,W/2,52+i*18,{align:'center'}))};
+  const sign=y=>{doc.setFont('helvetica','normal');doc.setFontSize(9.5);['Name of the entity of the distributor:  SANYA PHARMA','Date & Signature','Designation of the person who is signing on behalf of the entity','Stamp of the entity'].forEach((s,i)=>doc.text(s,L+10,y+i*24))};
+  head('NO CLAIMS CERTIFICATE  - '+qt);
+  doc.setFont('helvetica','bold');doc.setFontSize(9);doc.text('To,',L,118);doc.text('Date:',R-110,118);doc.setFont('helvetica','normal');doc.text(nccD(dt),R-80,118);doc.setFontSize(8);doc.text('Marico Limited.',L,131);
+  doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.text('Attn: Divisional Commercial Manager',L,156);doc.text('Subject:No Claims Certificate (“NCC”) against Marico Limited.',L,170);
+  doc.setFont('helvetica','normal');doc.setFontSize(10);
+  const P=['We had entered into an Agreement to Stock & Re-Distribute, Fast Moving Consumer Goods of Marico Limited (“Distributor Agreement”).',
+   'We have checked our records and confirm that all the claims (including but not limited to schemes, displays, promotions, rate Difference, SLI discounts, ROI subsidy, Program, stock difference, L&D, returns) pending against Marico Limited have been mentioned in Annexure1 to this NCC. We confirm unequivocally that upon clearance of the claims mentioned in Annexure1, we will have no claim of any description pending against Marico Limited.',
+   `We further confirm, that if no claims have been mentioned in Annexure1, then there are no claims of any description pending against Marico Limited as of date of submission of this NCC. We also acknowledge that after submission of this NCC, we shall not be entitled to raise any claim whatsoever against Marico Limited pertaining to the period prior and up to ${nccD(asOn)}  (qty closing date).`,
+   'We also acknowledge that claims that have not been submitted in accordance with the terms of the Distributor Agreement shall not be considered as valid and Marico Limited shall not be bound to process any such claims.',
+   'We declare that this NOC has been prepared by us and neither Marico Limited nor any of its personnel shall be held liable for any error of any nature whatsoever in this declaration.'];
+  let y=192;for(const p of P){const ln=doc.splitTextToSize(p,R-L);doc.text(ln,L,y,{lineHeightFactor:1.35});y+=ln.length*13.5+10}
+  sign(H-150);foot();
+  doc.addPage();head('SANYA PHARMA - '+qt);
+  const body=nil?[[nccQ(asOn),nccFY(asOn),'Nill','Nill','Nill','0.00','']]:rows.map(({x,nb,nr})=>[nccQ(x.d),nccFY(x.d),nccMon(x.d),x.ty||'',nb,pN(+x.amt||0),nr]);
+  const total=nil?0:rows.reduce((a,r)=>a+(+r.x.amt||0),0);
+  doc.autoTable({startY:110,head:[['Claim\nQuarter','Claim Year','Month','Claim Type','Brand','Pending\nAmount','Remarks']],body,
+    foot:nil?undefined:[[{content:'Total',colSpan:5,styles:{halign:'right'}},{content:pN(total),styles:{halign:'right'}},'']],showFoot:'lastPage',theme:'grid',margin:{left:40,right:40,bottom:150},
+    styles:{fontSize:8,cellPadding:4,valign:'middle',halign:'center',lineColor:[0,0,0],lineWidth:0.6,textColor:0,overflow:'linebreak'},headStyles:{fillColor:[255,255,255],fontStyle:'bold'},footStyles:{fillColor:[255,255,255],fontStyle:'bold'},
+    columnStyles:{0:{cellWidth:46},1:{cellWidth:56},2:{cellWidth:40},3:{cellWidth:66},4:{cellWidth:62},5:{cellWidth:64,halign:'right'},6:{halign:'left'}},didDrawPage:()=>foot()});
+  sign(H-150);
+  await dl.save({filename:`Marico NCC Q${nccQN(asOn)} ${nccFY(asOn)} - Sanya Pharma 14211${nil?' (NIL)':''}.pdf`,data:doc.output('blob')})}catch(err){toast('Could not make the NCC: '+(err.message||err))}}
 function renderNOC(){
   if(!NOC.loaded){$('#main').innerHTML='<p class="empty">Loading the NOC tracker…</p>';return}
   const qq=nocF.q.toLowerCase();
   const rows=nocList().filter(x=>(nocF.st==='all'||(nocF.st==='open'?nocOpen(x):!nocOpen(x)))&&(!qq||[x.id,x.ty,x.ref,x.items,x.st,x.cn,x.rem].join(' ').toLowerCase().includes(qq))).sort((a,b)=>a.d.localeCompare(b.d));
   const chip=(v,l)=>`<button class="chip" data-nf="${v}" aria-pressed="${nocF.st===v}">${l}</button>`;
-  $('#main').innerHTML=`<div class="acts" style="margin-top:0"><button class="btn" id="n_add">+ New claim</button><button class="btn o" id="n_xl">Download Excel</button><button class="btn o" id="n_pdf">Download PDF</button></div>
+  $('#main').innerHTML=`<div class="acts" style="margin-top:0"><button class="btn" id="n_add">+ New claim</button><button class="btn o" id="n_xl">Download Excel</button><button class="btn o" id="n_pdf">Download PDF</button><button class="btn o" id="n_ncc">Marico NOC / NCC</button></div>
   <div class="filters"><div class="frow"><span class="fl">Show</span><div class="chips">${chip('open','Open')}${chip('done','Settled')}${chip('all','All')}</div></div>
    <div class="frow"><span class="fl">Search</span><div class="srch"><input type="search" id="n_q" placeholder="Invoice, PRN, item, CN no…" value="${esc(nocF.q)}"></div></div></div>
   ${rows.length?`<div class="wo" style="overflow-x:auto"><table><thead><tr><th>No.</th><th>Date</th><th>Claim</th><th>Items</th><th class="r">Value</th><th>Status</th><th>Marico CN</th><th>Remarks</th><th>Documents</th></tr></thead><tbody>${rows.map(x=>`<tr data-nc="${esc(x.id)}" style="cursor:pointer"><td style="white-space:nowrap"><b style="font-weight:700">${esc(nocNo(x))}</b></td><td style="white-space:nowrap">${dmy(x.d)}</td><td><b style="font-weight:700">${esc(x.ty)}</b>${x.docs&&Object.keys(x.docs).length?' 📎':''}<div class="note">${esc(x.ref||'')}</div></td><td style="font-size:13px;min-width:140px">${esc(x.items||'')}</td><td class="r" style="white-space:nowrap">${+x.amt?inr(x.amt):'—'}</td><td><span class="tag ${nocOpen(x)?'d':'s'}">${esc(x.st)}</span></td><td style="font-size:13px">${esc(x.cn||'')}${x.cnd?'<div class="note">dt '+dmy(x.cnd)+'</div>':''}</td><td class="rm">${esc(x.rem||'')}</td><td class="dc">${docCell(x.docs)}</td></tr>`).join('')}</tbody></table></div><div class="list po">${rows.map(x=>`<button class="row" data-nc="${esc(x.id)}"><span><span class="n">${esc(nocNo(x))} · ${esc(x.ty)} · ${esc(x.ref||'')}</span>${x.docs&&Object.keys(x.docs).length?' 📎':''}<div class="m">${dmy(x.d)} · ${esc(x.items||'')}</div><div class="m"><span class="tag ${nocOpen(x)?'d':'s'}">${esc(x.st)}</span>${x.cn?'CN '+esc(x.cn)+(x.cnd?' dt '+dmy(x.cnd):'')+' · ':''}${esc(x.rem||'')}</div></span><span class="a">${+x.amt?inr(x.amt):'—'}</span></button>${x.docs&&Object.keys(x.docs).length?`<div class="dc dp">${docCell(x.docs)}</div>`:''}`).join('')}</div>`:'<p class="empty">No claims match.</p>'}
   <p class="note">Rows from Rahul's NOC tracker, with return CNs matched against the Marico ledger (14211); rows marked "From mails" or "Marico ledger" were added from mails / ledger. Mark replacement stock received from the CFA as "Replacement received".</p>`;
-  $('#n_add').onclick=()=>nocEdit(null);$('#n_xl').onclick=nocExcel;$('#n_pdf').onclick=nocPDF;
+  $('#n_add').onclick=()=>nocEdit(null);$('#n_ncc').onclick=nccOpen;$('#n_xl').onclick=nocExcel;$('#n_pdf').onclick=nocPDF;
   $('#n_q').oninput=e=>{nocF.q=e.target.value;const p=e.target.selectionStart;renderNOC();const n=$('#n_q');n.focus();n.setSelectionRange(p,p)};
 }
 $('#main').addEventListener('click',e=>{if(view!=='noc')return;const dv=e.target.closest('[data-ov],[data-ow]');if(dv){e.stopPropagation();mbOpenDoc(dv.dataset.ov||dv.dataset.ow,!!dv.dataset.ow);return}const c=e.target.closest('[data-nf]');if(c){nocF.st=c.dataset.nf;renderNOC();return}const r=e.target.closest('[data-nc]');if(r)nocEdit(r.dataset.nc)});
