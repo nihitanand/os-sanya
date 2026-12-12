@@ -170,7 +170,7 @@ const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearT
 
 const OFFLINE=false,WEB=true;
 const FB_CONFIG={apiKey:"AIzaSyBJcohYrAYOMn-C_qdbPXMwOeMyGy8Sw1M",authDomain:"fintech-nd.firebaseapp.com",databaseURL:"https://fintech-nd-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"fintech-nd",storageBucket:"fintech-nd.firebasestorage.app",messagingSenderId:"577595905463",appId:"1:577595905463:web:69beb0a824b0d972560432"};
-const APP_VER='v1.21 · 12 Dec 2026';
+const APP_VER='v1.22 · 12 Dec 2026';
 const FB_PATH='salonos/v1',APP_PIN='sanya',USERS=['Nihit Dalmia','Manish Kumar','Rahul Raj','Ved Prakash','Pintu Singh'];
 // per-user password (falls back to APP_PIN) and the tabs each user sees
 const USER_PIN={},pinOf=u=>USER_PIN[u]||APP_PIN;
@@ -1119,12 +1119,14 @@ async function mbImport(f){if(!f)return;
 async function pdfLibs(){if(!window.jspdf)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
   if(!(window.jspdf&&window.jspdf.jsPDF&&window.jspdf.jsPDF.API.autoTable))await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js')}
 const pN=v=>(v===''||v==null||isNaN(+v))?'':(+v).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const pdfTx=v=>typeof v==='string'?v.replace(/₹\s*/g,'Rs. ').replace(/[→⇒]/g,'->').replace(/[≈]/g,'~').replace(/[≤]/g,'<=').replace(/[≥]/g,'>=').replace(/[^\x00-\xFF–—‘’“”•…€™·×]/g,''):v;
 async function makePDF({title,sub,kpis,head,body,foot,cols,file}){try{toast('Making the PDF…');await pdfLibs();
+  title=pdfTx(title);sub=pdfTx(sub);head=head.map(pdfTx);body=body.map(r=>r.map(pdfTx));if(foot)foot=foot.map(pdfTx);if(kpis)kpis=kpis.map(k=>k.map(pdfTx));
   const doc=new jspdf.jsPDF({orientation:'landscape',unit:'pt',format:'a4'});const W=doc.internal.pageSize.getWidth();
   doc.setFont('helvetica','bold');doc.setFontSize(15);doc.text('Sanya Pharma · '+title,36,40);
   doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(90);doc.text(sub+' · Generated '+dmy(todayISO())+' by '+(whoNow()||''),36,56);doc.setTextColor(0);
   let y=70;if(kpis&&kpis.length){const w=(W-72)/kpis.length;kpis.forEach((k,i)=>{const x=36+i*w;doc.setDrawColor(220);doc.roundedRect(x,y,w-8,38,4,4);doc.setFontSize(8);doc.setTextColor(110);doc.text(k[0],x+8,y+14);doc.setTextColor(0);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text(k[1],x+8,y+30);doc.setFont('helvetica','normal')});y+=50}
-  doc.autoTable({startY:y,head:[head],body,foot:foot?[foot.map(v=>/^-?[\d,]+\.\d\d$/.test(v)?{content:v,styles:{halign:'right'}}:v)]:undefined,showFoot:'lastPage',theme:'grid',margin:{left:36,right:36,bottom:34},
+  doc.autoTable({startY:y,rowPageBreak:'avoid',head:[head],body,foot:foot?[foot.map(v=>/^-?[\d,]+\.\d\d$/.test(v)?{content:v,styles:{halign:'right'}}:v)]:undefined,showFoot:'lastPage',theme:'grid',margin:{left:36,right:36,bottom:34},
     styles:{fontSize:7.5,cellPadding:3,overflow:'linebreak',valign:'top',lineColor:[225,225,225]},headStyles:{fillColor:[243,243,243],textColor:20,fontStyle:'bold'},footStyles:{fillColor:[250,250,250],textColor:20,fontStyle:'bold'},
     columnStyles:cols||{},didDrawPage:()=>{const H=doc.internal.pageSize.getHeight();doc.setFontSize(8);doc.setTextColor(130);doc.text(title+' · Page '+doc.internal.getCurrentPageInfo().pageNumber,W-36,H-16,{align:'right'});doc.setTextColor(0)}});
   await dl.save({filename:file,data:doc.output('blob')})}catch(err){toast('Could not make the PDF: '+(err.message||err))}}
@@ -1137,9 +1139,13 @@ async function nocPDF(){const qq=nocF.q.toLowerCase(),R={halign:'right'};
   const rows=nocList().filter(x=>(nocF.st==='all'||(nocF.st==='open'?nocOpen(x):!nocOpen(x)))&&(!qq||[x.id,x.ty,x.ref,x.items,x.st,x.cn,x.rem].join(' ').toLowerCase().includes(qq))).sort((a,b)=>a.d.localeCompare(b.d));
   const tot=rows.reduce((a,x)=>a+(+x.amt||0),0),open=rows.filter(nocOpen);
   const lab={open:'Open claims',done:'Settled claims',all:'All claims'}[nocF.st]||'Claims';
-  await makePDF({title:NBK[NK].title,sub:lab+(nocF.q?' matching "'+nocF.q+'"':'')+' · '+rows.length+' claims',kpis:[['Claims in this report',String(rows.length)],['Still open',String(open.length)],['Value (where known)','Rs. '+pN(tot)]],
-    head:['No.','Date','Claim type','Invoice / PRN / ref','Items / details','Value','Status',NBK[NK].cn,'Remarks'],body:rows.map(x=>[nocNo(x),dmy(x.d),x.ty||'',x.ref||'',x.items||'',+x.amt?pN(x.amt):'',x.st||'',(x.cn||'')+(x.cnd?'\ndt '+dmy(x.cnd):''),x.rem||'']),
-    foot:['','','','','Total',pN(tot),'','',''],cols:{0:{cellWidth:30},1:{cellWidth:48},2:{cellWidth:66},3:{cellWidth:88},4:{cellWidth:140},5:{...R,cellWidth:60},6:{cellWidth:60},7:{cellWidth:72}},file:NBK[NK].file+'_'+(nocF.st||'all')+'_'+todayISO()+'.pdf'})}
+  const unk=open.filter(x=>!(+x.amt)).length,hasCN=rows.some(x=>x.cn||x.cnd);
+  const kp=nocF.st==='open'?[['Open claims',String(rows.length)],['Open value (known)','Rs. '+pN(tot)],['Value not known',String(unk)]]:[['Claims in this report',String(rows.length)],['Still open',String(open.length)],['Value (where known)','Rs. '+pN(tot)]];
+  const H=['No.','Date','Claim type','Invoice / PRN / ref','Items / details','Value','Status',NBK[NK].cn,'Remarks'],cw={0:{cellWidth:30},1:{cellWidth:48},2:{cellWidth:66},3:{cellWidth:88},4:{cellWidth:hasCN?120:140},5:{...R,cellWidth:60},6:{cellWidth:60},7:{cellWidth:150}};
+  const B=rows.map(x=>[nocNo(x),dmy(x.d),x.ty||'',x.ref||'',x.items||'',+x.amt?pN(x.amt):'',x.st||'',(x.cn||'')+(x.cnd&&!/\bdt\b/.test(x.cn||'')?'\ndt '+dmy(x.cnd):''),x.rem||'']),F=['','','','','Total',pN(tot),'','',''];
+  const drop=a=>hasCN?a:a.filter((_,i)=>i!==7);if(!hasCN)delete cw[7];
+  await makePDF({title:NBK[NK].title,sub:lab+(nocF.q?' matching "'+nocF.q+'"':'')+' · '+rows.length+' claims',kpis:kp,
+    head:drop(H),body:B.map(drop),foot:drop(F),cols:cw,file:NBK[NK].file+'_'+(nocF.st||'all')+'_'+todayISO()+'.pdf'})}
 async function miPDF(){let bal=0,cr=0,dr=0;const R={halign:'right'};
   const body=miscList().map(x=>{cr+=+x.cr||0;dr+=+x.dr||0;bal+=(+x.cr||0)-(+x.dr||0);return[dmy(x.d),x.txt+(x.ty||x.doc?'\n'+[x.ty,x.doc].filter(Boolean).join(' · '):''),x.rem||'',+x.dr?pN(x.dr):'',+x.cr?pN(x.cr):'',pN(bal)]});
   await makePDF({title:'Marico misc ledger income',sub:'Marico ledger credits and debits not in the CSNG CN/DN dump',kpis:[['Credits','Rs. '+pN(cr)],['Debits','Rs. '+pN(dr)],['Net misc income','Rs. '+pN(cr-dr)]],
