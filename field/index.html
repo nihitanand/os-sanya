@@ -76,7 +76,7 @@ label.f{display:grid;gap:4px;font-size:14px;font-weight:600}
 body.fieldmode nav,body.fieldmode #kpis,body.fieldmode #ubar{display:none!important}
 .rem{border-left:3px solid var(--ln);padding:6px 10px;margin:8px 0}.rem.due{border-color:#b3261e}.rem .meta{font-size:12px;color:var(--sl)}
 .fbill td{font-size:14px;padding:6px 6px}
-@media(max-width:759px){.wo{display:none!important}}@media(min-width:760px){.po{display:none!important}}
+.dc{min-width:170px}.dc .dl{display:flex;gap:4px;margin:2px 0}.dc .chip{font-size:12px;padding:3px 8px;white-space:normal;text-align:left}.dp{padding:2px 12px 10px}@media(max-width:759px){.wo{display:none!important}}@media(min-width:760px){.po{display:none!important}}
 .rm{font-size:13px;color:var(--sl);min-width:180px;max-width:340px}
 </style></head><body>
 <header class="band">
@@ -164,7 +164,7 @@ const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearT
 
 const OFFLINE=false,WEB=true;
 const FB_CONFIG={apiKey:"AIzaSyBJcohYrAYOMn-C_qdbPXMwOeMyGy8Sw1M",authDomain:"fintech-nd.firebaseapp.com",databaseURL:"https://fintech-nd-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"fintech-nd",storageBucket:"fintech-nd.firebasestorage.app",messagingSenderId:"577595905463",appId:"1:577595905463:web:69beb0a824b0d972560432"};
-const APP_VER='v1.16 · 09 Dec 2026';
+const APP_VER='v1.20 · 12 Dec 2026';
 const FB_PATH='salonos/v1',APP_PIN='sanya',USERS=['Nihit Dalmia','Manish Kumar','Rahul Raj','Ved Prakash'];
 // per-user password (falls back to APP_PIN) and the tabs each user sees
 const USER_PIN={},pinOf=u=>USER_PIN[u]||APP_PIN;
@@ -405,9 +405,9 @@ function waText(g,o={}){
   out.push('','Kindly arrange the payment at the earliest and share the payment details. Please ignore if already paid.','','Regards,',signName());
   return out.join('\n');
 }
-async function slipCanvas(title,sub,sections,totalLbl,total,foot){
+async function slipCanvas(title,sub,sections,totalLbl,total,foot,WW){
   try{await document.fonts.load('800 20px Manrope');await document.fonts.load('500 20px Manrope')}catch(e){}
-  const W=1080,P=56,RH=50,F='Manrope,system-ui,sans-serif';
+  const W=WW||1080,P=56,RH=50,F='Manrope,system-ui,sans-serif';
   let H=P+64+44+40+30;for(const s of sections)H+=58+46+s.rows.length*RH+56+24;H+=120+(foot?70:0)+P;
   const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
   x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#101418';x.fillRect(0,0,W,14);
@@ -422,7 +422,7 @@ async function slipCanvas(title,sub,sections,totalLbl,total,foot){
     cols.forEach(cl=>{x.textAlign=cl.r?'right':'left';x.fillText(cl.h,cl.x,y)});y+=14;
     x.fillStyle='#d5dbe1';x.fillRect(P,y,W-2*P,2);
     for(const r of s.rows){y+=RH;x.font='500 25px '+F;x.fillStyle='#101418';
-      cols.forEach((cl,i)=>{x.textAlign=cl.r?'right':'left';const v=String(r[i]);
+      cols.forEach((cl,i)=>{x.textAlign=cl.r?'right':'left';if(Array.isArray(r[i])){const L=r[i].length>2?[r[i][0],'+'+(r[i].length-1)+' more']:r[i];const mw=(cl.w||300);x.font='600 '+(L.length>1?18:20)+'px '+F;x.fillStyle='#1d6b3a';L.forEach((ln,j)=>{let t=ln;while(x.measureText(t).width>mw&&t.length>4)t=t.slice(0,-2);if(t!==ln)t=t.slice(0,-1)+'…';x.fillText(t,cl.x,L.length>1?y-13+j*22:y)});x.font='500 25px '+F;x.fillStyle='#101418';return}const v=String(r[i]);
         if(cl.hl&&r.hot){const w=x.measureText(v).width+16;x.fillStyle='#ffd84a';x.fillRect(cl.r?cl.x-w+8:cl.x-8,y-32,w,42);x.fillStyle='#101418'}
         x.fillText(v,cl.x,y)});
       x.fillStyle='#eef1f4';x.fillRect(P,y+16,W-2*P,1)}
@@ -468,9 +468,11 @@ async function partySlip(g,o={}){
   const out=document.createElement('canvas');out.width=W;out.height=Math.min(H,y);out.getContext('2d').drawImage(c,0,0);return out;
 }
 let curBlob=null,curName='';
-async function showImg(canvas,name){
-  curName=name;const im=$('#slipimg');
-  curBlob=await new Promise(r=>canvas.toBlob(r,'image/png'));im.src=URL.createObjectURL(curBlob);
+async function showImg(canvas,name,scope){
+  const on=document.getElementById('sheet').classList.contains('on');scope=scope||(on?'#panel':'#main');
+  const im=document.querySelector(scope+' #slipimg');if(!im)return;
+  const bl=await new Promise(r=>canvas.toBlob(r,'image/png'));im._blob=bl;im._name=name;im.src=URL.createObjectURL(bl);
+  if(scope==='#panel'||!on){curBlob=bl;curName=name}
 }
 let pKind='od';
 async function openParty(key){
@@ -492,21 +494,22 @@ async function openParty(key){
   <pre id="wtxt"></pre>
   ${(()=>{const Rm=remarksOf(g);return `<h3 style="margin:16px 0 6px">Payments & field remarks (${Rm.length})</h3>`+(Rm.map(r=>remHTML({...r,_dup:dupIds(g).has(r.id)})+(r.src==='office'?`<p style="margin:-4px 0 8px 14px"><a href="#" data-rdel="${esc(r.id)}" style="font-size:13px;color:var(--red)">Remove this payment entry</a></p>`:'')).join('')||'<p class="note">No payments or field remarks yet.</p>')})()}
   <div class="acts"><button class="btn" id="sent">Mark sent today</button><button class="btn o" id="excl">${isExcl(g)?'Include in reminders':'Exclude from reminders'}</button></div>`;
-  $('#wtxt').textContent=txt;$('#sheet').classList.add('on');
+  PQ('#wtxt').textContent=txt;$('#sheet').classList.add('on');
   $('#close').onclick=closeSheet;
   document.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{pKind=b.dataset.pk;openParty(g.codes[0])});
   document.querySelectorAll('[data-rdel]').forEach(a=>a.onclick=async e=>{e.preventDefault();if(!fbRef)return;try{await fbRef.child('remarks/'+a.dataset.rdel).set(null);toast('Payment entry removed');setTimeout(()=>openParty(g.codes[0]),300)}catch(err){toast('Could not remove')}});
-  $('#cptxt').onclick=()=>copyText(txt);
-  $('#cpimg').onclick=copyImg;if($('#dlimg'))$('#dlimg').onclick=dlImg;
+  PQ('#cptxt').onclick=()=>copyText(txt);
+  PQ('#cpimg').onclick=copyImg;if(PQ('#dlimg'))PQ('#dlimg').onclick=dlImg;
   $('#lnkbtn').onclick=async()=>{const c=$('#lnksel').value;if(!c)return;S.settings.links=[...(S.settings.links||[]),[g.codes[0],c]];await save('settings');build();render();toast('Linked');openParty(g.codes[0])};
   document.querySelectorAll('[data-unlink]').forEach(bt=>bt.onclick=async()=>{const k=bt.dataset.unlink;S.settings.links=(S.settings.links||[]).filter(p=>p[0]+'|'+p[1]!==k);if(DEF_LINKS.some(p=>p.join('|')===k))S.settings.unlinked=[...(S.settings.unlinked||[]),k];await save('settings');build();render();toast('Unlinked');openParty(g.codes[0])});
   $('#mobsave').onclick=async()=>{const n=await setMob(g,$('#mobin').value);toast(n?'Number saved: '+n:'Using report number');openParty(g.codes[0])};
   if($('#savloc'))$('#savloc').onclick=async()=>{S.settings.loc=S.settings.loc||{};document.querySelectorAll('[data-loc]').forEach(i=>{const v=i.value.trim();if(v)S.settings.loc[i.dataset.loc]=v;else delete S.settings.loc[i.dataset.loc]});await save('settings');toast('Localities saved');openParty(key)};
   $('#sent').onclick=async()=>{const d=todayISO();g.codes.forEach(c=>S.sent[c]=d);await save('sent');toast('Marked sent');closeSheet();render()};
   $('#excl').onclick=async()=>{const e=new Set(S.settings.excluded),inc=new Set(S.settings.included||[]);if(isExcl(g)){g.codes.forEach(c=>{e.delete(c);inc.add(c)})}else g.codes.forEach(c=>{e.add(c);inc.delete(c)});S.settings.excluded=[...e];S.settings.included=[...inc];await save('settings');closeSheet();render()};
-  showImg(await slipFor(pKind,g,{}),g.name.replace(/[^\w]+/g,'_')+(pKind==='full'?'_Full_OS.png':'_OS.png'));
+  showImg(await slipFor(pKind,g,{}),g.name.replace(/[^\w]+/g,'_')+(pKind==='full'?'_Full_OS.png':'_OS.png'),'#panel');
 }
-function closeSheet(){$('#sheet').classList.remove('on')}
+const PQ=s=>document.querySelector('#panel '+s);
+function closeSheet(){$('#sheet').classList.remove('on');{const m=document.querySelector('#main #slipimg');if(m&&m._blob){curBlob=m._blob;curName=m._name}}}
 async function copyText(t){try{await navigator.clipboard.writeText(t);toast('Text copied')}catch(e){toast('Select the text and copy')}}
 async function copyImg(){if(!curBlob){toast('Image still loading…');return}try{await navigator.clipboard.write([new ClipboardItem({'image/png':curBlob})]);toast('Image copied')}catch(e){toast(dl?'Copy blocked here – use Download':'Copy blocked – long-press the image')}}
 async function dlImg(){try{await dl.save({filename:curName,data:curBlob});}catch(e){toast('Download cancelled')}}
@@ -532,7 +535,7 @@ function glance(bc){
   return {r,buckets:BK.map(k=>{const gs=out[k.id].sort((a,b)=>b.tot-a.tot);const rows=gs.flatMap(g=>g.rows);
     return{...k,rows,n:gs.length,tot:rows.reduce((a,x)=>a+x.amt,0)}})};
 }
-let glTabs=new Set(['50']),glSel=new Set(),glCrit=false,glSp='ALL';
+let glTabs=new Set(['50']),glSel=new Set(),glCrit=false,glSp='ALL',glQ='';
 const spOf=(br,g)=>{const r=repsOf(br);return (g&&assignOf(br,g))||r[0]||''};
 const critSet=()=>new Set(S.settings.critical||[]);
 function renderGl(){
@@ -543,48 +546,53 @@ function renderGl(){
   const isCrit=k=>{const c=codesOf(k);return c.length&&c.every(x=>CS.has(x))};
   const critKeys=[...new Set(allRows.map(x=>x.gkey))].filter(isCrit);
   const reps=repsOf(glBrand);if(glSp!=='ALL'&&!reps.includes(glSp))glSp='ALL';
-  const spK=k=>spOf(glBrand,groups.find(g=>g.key===k));const spOk=k=>glSp==='ALL'||spK(k)===glSp;
+  const qHit=new Set(glQ?allRows.filter(x=>(x.name+' '+(x.loc||'')+' '+x.code).toLowerCase().includes(glQ)).map(x=>x.gkey):[]);
+  const spK=k=>spOf(glBrand,groups.find(g=>g.key===k));const spOk=k=>(glSp==='ALL'||spK(k)===glSp)&&(!glQ||qHit.has(k));
   const spCnt=n=>new Set(allRows.filter(x=>(n==='ALL'||spK(x.gkey)===n)&&(!glCrit||isCrit(x.gkey))).map(x=>x.gkey)).size;
   const cards=G.buckets.map(b=>{const rows=b.rows.filter(x=>spOk(x.gkey)&&(!glCrit||isCrit(x.gkey)));return{...b,n:new Set(rows.map(x=>x.gkey)).size,tot:rows.reduce((a,x)=>a+x.amt,0)}});
   let sel=G.buckets.filter(b=>glTabs.has(b.id)).map(b=>{const rows=b.rows.filter(x=>(!glCrit||isCrit(x.gkey))&&spOk(x.gkey));const n=new Set(rows.map(x=>x.gkey)).size;return{...b,rows,n,tot:rows.reduce((a,x)=>a+x.amt,0)}});
   if(glCrit)sel.splice(0,sel.length,...sel.filter(b=>b.rows.length));
   const rcG={};for(const b of sel)for(const x of b.rows)if(!(x.gkey in rcG)){const gg=groups.find(z=>z.key===x.gkey);rcG[x.gkey]=gg?recvOf(gg,glBrand):0}
   const anyRc=Object.values(rcG).some(v=>v>0);
+  const rmG={};if(anyRc)for(const k in rcG)if(rcG[k]>0){const gg=groups.find(z=>z.key===k);rmG[k]=gg?payLines(gg,glBrand):[]}
+  const rmOf=x=>x.sub?[]:(rmG[x.gkey]||[]);
   for(const b of sel){const left={};for(const x of b.rows){if(!(x.gkey in left))left[x.gkey]=rcG[x.gkey]||0;const use=Math.min(left[x.gkey],x.amt);x.rc=use;x.net=x.amt-use;left[x.gkey]-=use}b.rc=b.rows.reduce((a,x)=>a+x.rc,0);b.net=b.tot-b.rc}
   const shown=sel.flatMap(b=>b.rows.map(x=>({...x,band:b.id})));const keys=[...new Set(shown.map(x=>x.gkey))];
   const gTot=sel.reduce((a,b)=>a+b.tot,0),gN=keys.length,gRc=sel.reduce((a,b)=>a+b.rc,0),gNet=gTot-gRc;
-  const rcH=anyRc?'<th class="r">Recd</th><th class="r">Net</th>':'',nc=anyRc?7:5;
+  const rcH=anyRc?'<th class="r">Recd</th><th class="r">Net</th><th>Remarks</th>':'',nc=anyRc?8:5;
   const bandLbl=sel.map(b=>b.lbl).join(' + ');
   $('#main').innerHTML=`<div class="filters">
   <div class="frow"><span class="fl">Brand</span><div class="chips">${S.reports.map(r=>`<button class="chip" data-gb="${esc(r.brandCode)}" aria-pressed="${r.brandCode===glBrand}">${esc(bn(r.brandCode))}</button>`).join('')}</div></div>
   <div class="frow"><span class="fl">Show</span><div class="chips"><button class="chip" data-gc="0" aria-pressed="${!glCrit}">All salons</button><button class="chip" data-gc="1" aria-pressed="${glCrit}">⚑ Critical only<span class="cnt">${critKeys.length}</span></button></div></div>
   ${reps.length?`<div class="frow"><span class="fl">Salesperson</span><div class="chips">${['ALL',...reps].map(n=>`<button class="chip" data-gsp="${esc(n)}" aria-pressed="${glSp===n}">${n==='ALL'?'All':esc(n)}<span class="cnt">${spCnt(n)}</span></button>`).join('')}</div></div>`:''}
+  <div class="frow"><span class="fl">Find</span><div class="srch"><input type="search" id="glq" placeholder="Search salon, area or code" value="${esc(glQ)}"></div></div>
   </div>
   <p class="note" style="margin:0 0 6px">Ageing – tap to select one or more:</p>
   <div class="grid2" style="margin-bottom:14px">${cards.map(b=>{const on=glTabs.has(b.id);return `<button class="row" aria-pressed="${on}" style="border:1px solid ${on?'var(--ink)':'var(--ln)'};border-radius:10px;padding:12px;${on?'outline:2px solid var(--ink);':'opacity:.75;'}" data-gt="${b.id}"><span><span class="n">${on?'☑':'☐'} ${b.lbl}</span><br><span class="m">${b.n} salons</span></span><span class="a" ${b.id==='50'?'style="background:var(--y);color:#101418;padding:2px 6px;border-radius:4px;align-self:start"':''}>${inr(b.tot)}</span></button>`}).join('')}</div>
   <p class="note">${esc(FIRMNAME(G.r.firm))} · ${esc(bn(glBrand))} · as on ${esc(longDate(G.r.asOf))}. Each salon sits in the band of its oldest bill; branches move with it (↳). Avg days weighted by amount. Tap ⚑ to mark a salon critical for ${esc(bn(glBrand))}.${reps.length>1?' Unassigned salons count under '+esc(reps[0])+'; assign on the field page.':''}${(()=>{const n=G.r.parties.filter(ledExcl).length;return n?' Excluded parties left out ('+n+').':''})()}</p>
   <div class="bar"><button class="btn o" id="selall">Select all</button><button class="btn o" id="selnone">Clear</button>${dl?`<button class="btn" id="bulkgl">Download selected slips (${keys.filter(k=>glSel.has(k)).length}) – ZIP</button>`:''}</div><p class="note" id="bulkmsg" aria-live="polite"></p>
   <div class="scroll"><table><thead><tr><th style="width:36px"></th><th style="width:40px"></th><th>Salon</th><th class="r">Avg days</th><th class="r">Overdue</th>${rcH}</tr></thead><tbody>
-  ${sel.map(b=>`<tr><td colspan="${nc}" style="background:var(--pn);font-weight:800">${b.lbl}<span class="m" style="font-weight:600;color:var(--sl)"> · ${b.n} salons</span></td></tr>`+(b.rows.map(x=>`<tr data-g="${esc(x.code)}" style="cursor:pointer"><td>${x.sub?'':`<input type="checkbox" class="gsel" data-k="${esc(x.gkey)}" ${glSel.has(x.gkey)?'checked':''} aria-label="Select ${esc(x.name)}" style="width:20px;height:20px">`}</td><td>${x.sub?'':`<button class="crit" data-crit="${esc(x.gkey)}" aria-pressed="${isCrit(x.gkey)}" aria-label="Mark ${esc(x.name)} critical" style="border:1px solid ${isCrit(x.gkey)?'#b3261e':'var(--ln)'};background:${isCrit(x.gkey)?'#b3261e':'var(--bg)'};color:${isCrit(x.gkey)?'#fff':'var(--sl)'};border-radius:6px;width:34px;height:34px;cursor:pointer;font-size:15px">⚑</button>`}</td><td>${x.sub?'↳ ':''}${esc(x.name)}${x.loc?' <span class="m" style="color:var(--sl);font-size:13px">· '+esc(x.loc)+'</span>':''}</td><td class="r">${Math.round(x.avg)}</td><td class="r">${inr(x.amt)}</td>${anyRc?`<td class="r" style="color:#1d6b3a">${x.rc?inr(x.rc):''}</td><td class="r" style="font-weight:700">${inr(x.net)}</td>`:''}</tr>`).join('')||`<tr><td colspan="${nc}" class="empty">None</td></tr>`)+(sel.length>1?`<tr><td></td><td></td><td style="font-weight:700">Subtotal · ${b.lbl}</td><td></td><td class="r" style="font-weight:700">${inr(b.tot)}</td>${anyRc?`<td class="r" style="color:#1d6b3a;font-weight:700">${b.rc?inr(b.rc):''}</td><td class="r" style="font-weight:700">${inr(b.net)}</td>`:''}</tr>`:'')).join('')}</tbody>
-  <tfoot><tr><td></td><td></td><td>${sel.length>1?'Grand total':'Total'} (${gN} salons)</td><td></td><td class="r">${inr(gTot)}</td>${anyRc?`<td class="r" style="color:#1d6b3a">${gRc?inr(gRc):''}</td><td class="r">${inr(gNet)}</td>`:''}</tr></tfoot></table></div>
+  ${sel.map(b=>`<tr><td colspan="${nc}" style="background:var(--pn);font-weight:800">${b.lbl}<span class="m" style="font-weight:600;color:var(--sl)"> · ${b.n} salons</span></td></tr>`+(b.rows.map(x=>`<tr data-g="${esc(x.code)}" style="cursor:pointer"><td>${x.sub?'':`<input type="checkbox" class="gsel" data-k="${esc(x.gkey)}" ${glSel.has(x.gkey)?'checked':''} aria-label="Select ${esc(x.name)}" style="width:20px;height:20px">`}</td><td>${x.sub?'':`<button class="crit" data-crit="${esc(x.gkey)}" aria-pressed="${isCrit(x.gkey)}" aria-label="Mark ${esc(x.name)} critical" style="border:1px solid ${isCrit(x.gkey)?'#b3261e':'var(--ln)'};background:${isCrit(x.gkey)?'#b3261e':'var(--bg)'};color:${isCrit(x.gkey)?'#fff':'var(--sl)'};border-radius:6px;width:34px;height:34px;cursor:pointer;font-size:15px">⚑</button>`}</td><td>${x.sub?'↳ ':''}${esc(x.name)}${x.loc?' <span class="m" style="color:var(--sl);font-size:13px">· '+esc(x.loc)+'</span>':''}</td><td class="r">${Math.round(x.avg)}</td><td class="r">${inr(x.amt)}</td>${anyRc?`<td class="r" style="color:#1d6b3a">${x.rc?inr(x.rc):''}</td><td class="r" style="font-weight:700">${inr(x.net)}</td><td style="color:#1d6b3a;font-size:13px;white-space:nowrap">${rmOf(x).map(esc).join('<br>')}</td>`:''}</tr>`).join('')||`<tr><td colspan="${nc}" class="empty">None</td></tr>`)+(sel.length>1?`<tr><td></td><td></td><td style="font-weight:700">Subtotal · ${b.lbl}</td><td></td><td class="r" style="font-weight:700">${inr(b.tot)}</td>${anyRc?`<td class="r" style="color:#1d6b3a;font-weight:700">${b.rc?inr(b.rc):''}</td><td class="r" style="font-weight:700">${inr(b.net)}</td><td></td>`:''}</tr>`:'')).join('')}</tbody>
+  <tfoot><tr><td></td><td></td><td>${sel.length>1?'Grand total':'Total'} (${gN} salons)</td><td></td><td class="r">${inr(gTot)}</td>${anyRc?`<td class="r" style="color:#1d6b3a">${gRc?inr(gRc):''}</td><td class="r">${inr(gNet)}</td><td></td>`:''}</tr></tfoot></table></div>
   <img class="slip" id="slipimg" alt="Brand glance list">
   <div class="acts"><button class="btn" id="cpimg">Copy image</button>${dl?'<button class="btn o" id="dlimg">Download PNG</button>':''}<button class="btn" id="cptxt">Copy text</button></div>`;
   const ttl=(glCrit?'Critical salons':'Salon overdue list')+' – '+FIRMNAME(G.r.firm)+' – '+bn(glBrand)+(glSp!=='ALL'?' – '+glSp:'');
-  const txt=()=>['*'+ttl+' · OS as on '+longDate(G.r.asOf)+(daysSince(G.r.asOf)?' · days to '+longDate(todayISO()):'')+'*',...sel.flatMap(b=>['','*'+b.lbl+'*','Salon | Avg days | Overdue'+(anyRc?' | Recd | Net':''),...b.rows.map(x=>(x.sub?'  ↳ ':'')+x.name+(x.loc?' – '+x.loc:'')+' | '+Math.round(x.avg)+' | '+inr(x.amt)+(anyRc?' | '+(x.rc?inr(x.rc):'-')+' | '+inr(x.net):'')),'*'+(sel.length>1?'Subtotal':'Total')+': '+inr(b.tot)+(anyRc&&b.rc?' − recd '+inr(b.rc)+' = net '+inr(b.net):'')+'*']),...(sel.length>1?['','*Grand total ('+gN+' salons): '+inr(gTot)+(anyRc&&gRc?' − recd '+inr(gRc)+' = net '+inr(gNet):'')+'*']:[]),'',anyRc?'_Amounts as per ledger on '+longDate(G.r.asOf)+', less payments recorded after that date._':'_Amounts as per ledger on '+longDate(G.r.asOf)+'; payments received after this date are not reflected._'].join('\n');
+  const txt=()=>['*'+ttl+' · OS as on '+longDate(G.r.asOf)+(daysSince(G.r.asOf)?' · days to '+longDate(todayISO()):'')+'*',...sel.flatMap(b=>['','*'+b.lbl+'*','Salon | Avg days | Overdue'+(anyRc?' | Recd | Net | Remarks':''),...b.rows.map(x=>(x.sub?'  ↳ ':'')+x.name+(x.loc?' – '+x.loc:'')+' | '+Math.round(x.avg)+' | '+inr(x.amt)+(anyRc?' | '+(x.rc?inr(x.rc):'-')+' | '+inr(x.net)+(rmOf(x).length?' | '+rmOf(x).join('; '):''):'')),'*'+(sel.length>1?'Subtotal':'Total')+': '+inr(b.tot)+(anyRc&&b.rc?' − recd '+inr(b.rc)+' = net '+inr(b.net):'')+'*']),...(sel.length>1?['','*Grand total ('+gN+' salons): '+inr(gTot)+(anyRc&&gRc?' − recd '+inr(gRc)+' = net '+inr(gNet):'')+'*']:[]),'',anyRc?'_Amounts as per ledger on '+longDate(G.r.asOf)+', less payments recorded after that date._':'_Amounts as per ledger on '+longDate(G.r.asOf)+'; payments received after this date are not reflected._'].join('\n');
   $('#selall').onclick=()=>{keys.forEach(k=>glSel.add(k));renderGl()};$('#selnone').onclick=()=>{keys.forEach(k=>glSel.delete(k));renderGl()};
   document.querySelectorAll('.gsel').forEach(c=>c.onchange=()=>{c.checked?glSel.add(c.dataset.k):glSel.delete(c.dataset.k);const b=$('#bulkgl');if(b)b.textContent='Download selected slips ('+keys.filter(k=>glSel.has(k)).length+') – ZIP'});
   document.querySelectorAll('[data-crit]').forEach(bt=>bt.onclick=async e=>{e.stopPropagation();const k=bt.dataset.crit,c=codesOf(k),s=critSet();if(isCrit(k))c.forEach(x=>s.delete(x));else c.forEach(x=>s.add(x));S.settings.critical=[...s];await save('settings');renderGl()});
   document.querySelectorAll('[data-gc]').forEach(bt=>bt.onclick=()=>{glCrit=bt.dataset.gc==='1';renderGl()});
   document.querySelectorAll('[data-gsp]').forEach(bt=>bt.onclick=()=>{glSp=bt.dataset.gsp;renderGl()});
+  $('#glq').oninput=e=>{glQ=e.target.value.toLowerCase().trim();const p=e.target.selectionStart;renderGl();const n=$('#glq');n.focus();try{n.setSelectionRange(p,p)}catch(_){}};
   if($('#bulkgl'))$('#bulkgl').onclick=()=>{const bandOf=k=>(shown.find(x=>x.gkey===k)||{}).band;const ks=keys.filter(k=>glSel.has(k));
     bulkZip(ks.map(k=>groups.find(g=>g.key===k)?{k,g:groups.find(g=>g.key===k)}:null).filter(Boolean).map((z,i)=>({kind:bandOf(z.k)==='0'?'full':'od',g:z.g,o:{brand:glBrand,skipExcl:true},path:String(i+1).padStart(2,'0')+'_'+fn(z.g.name)+'.png'})),fn(bn(glBrand))+(glCrit?'_critical':'')+'_slips_'+G.r.asOf+'.zip',$('#bulkmsg'))};
   $('#cptxt').onclick=()=>copyText(txt());
   $('#cpimg').onclick=copyImg;if($('#dlimg'))$('#dlimg').onclick=dlImg;
-  const P=56,W=1080;
+  const P=56,W=1080,WR=anyRc?1440:1080;
   slipCanvas((glCrit?'Critical salons – ':'')+bn(glBrand)+(glSp!=='ALL'?' – '+glSp:(glCrit?'':' – salon overdues')),(glCrit?'CRITICAL OVERDUES · ':'OVERDUE LIST · ')+FIRMNAME(G.r.firm).toUpperCase()+' · OS as on '+longDate(G.r.asOf)+(daysSince(G.r.asOf)?' · days to '+longDate(todayISO()):''),
-    sel.map(b=>({head:b.lbl,cols:anyRc?[{h:'Salon',x:P},{h:'Avg days',x:P+520,r:1,hl:1},{h:'Overdue',x:P+690,r:1},{h:'Recd',x:P+840,r:1},{h:'Net',x:W-P,r:1}]:[{h:'Salon',x:P},{h:'Avg days',x:P+700,r:1,hl:1},{h:'Overdue',x:W-P,r:1}],
-      rows:b.rows.map(x=>{let n=x.name;const lc=x.loc?' – '+x.loc:'';const mx=(anyRc?30:40)-lc.length-(x.sub?2:0);if(n.length>mx)n=n.slice(0,Math.max(4,mx-1))+'…';n=(x.sub?'↳ ':'')+n+lc;return Object.assign(anyRc?[n,Math.round(x.avg),inr(x.amt),x.rc?inr(x.rc):'',inr(x.net)]:[n,Math.round(x.avg),inr(x.amt)],{hot:x.avg>=50})}),subLbl:b.n+' salons'+(anyRc&&b.rc?' · overdue '+inr(b.tot)+' − recd '+inr(b.rc)+' · net':''),sub:(sel.length>1||(anyRc&&b.rc))?inr(anyRc?b.net:b.tot):''})),
-    anyRc&&gRc?('Net · '+gN+' salons (overdue '+inr(gTot)+' − recd '+inr(gRc)+')'):((sel.length>1?'Grand total':'Total')+' · '+gN+' salons'),inr(anyRc?gNet:gTot),anyRc?'Amounts as per ledger on '+longDate(G.r.asOf)+', less payments recorded after that date.':'Amounts as per ledger on '+longDate(G.r.asOf)+'; payments received after this date are not reflected.').then(c=>showImg(c,fn(bn(glBrand))+(glCrit?'_critical':'')+'_OS_list.png'));
+    sel.map(b=>({head:b.lbl,cols:anyRc?[{h:'Salon',x:P},{h:'Avg days',x:P+560,r:1,hl:1},{h:'Overdue',x:P+730,r:1},{h:'Recd',x:P+880,r:1},{h:'Net',x:P+1040,r:1},{h:'Remarks (payment)',x:P+1080,w:WR-P-1080-P}]:[{h:'Salon',x:P},{h:'Avg days',x:P+700,r:1,hl:1},{h:'Overdue',x:W-P,r:1}],
+      rows:b.rows.map(x=>{let n=x.name;const lc=x.loc?' – '+x.loc:'';const mx=(anyRc?32:40)-lc.length-(x.sub?2:0);if(n.length>mx)n=n.slice(0,Math.max(4,mx-1))+'…';n=(x.sub?'↳ ':'')+n+lc;return Object.assign(anyRc?[n,Math.round(x.avg),inr(x.amt),x.rc?inr(x.rc):'',inr(x.net),rmOf(x)]:[n,Math.round(x.avg),inr(x.amt)],{hot:x.avg>=50})}),subLbl:b.n+' salons'+(anyRc&&b.rc?' · overdue '+inr(b.tot)+' − recd '+inr(b.rc)+' · net':''),sub:(sel.length>1||(anyRc&&b.rc))?inr(anyRc?b.net:b.tot):''})),
+    anyRc&&gRc?('Net · '+gN+' salons (overdue '+inr(gTot)+' − recd '+inr(gRc)+')'):((sel.length>1?'Grand total':'Total')+' · '+gN+' salons'),inr(anyRc?gNet:gTot),anyRc?'Amounts as per ledger on '+longDate(G.r.asOf)+', less payments recorded after that date.':'Amounts as per ledger on '+longDate(G.r.asOf)+'; payments received after this date are not reflected.',WR).then(c=>{if(view==='gl')showImg(c,fn(bn(glBrand))+(glCrit?'_critical':'')+'_OS_list.png','#main')});
 }
 
 // ---- bulk download ----
@@ -679,15 +687,15 @@ async function showQ(){
   <div class="acts"><button class="btn" id="qok">${Q.items.length===1?'✓ Mark sent':'✓ Sent – next'}</button><button class="btn o" id="qskip">Skip</button>${Q.i>0?'<button class="btn o" id="qback">Back</button>':''}${dl?'<button class="btn o" id="dlimg">Save image</button>':''}</div>
   <img class="slip" id="slipimg" alt="Slip for ${esc(g.name)}">
   <details><summary class="note">Message text</summary><pre id="wtxt"></pre></details>`;
-  $('#wtxt').textContent=txt;$('#sheet').classList.add('on');
+  PQ('#wtxt').textContent=txt;$('#sheet').classList.add('on');
   $('#close').onclick=()=>{Q=null;closeSheet();render()};
   $('#qmobsave').onclick=async()=>{await setMob(g,$('#qmob').value);toast('Number saved');showQ()};
-  $('#qcp').onclick=copyImg;$('#qct').onclick=()=>copyText(txt);if($('#dlimg'))$('#dlimg').onclick=dlImg;
+  $('#qcp').onclick=copyImg;$('#qct').onclick=()=>copyText(txt);if(PQ('#dlimg'))PQ('#dlimg').onclick=dlImg;
   $('#qwa').onclick=()=>{Q.opened=true};
   $('#qok').onclick=async()=>{const d=todayISO();g.codes.forEach(c=>S.sent[c]=d);Q.sent++;Q.i++;Q.opened=false;await save('sent');showQ()};
   $('#qskip').onclick=()=>{Q.skip++;Q.i++;Q.opened=false;showQ()};
   if($('#qback'))$('#qback').onclick=()=>{Q.i--;showQ()};
-  curBlob=null;await showImg(await slipFor(it.kind,it.g,it.o),fn(g.name)+(it.lbl?'_'+fn(it.lbl):'')+'_OS.png');
+  curBlob=null;await showImg(await slipFor(it.kind,it.g,it.o),fn(g.name)+(it.lbl?'_'+fn(it.lbl):'')+'_OS.png','#panel');
 }
 document.addEventListener('visibilitychange',()=>{if(Q&&Q.opened&&!document.hidden){const b=$('#qok');if(b){b.focus();b.style.outline='3px solid #ffd84a'}}});
 
@@ -754,7 +762,7 @@ async function save(what){
 
 // ---- field force remarks ----
 let fq='',fF='all',fAs='mine',fWho='';try{fWho=localStorage.getItem('salonos_field')||''}catch(e){}
-const PAYS=['Cheque ready','Part payment received','Full payment received'];
+const PAYS=['Payment received','Part payment received','Full payment received'];// legacy field statuses still count as payments
 const NOTES=['Payment promised','Dispute / query','Not reachable','Visited – no response','Other'];
 const RSTAT=[...PAYS,...NOTES];
 const BRCODE=s=>{s=String(s||'').toLowerCase().replace(/[^a-z0-9+]/g,'');return /wella|^wi$/.test(s)?'WI':/o3|^vb$/.test(s)?'VB':/defab|^df$/.test(s)?'DF':''};
@@ -771,18 +779,20 @@ const dtm=ms=>{if(!ms)return '';const d=new Date(+ms);return d.toLocaleDateStrin
 const asOfBr=br=>{const xs=S.reports.filter(r=>!br||br==='ALL'||r.brandCode===br).map(r=>r.asOf).sort();return xs.length?(br&&br!=='ALL'?xs[0]:xs[xs.length-1]):''};
 const counts=r=>r.kind==='pay'&&(r.date||isoOfMs(r.at))>asOfBr(r.brand||'ALL');
 const recvOf=(g,br)=>remarksOf(g,br).filter(counts).reduce((a,r)=>a+r.amt,0);
+const payLines=(g,br)=>remarksOf(g,br).filter(counts).sort((a,b)=>(pdate(b)>pdate(a)?1:-1)).map(r=>dmy(pdate(r)).slice(0,5)+' '+inr(r.amt)+' '+(r.by||(r.src==='office'?'Admin':'Field')).split(' ')[0]);
+const payBy=(g,br)=>{const m={};remarksOf(g,br).filter(counts).forEach(r=>{const n=(r.by||(r.src==='office'?'Admin':'Field')).split(' ')[0]+(r.src==='office'?' (admin)':'');m[n]=(m[n]||0)+r.amt});return Object.entries(m).map(([n,a])=>inr(a)+' by '+n).join(', ')};
 const dDiff=(a,b)=>Math.abs((new Date(a+'T00:00:00'))-(new Date(b+'T00:00:00')))/864e5;
 const pdate=r=>r.date||isoOfMs(r.at);
 function dupOf(g,br,amt,dt,exId){return remarksOf(g).find(r=>r.kind==='pay'&&r.id!==exId&&(!br||!r.brand||r.brand===br)&&Math.round(r.amt)===Math.round(amt)&&dDiff(pdate(r),dt)<=3)}
 function dupIds(g){const P=remarksOf(g).filter(r=>r.kind==='pay'),s=new Set();for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const a=P[i],b=P[j];if((!a.brand||!b.brand||a.brand===b.brand)&&Math.round(a.amt)===Math.round(b.amt)&&dDiff(pdate(a),pdate(b))<=3){s.add(a.id);s.add(b.id)}}return s}
 const dupTag=g=>dupIds(g).size?'<span class="tag xr">⚠ Possible duplicate payment</span>':'';
-const whoSrc=r=>r.src==='office'?'office':(r.by||'field')+' (field)';
+const whoSrc=r=>(r.by||(r.src==='office'?'Office':'Field'))+(r.src==='office'?' (admin)':' (field)');
 function expOf(g,br){const R=remarksOf(g,br);const lp=R.find(r=>r.kind==='pay');const ln=R.find(r=>r.kind==='note'&&r.amt>0);return ln&&(!lp||(+ln.at>+lp.at))?ln.amt:0}
 const fupDue=r=>!!(r&&r.kind!=='pay'&&r.fup&&r.fup<=todayISO());
-function remBits(r){const b=[];if(r.kind==='pay'){if(r.amt)b.push('Paid '+inr(r.amt));if(r.date)b.push((r.status==='Cheque ready'?'chq ':'')+'dt '+dmy(r.date))}else{if(r.amt||r.date)b.push('Promised '+(r.amt?inr(r.amt):'')+(r.date?' by '+dmy(r.date):''))}if(r.fup)b.push('Follow-up '+dmy(r.fup));return b}
+function remBits(r){const b=[];if(r.kind==='pay'){if(r.amt)b.push('Paid '+inr(r.amt));if(r.date)b.push('dt '+dmy(r.date))}else{if(r.amt||r.date)b.push('Promised '+(r.amt?inr(r.amt):'')+(r.date?' by '+dmy(r.date):''))}if(r.fup)b.push('Follow-up '+dmy(r.fup));return b}
 function remHTML(r,editable){const bits=remBits(r);
-  return `<div class="rem ${fupDue(r)?'due':''}" style="${r.kind==='pay'?'border-color:#1d6b3a':''}"><b>${esc(r.status||'Remark')}</b>${r.brand?' <span class="tag">'+esc(bn(r.brand))+'</span>':''}${bits.length?' · '+esc(bits.join(' · ')):''}${r.text?'<br>'+esc(r.text):''}<div class="meta">${esc(r.src==='office'?'Office entry':(r.by||''))} · ${esc(dtm(r.at))}${r.editedAt?' · edited '+esc(dtm(r.editedAt)):''}${r.kind==='pay'&&r._dup?' · <b style="color:var(--red)">⚠ possible duplicate</b>':''}${editable&&r.src!=='office'?` · <a href="#" data-redit="${esc(r.id)}">✎ Edit</a>`:''}</div></div>`}
-function remTag(g){const r=remarksOf(g)[0];if(!r)return '';return `<span class="tag ${fupDue(r)?'xr':r.kind==='pay'?'s':''}">${fupDue(r)?'Follow-up due · ':''}${esc(r.status||'Remark')}${r.amt?' '+esc(inr(r.amt)):''} · ${esc(dtm(r.at).split(',')[0])}</span>`}
+  return `<div class="rem ${fupDue(r)?'due':''}" style="${r.kind==='pay'?'border-color:#1d6b3a':''}"><b>${esc(r.kind==='pay'?'Payment received':(r.status==='Call remark'?'Call remark':(r.status||'Remark')))}</b>${r.brand?' <span class="tag">'+esc(bn(r.brand))+'</span>':''}${bits.length?' · '+esc(bits.join(' · ')):''}${r.text?'<br>'+esc(r.text):''}<div class="meta">${r.kind==='pay'?'Entered by <b>'+esc(whoSrc(r))+'</b>':esc(r.by||'')} · ${esc(dtm(r.at))}${r.editedAt?' · edited '+esc(dtm(r.editedAt)):''}${r.kind==='pay'&&r._dup?' · <b style="color:var(--red)">⚠ possible duplicate</b>':''}${editable&&r.src!=='office'&&(!fWho||!r.by||r.by===fWho)?` · <a href="#" data-redit="${esc(r.id)}">✎ Edit</a>`:''}</div></div>`}
+function remTag(g){const r=remarksOf(g)[0];if(!r)return '';return `<span class="tag ${fupDue(r)?'xr':r.kind==='pay'?'s':''}">${fupDue(r)?'Follow-up due · ':''}${esc(r.kind==='pay'?'Paid':(r.status||'Remark'))}${r.kind==='pay'&&r.amt?' '+esc(inr(r.amt)):''} · ${esc(dtm(r.at).split(',')[0])}</span>`}
 function billsHTML(g,br){const F=fullData(g,br&&br!=='ALL'?{brand:br,skipExcl:true}:{skipExcl:true}),od=S.settings.od;let o='';
   for(const b of byBrand(F,g)){const bo=b.led.reduce((a,x)=>a+x.oa,0),bd=b.led.reduce((a,x)=>a+x.da,0);
     o+=`<h3 style="margin:14px 0 4px;font-size:16px">${esc(b.firm)} · ${esc(b.brand)}</h3>`;
@@ -791,29 +801,35 @@ function billsHTML(g,br){const F=fullData(g,br&&br!=='ALL'?{brand:br,skipExcl:tr
     o+=`<p class="note" style="text-align:right;margin:4px 0"><b style="color:var(--ink)">${esc(b.brand)}</b> · Overdue ${inr(bo)} · Due ${inr(bd)} · Total ${inr(bo+bd)}</p>`}
   const rc=recvOf(g,br);
   return o+`<div class="bar" style="justify-content:space-between;background:var(--pn);padding:10px;border-radius:8px"><span>Total OS <b>${inr(F.amt)}</b></span><span style="background:var(--y);color:#101418;padding:2px 8px;border-radius:4px">Overdue <b>${inr(F.oa)}</b></span><span>Due ${inr(F.da)}</span>${rc?`<span style="color:#1d6b3a">Received ${inr(rc)} → Net <b>${inr(Math.max(0,F.amt-rc))}</b></span>`:''}</div>`}
-function formHTML(r){const st=r?r.status:'';const pay=PAYS.includes(st);
+const brsOf=g=>[...new Set(fullData(g,{skipExcl:true}).led.map(l=>l.l.brandCode))];
+function formHTML(r,kind,g){const pay=kind==='pay';const brs=g?brsOf(g):[];const needBr=pay&&!r&&(!fBr||fBr==='ALL')&&brs.length>1;
   return `<div class="rf" style="background:var(--pn);border-radius:10px;padding:10px;margin-top:8px">
-  <div class="grid2"><label class="f">Status<select class="r_st"><option value="">– choose –</option><optgroup label="Payment">${PAYS.map(s=>`<option ${s===st?'selected':''}>${s}</option>`).join('')}</optgroup><optgroup label="Follow-up">${NOTES.map(s=>`<option ${s===st?'selected':''}>${s}</option>`).join('')}</optgroup></select></label>
-  <label class="f"><span class="l_amt">${pay?'Payment amount (₹)':'Promised amount (₹)'}</span><input type="number" class="r_amt" inputmode="numeric" min="0" value="${r&&r.amt?r.amt:''}"></label>
-  <label class="f"><span class="l_dt">${pay?'Payment / cheque date':'Promised date'}</span><input type="date" class="r_dt" value="${r?esc(r.date):''}"></label>
-  <label class="f r_fuw" ${st==='Full payment received'?'hidden':''}>Next follow-up<input type="date" class="r_fu" value="${r?esc(r.fup||''):''}"></label></div>
-  <label class="f" style="margin-top:8px">Remark<textarea class="r_tx" rows="2" style="font:16px Manrope,sans-serif;padding:10px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--ink)">${r?esc(r.text||''):''}</textarea></label>
+  ${pay?`<p style="margin:0 0 6px;font-weight:800">${r?'Edit payment':'Payment received'}</p><div class="grid2">
+  <label class="f">Amount received (₹)<input type="number" class="r_amt" inputmode="numeric" min="0" value="${r&&r.amt?r.amt:''}"></label>
+  <label class="f">Payment date<input type="date" class="r_dt" value="${r?esc(r.date):todayISO()}"></label>
+  ${needBr?`<label class="f">Brand<select class="r_br">${brs.map(b=>`<option value="${esc(b)}">${esc(bn(b))}</option>`).join('')}</select></label>`:''}</div>
+  <label class="f" style="margin-top:8px">Note (optional – cheque no., UPI ref)<input type="text" class="r_tx" value="${r?esc(r.text||''):''}"></label>`
+  :`<p style="margin:0 0 6px;font-weight:800">${r?'Edit call remark':'Call remark'} <span class="note" style="font-weight:600">· date &amp; time saved automatically</span></p>
+  <label class="f">Remark<textarea class="r_tx" rows="3" style="font:16px Manrope,sans-serif;padding:10px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--ink)">${r?esc(r.text||''):''}</textarea></label>
+  <label class="f" style="margin-top:8px;max-width:220px">Next follow-up (optional)<input type="date" class="r_fu" value="${r?esc(r.fup||''):''}"></label>`}
   <p class="note r_msg" style="color:var(--red);margin:4px 0"></p>
-  <div class="acts" style="margin:4px 0"><button class="btn r_save">${r?'Save changes':'Save remark'}</button><button class="btn o r_cancel">Cancel</button></div></div>`}
-function bindForm(root,g,rec,done){const q=s=>root.querySelector(s);
-  const sync=()=>{const st=q('.r_st').value,pay=PAYS.includes(st);q('.l_amt').textContent=pay?'Payment amount (₹)':'Promised amount (₹)';q('.l_dt').textContent=pay?'Payment / cheque date':'Promised date';q('.r_fuw').hidden=st==='Full payment received';
-    if(st==='Full payment received'&&!q('.r_amt').value){q('.r_amt').value=Math.round(Math.max(0,fullData(g,fBr&&fBr!=='ALL'?{brand:fBr,skipExcl:true}:{skipExcl:true}).amt-recvOf(g,fBr)))}if(pay&&!q('.r_dt').value)q('.r_dt').value=todayISO()};
-  q('.r_st').onchange=sync;q('.r_cancel').onclick=e=>{e.preventDefault();done(false)};
-  q('.r_save').onclick=async e=>{e.preventDefault();const st=q('.r_st').value,tx=q('.r_tx').value.trim(),amt=+q('.r_amt').value||0,pay=PAYS.includes(st);
-    if(!st&&!tx){q('.r_msg').textContent='Choose a status or write a remark.';return}
-    if(pay&&!amt){q('.r_msg').textContent='Enter the payment amount.';return}
-    if(pay){const dt=q('.r_dt').value||todayISO(),br=fBr&&fBr!=='ALL'?fBr:'';const d=dupOf(g,br,amt,dt,rec&&rec.id);const ck=amt+'|'+dt;if(d&&root.dataset.ck!==ck){root.dataset.ck=ck;q('.r_msg').textContent='⚠ '+inr(d.amt)+' on '+dmy(pdate(d))+' already entered by '+whoSrc(d)+'. Tap Save again to save anyway.';return}}
+  <div class="acts" style="margin:4px 0"><button class="btn r_save">${r?'Save changes':pay?'Save payment':'Save remark'}</button><button class="btn o r_cancel">Cancel</button></div></div>`}
+function bindForm(root,g,rec,done,kind){const q=s=>root.querySelector(s);const pay=kind==='pay';
+  q('.r_cancel').onclick=e=>{e.preventDefault();done(false)};
+  q('.r_save').onclick=async e=>{e.preventDefault();const tx=q('.r_tx').value.trim();let body;
+    if(pay){const amt=+q('.r_amt').value||0,dt=q('.r_dt').value||todayISO();
+      const br=rec?(rec.brand||''):(q('.r_br')?q('.r_br').value:(fBr&&fBr!=='ALL'?fBr:(brsOf(g)[0]||'')));
+      if(!amt){q('.r_msg').textContent='Enter the amount received.';return}
+      if(dt>todayISO()){q('.r_msg').textContent='Payment date cannot be in the future.';return}
+      const asOf=asOfBr(br||'ALL');if(dt<=asOf){q('.r_msg').textContent='Date is on or before the OS report date ('+dmy(asOf)+') – already in the ledger.';return}
+      const d=dupOf(g,br,amt,dt,rec&&rec.id);const ck=amt+'|'+dt;if(d&&root.dataset.ck!==ck){root.dataset.ck=ck;q('.r_msg').textContent='⚠ '+inr(d.amt)+' on '+dmy(pdate(d))+' already entered by '+whoSrc(d)+'. Tap Save again to save anyway.';return}
+      body={status:'Payment received',amt,date:dt,fup:'',text:tx,brand:br}}
+    else{if(!tx){q('.r_msg').textContent='Write the remark.';return}body={status:'Call remark',amt:0,date:'',fup:q('.r_fu').value||'',text:tx}}
     if(!fbRef){q('.r_msg').textContent='Not connected – try again.';return}
-    const body={status:st,amt,date:q('.r_dt').value||'',fup:st==='Full payment received'?'':(q('.r_fu').value||''),text:tx};
     q('.r_save').disabled=true;
     try{if(rec){await fbRef.child('remarks/'+rec.id).update({...body,pamt:null,pdate:null,editedAt:firebase.database.ServerValue.TIMESTAMP,editedBy:fWho})}
-      else await fbRef.child('remarks').push({...body,codes:g.codes,name:g.name,brand:fBr&&fBr!=='ALL'?fBr:'',by:fWho,at:firebase.database.ServerValue.TIMESTAMP});
-      toast(rec?'Remark updated':'Remark saved');done(true)}catch(err){q('.r_msg').textContent='Could not save: '+(err.message||err);q('.r_save').disabled=false}};
+      else await fbRef.child('remarks').push({brand:fBr&&fBr!=='ALL'?fBr:'',...body,codes:g.codes,name:g.name,src:'field',by:fWho,at:firebase.database.ServerValue.TIMESTAMP});
+      toast(pay?(rec?'Payment updated':'Payment '+inr(body.amt)+' saved'):(rec?'Remark updated':'Remark saved'));done(true)}catch(err){q('.r_msg').textContent='Could not save: '+(err.message||err);q('.r_save').disabled=false}};
 }
 function renderField(){
   document.body.classList.add('fieldmode');$('#ttl').textContent='Field remarks';
@@ -835,17 +851,17 @@ function renderField(){
   const rows=base.filter(x=>FF[fF](x)&&(!fq||x.g.name.toLowerCase().includes(fq))).sort((a,b)=>b.F.oa-a.F.oa||b.F.amt-a.F.amt);
   const tOS=base.reduce((a,x)=>a+x.F.amt,0),tRc=base.reduce((a,x)=>a+Math.min(x.rc,x.F.amt),0),tEx=base.reduce((a,x)=>a+x.ex,0);
   $('#main').innerHTML=`<div class="bar"><span class="note" style="margin:0">Signed in as</span><b>${esc(fWho)}</b><button class="btn o" id="fchg" style="min-height:36px;padding:6px 12px">Change</button><button class="btn o" id="fref" style="min-height:36px;padding:6px 12px">⟳ Refresh</button></div>
-  <div class="kpis" style="margin:6px 0 14px"><div class="k"><span>Total OS</span><b>${inr(tOS)}</b></div><div class="k" style="border-color:#1d6b3a"><span>Received / cheque</span><b style="color:#1d6b3a">${inr(tRc)}</b></div><div class="k hl"><span>Net OS</span><b>${inr(tOS-tRc)}</b></div><div class="k"><span>Expected (promised)</span><b>${inr(tEx)}</b></div></div>
+  <div class="kpis" style="margin:6px 0 14px"><div class="k"><span>Total OS</span><b>${inr(tOS)}</b></div><div class="k" style="border-color:#1d6b3a"><span>Payment received</span><b style="color:#1d6b3a">${inr(tRc)}</b></div><div class="k hl"><span>Net OS</span><b>${inr(tOS-tRc)}</b></div></div>
   <div class="filters">${brOpts.length>1?`<div class="frow"><span class="fl">Brand</span><div class="chips">${brOpts.map(c=>`<button class="chip" data-fb="${esc(c)}" aria-pressed="${fBr===c}">${c==='ALL'?'All brands':esc(bn(c))}</button>`).join('')}</div></div>`:''}
   ${multi?`<div class="frow"><span class="fl">Salons</span><div class="chips"><button class="chip" data-fas="mine" aria-pressed="${fAs==='mine'}">${reps[0]===fWho?'Mine + unassigned':'Mine'}<span class="cnt">${L.filter(AS.mine).length}</span></button><button class="chip" data-fas="all" aria-pressed="${fAs==='all'}">All ${esc(bn(fBr))}<span class="cnt">${L.length}</span></button></div></div>`:''}
   <div class="frow"><span class="fl">Find</span><div class="srch"><input type="search" id="fq" placeholder="Search salon" value="${esc(fq)}"></div></div>
   <div class="frow"><span class="fl">Show</span><div class="chips">${[['all','All'],['od','Overdue 30+'],['fup','Follow-up due'],['rem','With remarks'],['paid','Payment received'],['none','No remark yet']].map(([k,l])=>`<button class="chip" data-ff="${k}" aria-pressed="${fF===k}">${l}<span class="cnt">${base.filter(FF[k]).length}</span></button>`).join('')}</div></div></div>
   <div class="list">${rows.map(x=>{const k=esc(x.g.key),r=x.last;return `<div class="row" style="display:block;cursor:default;padding:12px 4px">
     <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px"><span><span class="n">${esc(x.g.name)}</span><br><span class="m"><span class="tag ${x.mx>=50?'d':''}">${x.mx} days oldest</span>${dupTag(x.g)}${fBr==='ALL'?[...new Set(x.F.led.map(l=>bn(l.l.brandCode)))].map(b=>`<span class="tag">${esc(b)}</span>`).join(''):''}</span></span>
-    <span class="a">${inr(x.F.oa)}<br><span class="m">of ${inr(x.F.amt)} OS</span>${x.rc?`<br><span class="m" style="color:#1d6b3a">−${inr(x.rc)} → ${inr(Math.max(0,x.F.amt-x.rc))}</span>`:''}</span></div>
+    <span class="a">${inr(x.F.oa)}<br><span class="m">of ${inr(x.F.amt)} OS</span>${x.rc?`<br><span class="m" style="color:#1d6b3a">−${inr(x.rc)} → ${inr(Math.max(0,x.F.amt-x.rc))}</span><br><span class="m" style="font-size:12px">${esc(payBy(x.g,fBr))}</span>`:''}</span></div>
     ${multi?`<label class="note" style="display:flex;align-items:center;gap:8px;margin:6px 0">Salesperson <select data-asg="${k}" style="min-height:36px;padding:4px 8px;font-size:14px"><option value="">– unassigned –</option>${reps.map(n=>`<option ${n===x.as?'selected':''}>${esc(n)}</option>`).join('')}</select></label>`:''}
     ${r?remHTML(r,true):'<p class="note" style="margin:6px 0">No remark yet.</p>'}
-    <div class="acts" style="margin:4px 0"><button class="btn" data-fadd="${k}" style="min-height:36px;padding:6px 12px">+ Remark</button><button class="btn o" data-fg="${k}" style="min-height:36px;padding:6px 12px">Details${x.Rm.length>1?' · '+x.Rm.length+' remarks':''}</button></div>
+    <div class="acts" style="margin:4px 0"><button class="btn" data-fpay="${k}" style="min-height:36px;padding:6px 12px;background:#1d6b3a;border-color:#1d6b3a">+ Payment recd</button><button class="btn o" data-fadd="${k}" style="min-height:36px;padding:6px 12px">+ Call remark</button><button class="btn o" data-fg="${k}" style="min-height:36px;padding:6px 12px">Details${x.Rm.length>1?' · '+x.Rm.length+' remarks':''}</button></div>
     <div data-fslot="${k}"></div></div>`}).join('')||'<p class="empty">No salons match.</p>'}</div>`;
   $('#fchg').onclick=()=>{fWho='';fBr=null;try{localStorage.removeItem('salonos_field')}catch(e){}renderField()};$('#fref').onclick=()=>location.reload();
   $('#fq').oninput=e=>{fq=e.target.value.toLowerCase();const p=e.target.selectionStart;renderField();const n=$('#fq');n.focus();n.setSelectionRange(p,p)};
@@ -854,19 +870,21 @@ function renderField(){
   document.querySelectorAll('[data-fas]').forEach(b=>b.onclick=()=>{fAs=b.dataset.fas;renderField()});
   document.querySelectorAll('[data-fg]').forEach(b=>b.onclick=()=>openField(b.dataset.fg));
   document.querySelectorAll('[data-asg]').forEach(s=>s.onchange=async()=>{const g=groups.find(z=>z.key===s.dataset.asg);if(!g||!fbRef)return;try{await fbRef.child('assign/'+fBr+'/'+akey(g.key)).set(s.value||null);toast(s.value?'Assigned to '+s.value:'Unassigned')}catch(e){toast('Could not save')}});
-  const openForm=(key,rec)=>{const g=groups.find(z=>z.key===key);const slot=document.querySelector(`[data-fslot="${CSS.escape(key)}"]`);if(!g||!slot)return;fOpenRow=key;slot.innerHTML=formHTML(rec);bindForm(slot,g,rec,()=>{fOpenRow=null;slot.innerHTML='';renderField()})};
-  document.querySelectorAll('[data-fadd]').forEach(b=>b.onclick=()=>openForm(b.dataset.fadd,null));
-  document.querySelectorAll('#main [data-redit]').forEach(a=>a.onclick=e=>{e.preventDefault();const id=a.dataset.redit;const row=a.closest('.row');const key=row&&row.querySelector('[data-fadd]').dataset.fadd;const g=groups.find(z=>z.key===key);const rec=g&&remarksOf(g).find(r=>r.id===id);if(rec)openForm(key,rec)});
+  const openForm=(key,rec,kind)=>{const g=groups.find(z=>z.key===key);const slot=document.querySelector(`[data-fslot="${CSS.escape(key)}"]`);if(!g||!slot)return;fOpenRow=key;slot.innerHTML=formHTML(rec,kind,g);bindForm(slot,g,rec,()=>{fOpenRow=null;slot.innerHTML='';renderField()},kind)};
+  document.querySelectorAll('[data-fadd]').forEach(b=>b.onclick=()=>openForm(b.dataset.fadd,null,'note'));
+  document.querySelectorAll('[data-fpay]').forEach(b=>b.onclick=()=>openForm(b.dataset.fpay,null,'pay'));
+  document.querySelectorAll('#main [data-redit]').forEach(a=>a.onclick=e=>{e.preventDefault();const id=a.dataset.redit;const row=a.closest('.row');const key=row&&row.querySelector('[data-fadd]').dataset.fadd;const g=groups.find(z=>z.key===key);const rec=g&&remarksOf(g).find(r=>r.id===id);if(rec)openForm(key,rec,rec.kind)});
 }
 let fOpen=null;
 function openField(key){const g=groups.find(x=>x.key===key);if(!g)return;fOpen=key;const Rm=remarksOf(g,fBr);
   $('#panel').innerHTML=`<button class="x" id="close" aria-label="Close">×</button><h2>${esc(g.name)}</h2>
   ${billsHTML(g,fBr)}
-  <h3 style="margin:18px 0 6px">Add remark</h3><div id="pform"></div>
-  <h3 style="margin:18px 0 6px">Remarks history (${Rm.length})</h3>${Rm.map(r=>remHTML({...r,_dup:dupIds(g).has(r.id)},true)).join('')||'<p class="note">No remarks yet.</p>'}`;
+  <div class="acts" style="margin:18px 0 0"><button class="btn" id="pk_pay" style="background:#1d6b3a;border-color:#1d6b3a">+ Payment recd</button><button class="btn o" id="pk_note">+ Call remark</button></div><div id="pform"></div>
+  <h3 style="margin:18px 0 6px">Payments &amp; call remarks (${Rm.length})</h3>${Rm.map(r=>remHTML({...r,_dup:dupIds(g).has(r.id)},true)).join('')||'<p class="note">No remarks yet.</p>'}`;
   $('#sheet').classList.add('on');$('#close').onclick=()=>{fOpen=null;closeSheet();renderField()};
-  const pf=$('#pform');const mk=rec=>{pf.innerHTML=formHTML(rec);bindForm(pf,g,rec,saved=>{if(saved)openField(key);else{pf.innerHTML='';mk(null)}})};mk(null);
-  document.querySelectorAll('#panel [data-redit]').forEach(a=>a.onclick=e=>{e.preventDefault();const rec=Rm.find(r=>r.id===a.dataset.redit);if(rec){mk(rec);pf.scrollIntoView({behavior:'smooth'})}});
+  const pf=$('#pform');const mk=(rec,kind)=>{pf.innerHTML=formHTML(rec,kind,g);bindForm(pf,g,rec,saved=>{if(saved)openField(key);else pf.innerHTML=''},kind)};
+  $('#pk_pay').onclick=()=>mk(null,'pay');$('#pk_note').onclick=()=>mk(null,'note');
+  document.querySelectorAll('#panel [data-redit]').forEach(a=>a.onclick=e=>{e.preventDefault();const rec=Rm.find(r=>r.id===a.dataset.redit);if(rec){mk(rec,rec.kind);pf.scrollIntoView({behavior:'smooth'})}});
 }
 async function startField(){
   document.body.classList.add('fieldmode');renderField();
@@ -1030,9 +1048,9 @@ async function mbFileData(f){const u=await readURL(f);if(dataBytes(u)<=DOC_MAX&&
   if(/^image\//.test(f.type))return {data:await shrinkImage(u),note:'photo reduced'};
   if(f.type==='application/pdf'||/\.pdf$/i.test(f.name))return {data:await shrinkPDF(f),note:'PDF reduced (pages saved as images)'};
   throw new Error('File is over 500 KB – save it as PDF or photo, or reduce it first')}
-async function mbOpenDoc(k){try{const s=await mbRef.child('docs/'+k).once('value');const v=s.val();if(!v){toast('Document not found');return}
+async function mbOpenDoc(k,dl){try{const s=await mbRef.child('docs/'+k).once('value');const v=s.val();if(!v){toast('Document not found');return}
   const b=await (await fetch(v.data)).blob();const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.target='_blank';
-  if(!/^image\/|pdf/.test(v.mime))a.download=v.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}catch(err){toast('Could not open: '+(err.message||err))}}
+  if(dl||!/^image\/|pdf/.test(v.mime))a.download=v.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}catch(err){toast('Could not open: '+(err.message||err))}}
 async function mbXLSX(){if(!window.XLSX)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js')}
 const xlDate=v=>{if(v==null||v==='')return '';if(v instanceof Date)return v.getFullYear()+'-'+String(v.getMonth()+1).padStart(2,'0')+'-'+String(v.getDate()).padStart(2,'0');
   if(typeof v==='number'){const d=new Date(Math.round((v-25569)*864e5));return d.toISOString().slice(0,10)}
@@ -1106,12 +1124,12 @@ async function mbPDF(){const L=mbLedger(),T=mbTotals(),R={halign:'right'};
     head:['Date','CN date','Particulars','Remarks','Dr – expense','Cr – '+BOOK.name+' CN','Balance'],body,foot:['','','Total','',pN(T.exp),pN(T.inc),pN(T.bal)],
     cols:{0:{cellWidth:52},1:{cellWidth:52},2:{cellWidth:230},3:{cellWidth:200},4:R,5:R,6:R},file:BOOK.name+'_budget_ledger_'+todayISO()+'.pdf'})}
 async function nocPDF(){const qq=nocF.q.toLowerCase(),R={halign:'right'};
-  const rows=nocList().filter(x=>(nocF.st==='all'||(nocF.st==='open'?nocOpen(x):!nocOpen(x)))&&(!qq||[x.ty,x.ref,x.items,x.st,x.cn,x.rem].join(' ').toLowerCase().includes(qq))).sort((a,b)=>a.d.localeCompare(b.d));
+  const rows=nocList().filter(x=>(nocF.st==='all'||(nocF.st==='open'?nocOpen(x):!nocOpen(x)))&&(!qq||[x.id,x.ty,x.ref,x.items,x.st,x.cn,x.rem].join(' ').toLowerCase().includes(qq))).sort((a,b)=>a.d.localeCompare(b.d));
   const tot=rows.reduce((a,x)=>a+(+x.amt||0),0),open=rows.filter(nocOpen);
   const lab={open:'Open claims',done:'Settled claims',all:'All claims'}[nocF.st]||'Claims';
   await makePDF({title:'Marico NOC tracker',sub:lab+(nocF.q?' matching "'+nocF.q+'"':'')+' · '+rows.length+' claims',kpis:[['Claims in this report',String(rows.length)],['Still open',String(open.length)],['Value (where known)','Rs. '+pN(tot)]],
-    head:['Date','Claim type','Invoice / PRN / ref','Items / details','Value','Status','Marico CN','Remarks'],body:rows.map(x=>[dmy(x.d),x.ty||'',x.ref||'',x.items||'',+x.amt?pN(x.amt):'',x.st||'',(x.cn||'')+(x.cnd?'\ndt '+dmy(x.cnd):''),x.rem||'']),
-    foot:['','','','Total',pN(tot),'','',''],cols:{0:{cellWidth:50},1:{cellWidth:70},2:{cellWidth:90},3:{cellWidth:150},4:{...R,cellWidth:62},5:{cellWidth:62},6:{cellWidth:75}},file:'Marico_NOC_'+(nocF.st||'all')+'_'+todayISO()+'.pdf'})}
+    head:['No.','Date','Claim type','Invoice / PRN / ref','Items / details','Value','Status','Marico CN','Remarks'],body:rows.map(x=>[nocNo(x),dmy(x.d),x.ty||'',x.ref||'',x.items||'',+x.amt?pN(x.amt):'',x.st||'',(x.cn||'')+(x.cnd?'\ndt '+dmy(x.cnd):''),x.rem||'']),
+    foot:['','','','','Total',pN(tot),'','',''],cols:{0:{cellWidth:30},1:{cellWidth:48},2:{cellWidth:66},3:{cellWidth:88},4:{cellWidth:140},5:{...R,cellWidth:60},6:{cellWidth:60},7:{cellWidth:72}},file:'Marico_NOC_'+(nocF.st||'all')+'_'+todayISO()+'.pdf'})}
 async function miPDF(){let bal=0,cr=0,dr=0;const R={halign:'right'};
   const body=miscList().map(x=>{cr+=+x.cr||0;dr+=+x.dr||0;bal+=(+x.cr||0)-(+x.dr||0);return[dmy(x.d),x.txt+(x.ty||x.doc?'\n'+[x.ty,x.doc].filter(Boolean).join(' · '):''),x.rem||'',+x.dr?pN(x.dr):'',+x.cr?pN(x.cr):'',pN(bal)]});
   await makePDF({title:'Marico misc ledger income',sub:'Marico ledger credits and debits not in the CSNG CN/DN dump',kpis:[['Credits','Rs. '+pN(cr)],['Debits','Rs. '+pN(dr)],['Net misc income','Rs. '+pN(cr-dr)]],
@@ -1142,28 +1160,90 @@ let NOC={items:{},loaded:false},nocF={st:'open',q:''};
 const NOC_TYPES=['Budget claim','Shortage','Damage','Saleable return','Low shelf life return','Wrong MRP return','Non-moving return','Invoice cancellation','L&D','Other'];
 const NOC_ST=['CN pending','Replacement pending','Approval pending','Partly settled','To verify','CN received','Replacement received','Resolved'];
 const nocOpen=x=>!['CN received','Replacement received','Resolved'].includes(x.st);
-const nocList=()=>Object.keys(NOC.items).map(k=>({...NOC.items[k],id:k})).filter(x=>x&&x.d);
+const nocNo=x=>String(x.id||'').toUpperCase(),nocNextId=()=>'x'+(Math.max(0,...Object.keys(NOC.items).map(k=>/^x\d+$/.test(k)?+k.slice(1):0))+1),nocList=()=>Object.keys(NOC.items).map(k=>({...NOC.items[k],id:k})).filter(x=>x&&x.d);
 function nocConnect(){if(!mbRef)return;mbRef.child('noc').on('value',s=>{NOC.items=s.val()||{};NOC.loaded=true;if(view==='noc'){if(!$('#sheet').classList.contains('on'))render();else headerMB()}})}
 function headerNOC(){const L=nocList(),o=L.filter(nocOpen);const ov=o.reduce((a,x)=>a+(+x.amt||0),0);
   $('#asof').textContent=NOC.loaded?L.length+' claims · NOC tracker (Rahul, 04-12-26) + mail / Marico ledger additions':'Loading…';
   $('#kpis').innerHTML=`<div class="k"><span>Open claims</span><b>${o.length}</b></div><div class="k hl"><span>Open value (known)</span><b>${inr(ov)}</b></div><div class="k"><span>Settled</span><b>${L.length-o.length}</b></div><div class="k"><span>Value not known</span><b>${o.filter(x=>!(+x.amt)).length}</b></div>`}
+function docCell(docs){const e=Object.entries(docs||{});if(!e.length)return '<span class="note">—</span>';
+  return e.map(([k,n])=>`<div class="dl"><button class="chip" data-ov="${esc(k)}" title="View ${esc(n)}">📄 ${esc(n.replace(/\.[a-z0-9]+$/i,''))}</button><button class="chip" data-ow="${esc(k)}" title="Download ${esc(n)}" aria-label="Download ${esc(n)}">⬇</button></div>`).join('')}
+
+const nccD=iso=>iso.slice(8,10)+'-'+iso.slice(5,7)+'-'+iso.slice(0,4);const nccFY=iso=>{const y=+iso.slice(0,4),m=+iso.slice(5,7),s=m>=4?y:y-1;return s+'-'+(s+1)};
+const nccQ=iso=>['Jan-Mar','Jan-Mar','Jan-Mar','Apr-Jun','Apr-Jun','Apr-Jun','Jul-Sep','Jul-Sep','Jul-Sep','Oct-Dec','Oct-Dec','Oct-Dec'][+iso.slice(5,7)-1];
+const nccQN=iso=>({'Apr-Jun':1,'Jul-Sep':2,'Oct-Dec':3,'Jan-Mar':4})[nccQ(iso)];
+const nccMon=iso=>['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+iso.slice(5,7)-1]+'-'+iso.slice(2,4);
+function nccLastQEnd(){const t=todayISO(),y=+t.slice(0,4),m=+t.slice(5,7);const ends=[[y-1,12,31],[y,3,31],[y,6,30],[y,9,30]];let r=ends[0];for(const e of ends)if(e[1]<m)r=e;return r[0]+'-'+String(r[1]).padStart(2,'0')+'-'+String(r[2]).padStart(2,'0')}
+function nccBrand(x){const t=[x.ty,x.ref,x.items].join(' ');const B=[['Saffola',/saffola|saff\b|oodles|masala oats/i],['Parachute Advansed',/parachute adv|padv|pa adv|advansed/i],['Parachute',/parachute/i],['Set Wet',/set ?wet/i],['Nihar',/nihar|\bnhr\b/i],['Livon',/livon/i],['Hair & Care',/hair ?& ?care|h&c/i],['Mediker',/mediker/i],['Beardo',/beardo/i],['Kaya',/kaya/i]];const f=B.filter(b=>b[1].test(t)).map(b=>b[0]);return f.length===1?f[0]:(f.length?'Multiple':'Multiple')}
+function nccOpen(){const asOn=nccLastQEnd();const st={asOn,dt:todayISO(),nil:false,sel:{}};
+  const open=()=>nocList().filter(nocOpen).sort((a,b)=>a.d.localeCompare(b.d));
+  const defSel=()=>{st.sel={};for(const x of open())st.sel[x.id]=x.d<=st.asOn};defSel();
+  $('#panel').innerHTML=`<button class="x" id="close" aria-label="Close">×</button><h2>Marico No Claims Certificate (NCC)</h2>
+  <p class="note">Marico's quarterly NCC format (as shared by Partha). Pick the quarter closing date – the quarter, financial year and "prior and up to" date in the letter follow from it.</p>
+  <div class="grid2" style="margin-top:10px">
+   <label class="f">Quarter closing date (as on)<input type="date" id="c_as" value="${asOn}"></label>
+   <label class="f">Letter date<input type="date" id="c_dt" value="${st.dt}"></label></div>
+  <div class="chips" style="margin:10px 0"><button class="chip" data-cm="0" aria-pressed="true">With pending claims (conditional NCC)</button><button class="chip" data-cm="1" aria-pressed="false">NIL NCC</button></div>
+  <p class="note" id="c_q"></p><div id="c_list"></div>
+  <div class="acts"><button class="btn" id="c_go">Download NCC PDF</button><button class="btn o" id="c_cancel">Cancel</button></div>`;
+  $('#sheet').classList.add('on');$('#close').onclick=$('#c_cancel').onclick=closeSheet;
+  const draw=()=>{$('#c_q').textContent=`Q${nccQN(st.asOn)} – (${nccFY(st.asOn)}) · claims up to ${dmy(st.asOn)}`;
+    if(st.nil){$('#c_list').innerHTML='<p class="note">NIL NCC – Annexure 1 will show "Nill" and 0.00, as in Partha\'s format.</p>';return}
+    const L=open();$('#c_list').innerHTML=`<p class="note">Open claims from the NOC tab. Claims raised after the closing date are unticked (they belong to the next quarter). Brand and remarks print in Annexure 1 and are remembered for next time.</p>
+    <div style="overflow-x:auto"><table><thead><tr><th></th><th>No.</th><th>Date</th><th>Type</th><th class="r">Value</th><th>Brand</th><th>Remarks in Annexure 1</th></tr></thead><tbody>${L.map(x=>`<tr><td><input type="checkbox" data-cs="${esc(x.id)}" ${st.sel[x.id]?'checked':''}></td><td><b>${esc(nocNo(x))}</b></td><td style="white-space:nowrap">${dmy(x.d)}</td><td>${esc(x.ty)}</td><td class="r" style="white-space:nowrap">${+x.amt?inr(x.amt):'—'}</td>
+     <td><input type="text" data-cb="${esc(x.id)}" value="${esc(x.nb||nccBrand(x))}" style="min-width:110px"></td><td><textarea data-cr="${esc(x.id)}" rows="2" style="min-width:260px;width:100%">${esc(x.nr||('NOC '+nocNo(x)+' · '+(x.ref||'')).slice(0,180))}</textarea></td></tr>`).join('')}</tbody></table></div><p class="note" id="c_tot"></p>`;tot()};
+  const tot=()=>{const L=open().filter(x=>st.sel[x.id]);const t=$('#c_tot');if(t)t.textContent=L.length+' claims · total '+inr(L.reduce((a,x)=>a+(+x.amt||0),0))};
+  draw();
+  $('#c_as').onchange=e=>{if(e.target.value){st.asOn=e.target.value;defSel();draw()}};$('#c_dt').onchange=e=>{st.dt=e.target.value||todayISO()};
+  $('#panel').querySelectorAll('[data-cm]').forEach(b=>b.onclick=()=>{st.nil=b.dataset.cm==='1';$('#panel').querySelectorAll('[data-cm]').forEach(c=>c.setAttribute('aria-pressed',String(c===b)));draw()});
+  $('#c_list').onchange=e=>{const c=e.target.closest('[data-cs]');if(c){st.sel[c.dataset.cs]=c.checked;tot()}};
+  $('#c_go').onclick=async()=>{let rows=[];
+    if(!st.nil){const L=open().filter(x=>st.sel[x.id]);if(!L.length){toast('Tick at least one claim, or choose NIL NCC');return}
+      for(const x of L){const nb=($(`[data-cb="${x.id}"]`).value||'').trim(),nr=($(`[data-cr="${x.id}"]`).value||'').trim();rows.push({x,nb,nr});
+        if(mbRef&&(nb!==(x.nb||'')||nr!==(x.nr||'')))try{mbRef.child('noc/'+x.id).update({nb,nr}).catch(()=>{})}catch(e){}}}
+    await nccPDF({asOn:st.asOn,dt:st.dt,nil:st.nil,rows})}}
+async function nccPDF({asOn,dt,nil,rows}){try{toast('Making the NCC…');await pdfLibs();
+  const doc=new jspdf.jsPDF({unit:'pt',format:'a4'});const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),L=56,R=W-56;
+  const qt=`Q${nccQN(asOn)} - ( ${nccFY(asOn)} )`;
+  const foot=()=>{doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(110);doc.text('Marico Information classification: Official',20,H-14);doc.setTextColor(0)};
+  const head=t=>{doc.setFont('helvetica','bold');doc.setFontSize(12);['SANYA PHARMA','14211',t].forEach((s,i)=>doc.text(s,W/2,52+i*18,{align:'center'}))};
+  const sign=y=>{doc.setFont('helvetica','normal');doc.setFontSize(9.5);['Name of the entity of the distributor:  SANYA PHARMA','Date & Signature','Designation of the person who is signing on behalf of the entity','Stamp of the entity'].forEach((s,i)=>doc.text(s,L+10,y+i*24))};
+  head('NO CLAIMS CERTIFICATE  - '+qt);
+  doc.setFont('helvetica','bold');doc.setFontSize(9);doc.text('To,',L,118);doc.text('Date:',R-110,118);doc.setFont('helvetica','normal');doc.text(nccD(dt),R-80,118);doc.setFontSize(8);doc.text('Marico Limited.',L,131);
+  doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.text('Attn: Divisional Commercial Manager',L,156);doc.text('Subject:No Claims Certificate (“NCC”) against Marico Limited.',L,170);
+  doc.setFont('helvetica','normal');doc.setFontSize(10);
+  const P=['We had entered into an Agreement to Stock & Re-Distribute, Fast Moving Consumer Goods of Marico Limited (“Distributor Agreement”).',
+   'We have checked our records and confirm that all the claims (including but not limited to schemes, displays, promotions, rate Difference, SLI discounts, ROI subsidy, Program, stock difference, L&D, returns) pending against Marico Limited have been mentioned in Annexure1 to this NCC. We confirm unequivocally that upon clearance of the claims mentioned in Annexure1, we will have no claim of any description pending against Marico Limited.',
+   `We further confirm, that if no claims have been mentioned in Annexure1, then there are no claims of any description pending against Marico Limited as of date of submission of this NCC. We also acknowledge that after submission of this NCC, we shall not be entitled to raise any claim whatsoever against Marico Limited pertaining to the period prior and up to ${nccD(asOn)}  (qty closing date).`,
+   'We also acknowledge that claims that have not been submitted in accordance with the terms of the Distributor Agreement shall not be considered as valid and Marico Limited shall not be bound to process any such claims.',
+   'We declare that this NOC has been prepared by us and neither Marico Limited nor any of its personnel shall be held liable for any error of any nature whatsoever in this declaration.'];
+  let y=192;for(const p of P){const ln=doc.splitTextToSize(p,R-L);doc.text(ln,L,y,{lineHeightFactor:1.35});y+=ln.length*13.5+10}
+  sign(H-150);foot();
+  doc.addPage();head('SANYA PHARMA - '+qt);
+  const body=nil?[[nccQ(asOn),nccFY(asOn),'Nill','Nill','Nill','0.00','']]:rows.map(({x,nb,nr})=>[nccQ(x.d),nccFY(x.d),nccMon(x.d),x.ty||'',nb,pN(+x.amt||0),nr]);
+  const total=nil?0:rows.reduce((a,r)=>a+(+r.x.amt||0),0);
+  doc.autoTable({startY:110,head:[['Claim\nQuarter','Claim Year','Month','Claim Type','Brand','Pending\nAmount','Remarks']],body,
+    foot:nil?undefined:[[{content:'Total',colSpan:5,styles:{halign:'right'}},{content:pN(total),styles:{halign:'right'}},'']],showFoot:'lastPage',theme:'grid',margin:{left:40,right:40,bottom:150},
+    styles:{fontSize:8,cellPadding:4,valign:'middle',halign:'center',lineColor:[0,0,0],lineWidth:0.6,textColor:0,overflow:'linebreak'},headStyles:{fillColor:[255,255,255],fontStyle:'bold'},footStyles:{fillColor:[255,255,255],fontStyle:'bold'},
+    columnStyles:{0:{cellWidth:46},1:{cellWidth:56},2:{cellWidth:40},3:{cellWidth:66},4:{cellWidth:62},5:{cellWidth:64,halign:'right'},6:{halign:'left'}},didDrawPage:()=>foot()});
+  sign(H-150);
+  await dl.save({filename:`Marico NCC Q${nccQN(asOn)} ${nccFY(asOn)} - Sanya Pharma 14211${nil?' (NIL)':''}.pdf`,data:doc.output('blob')})}catch(err){toast('Could not make the NCC: '+(err.message||err))}}
 function renderNOC(){
   if(!NOC.loaded){$('#main').innerHTML='<p class="empty">Loading the NOC tracker…</p>';return}
   const qq=nocF.q.toLowerCase();
-  const rows=nocList().filter(x=>(nocF.st==='all'||(nocF.st==='open'?nocOpen(x):!nocOpen(x)))&&(!qq||[x.ty,x.ref,x.items,x.st,x.cn,x.rem].join(' ').toLowerCase().includes(qq))).sort((a,b)=>a.d.localeCompare(b.d));
+  const rows=nocList().filter(x=>(nocF.st==='all'||(nocF.st==='open'?nocOpen(x):!nocOpen(x)))&&(!qq||[x.id,x.ty,x.ref,x.items,x.st,x.cn,x.rem].join(' ').toLowerCase().includes(qq))).sort((a,b)=>a.d.localeCompare(b.d));
   const chip=(v,l)=>`<button class="chip" data-nf="${v}" aria-pressed="${nocF.st===v}">${l}</button>`;
-  $('#main').innerHTML=`<div class="acts" style="margin-top:0"><button class="btn" id="n_add">+ New claim</button><button class="btn o" id="n_xl">Download Excel</button><button class="btn o" id="n_pdf">Download PDF</button></div>
+  $('#main').innerHTML=`<div class="acts" style="margin-top:0"><button class="btn" id="n_add">+ New claim</button><button class="btn o" id="n_xl">Download Excel</button><button class="btn o" id="n_pdf">Download PDF</button><button class="btn o" id="n_ncc">Marico NOC / NCC</button></div>
   <div class="filters"><div class="frow"><span class="fl">Show</span><div class="chips">${chip('open','Open')}${chip('done','Settled')}${chip('all','All')}</div></div>
    <div class="frow"><span class="fl">Search</span><div class="srch"><input type="search" id="n_q" placeholder="Invoice, PRN, item, CN no…" value="${esc(nocF.q)}"></div></div></div>
-  ${rows.length?`<div class="wo" style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Claim</th><th>Items</th><th class="r">Value</th><th>Status</th><th>Marico CN</th><th>Remarks</th></tr></thead><tbody>${rows.map(x=>`<tr data-nc="${esc(x.id)}" style="cursor:pointer"><td style="white-space:nowrap">${dmy(x.d)}</td><td><b style="font-weight:700">${esc(x.ty)}</b>${x.docs&&Object.keys(x.docs).length?' 📎':''}<div class="note">${esc(x.ref||'')}</div></td><td style="font-size:13px;min-width:140px">${esc(x.items||'')}</td><td class="r" style="white-space:nowrap">${+x.amt?inr(x.amt):'—'}</td><td><span class="tag ${nocOpen(x)?'d':'s'}">${esc(x.st)}</span></td><td style="font-size:13px">${esc(x.cn||'')}${x.cnd?'<div class="note">dt '+dmy(x.cnd)+'</div>':''}</td><td class="rm">${esc(x.rem||'')}</td></tr>`).join('')}</tbody></table></div><div class="list po">${rows.map(x=>`<button class="row" data-nc="${esc(x.id)}"><span><span class="n">${esc(x.ty)} · ${esc(x.ref||'')}</span>${x.docs&&Object.keys(x.docs).length?' 📎':''}<div class="m">${dmy(x.d)} · ${esc(x.items||'')}</div><div class="m"><span class="tag ${nocOpen(x)?'d':'s'}">${esc(x.st)}</span>${x.cn?'CN '+esc(x.cn)+(x.cnd?' dt '+dmy(x.cnd):'')+' · ':''}${esc(x.rem||'')}</div></span><span class="a">${+x.amt?inr(x.amt):'—'}</span></button>`).join('')}</div>`:'<p class="empty">No claims match.</p>'}
+  ${rows.length?`<div class="wo" style="overflow-x:auto"><table><thead><tr><th>No.</th><th>Date</th><th>Claim</th><th>Items</th><th class="r">Value</th><th>Status</th><th>Marico CN</th><th>Remarks</th><th>Documents</th></tr></thead><tbody>${rows.map(x=>`<tr data-nc="${esc(x.id)}" style="cursor:pointer"><td style="white-space:nowrap"><b style="font-weight:700">${esc(nocNo(x))}</b></td><td style="white-space:nowrap">${dmy(x.d)}</td><td><b style="font-weight:700">${esc(x.ty)}</b>${x.docs&&Object.keys(x.docs).length?' 📎':''}<div class="note">${esc(x.ref||'')}</div></td><td style="font-size:13px;min-width:140px">${esc(x.items||'')}</td><td class="r" style="white-space:nowrap">${+x.amt?inr(x.amt):'—'}</td><td><span class="tag ${nocOpen(x)?'d':'s'}">${esc(x.st)}</span></td><td style="font-size:13px">${esc(x.cn||'')}${x.cnd?'<div class="note">dt '+dmy(x.cnd)+'</div>':''}</td><td class="rm">${esc(x.rem||'')}</td><td class="dc">${docCell(x.docs)}</td></tr>`).join('')}</tbody></table></div><div class="list po">${rows.map(x=>`<button class="row" data-nc="${esc(x.id)}"><span><span class="n">${esc(nocNo(x))} · ${esc(x.ty)} · ${esc(x.ref||'')}</span>${x.docs&&Object.keys(x.docs).length?' 📎':''}<div class="m">${dmy(x.d)} · ${esc(x.items||'')}</div><div class="m"><span class="tag ${nocOpen(x)?'d':'s'}">${esc(x.st)}</span>${x.cn?'CN '+esc(x.cn)+(x.cnd?' dt '+dmy(x.cnd):'')+' · ':''}${esc(x.rem||'')}</div></span><span class="a">${+x.amt?inr(x.amt):'—'}</span></button>${x.docs&&Object.keys(x.docs).length?`<div class="dc dp">${docCell(x.docs)}</div>`:''}`).join('')}</div>`:'<p class="empty">No claims match.</p>'}
   <p class="note">Rows from Rahul's NOC tracker, with return CNs matched against the Marico ledger (14211); rows marked "From mails" or "Marico ledger" were added from mails / ledger. Mark replacement stock received from the CFA as "Replacement received".</p>`;
-  $('#n_add').onclick=()=>nocEdit(null);$('#n_xl').onclick=nocExcel;$('#n_pdf').onclick=nocPDF;
+  $('#n_add').onclick=()=>nocEdit(null);$('#n_ncc').onclick=nccOpen;$('#n_xl').onclick=nocExcel;$('#n_pdf').onclick=nocPDF;
   $('#n_q').oninput=e=>{nocF.q=e.target.value;const p=e.target.selectionStart;renderNOC();const n=$('#n_q');n.focus();n.setSelectionRange(p,p)};
 }
-$('#main').addEventListener('click',e=>{if(view!=='noc')return;const c=e.target.closest('[data-nf]');if(c){nocF.st=c.dataset.nf;renderNOC();return}const r=e.target.closest('[data-nc]');if(r)nocEdit(r.dataset.nc)});
+$('#main').addEventListener('click',e=>{if(view!=='noc')return;const dv=e.target.closest('[data-ov],[data-ow]');if(dv){e.stopPropagation();mbOpenDoc(dv.dataset.ov||dv.dataset.ow,!!dv.dataset.ow);return}const c=e.target.closest('[data-nf]');if(c){nocF.st=c.dataset.nf;renderNOC();return}const r=e.target.closest('[data-nc]');if(r)nocEdit(r.dataset.nc)});
 function nocEdit(id){const x=id?{...NOC.items[id]}:{d:todayISO(),ty:'Shortage',ref:'',items:'',amt:'',st:'CN pending',cn:'',cnd:'',rem:'',fu:'',docs:{}};const docs=x.docs||{};const pend={};
   const opt=(arr,v)=>arr.map(a=>`<option${a===v?' selected':''}>${esc(a)}</option>`).join('');
-  $('#panel').innerHTML=`<button class="x" id="close" aria-label="Close">×</button><h2>${id?'Edit claim':'New CFA claim'}</h2>
+  $('#panel').innerHTML=`<button class="x" id="close" aria-label="Close">×</button><h2>${id?'Edit claim '+esc(id.toUpperCase()):'New CFA claim '+nocNextId().toUpperCase()}</h2>
   <div class="grid2" style="margin-top:12px">
    <label class="f">Date raised<input type="date" id="n_d" value="${esc(x.d)}"></label>
    <label class="f">Type<select id="n_ty">${opt(NOC_TYPES,x.ty)}</select></label>
@@ -1191,11 +1271,11 @@ function nocEdit(id){const x=id?{...NOC.items[id]}:{d:todayISO(),ty:'Shortage',r
   $('#n_save').onclick=async()=>{const r={d:$('#n_d').value,ty:$('#n_ty').value,ref:$('#n_ref').value.trim(),items:$('#n_items').value.trim(),amt:Math.round((parseFloat($('#n_amt').value)||0)*100)/100,st:$('#n_st').value,cn:normDoc($('#n_cn').value),cnd:$('#n_cnd').value||'',fu:$('#n_fu').value||'',rem:$('#n_rem').value.trim(),docs,by:signName(),at:Date.now()};
     if(!r.d||!r.ref){$('#n_msg').textContent='Date and reference are needed.';return}
     $('#n_save').disabled=true;
-    try{for(const [k,v] of Object.entries(pend))await mbRef.child('docs/'+k).set({...v,by:signName(),at:Date.now()});await mbRef.child('noc/'+(id||newId())).set(r);closeSheet();toast('Saved')}catch(err){$('#n_msg').textContent='Could not save: '+(err.message||err);$('#n_save').disabled=false}};
+    try{for(const [k,v] of Object.entries(pend))await mbRef.child('docs/'+k).set({...v,by:signName(),at:Date.now()});await mbRef.child('noc/'+(id||nocNextId())).set(r);closeSheet();toast('Saved')}catch(err){$('#n_msg').textContent='Could not save: '+(err.message||err);$('#n_save').disabled=false}};
   if(id)$('#n_del').onclick=async()=>{if(!confirm('Delete this claim?'))return;try{for(const k of Object.keys(docs))await mbRef.child('docs/'+k).remove();await mbRef.child('noc/'+id).remove();closeSheet();toast('Deleted')}catch(err){toast('Could not delete: '+(err.message||err))}};
 }
-async function nocExcel(){try{await mbXLSX();const rows=[['Date raised','Type','Invoice / PRN / ref','Items / details','Claim value','Status','Marico CN no','CN date','Last follow-up','Remarks']];
-  for(const x of nocList().sort((a,b)=>a.d.localeCompare(b.d)))rows.push([dmy(x.d),x.ty,x.ref,x.items||'',+x.amt||'',x.st,x.cn||'',x.cnd?dmy(x.cnd):'',x.fu?dmy(x.fu):'',x.rem||'']);
+async function nocExcel(){try{await mbXLSX();const rows=[['Claim no','Date raised','Type','Invoice / PRN / ref','Items / details','Claim value','Status','Marico CN no','CN date','Last follow-up','Remarks']];
+  for(const x of nocList().sort((a,b)=>a.d.localeCompare(b.d)))rows.push([nocNo(x),dmy(x.d),x.ty,x.ref,x.items||'',+x.amt||'',x.st,x.cn||'',x.cnd?dmy(x.cnd):'',x.fu?dmy(x.fu):'',x.rem||'']);
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'NOC tracker');
   await dl.save({filename:'Marico_NOC_tracker_'+todayISO()+'.xlsx',data:new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})])})}catch(err){toast('Could not make the Excel: '+(err.message||err))}}
 
