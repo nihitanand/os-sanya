@@ -35,6 +35,9 @@ h1{font-size:clamp(26px,5vw,40px);line-height:1.05;margin:0 0 6px;text-wrap:bala
 nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--ln);display:flex;gap:4px;padding:0 max(5vw,16px);overflow-x:auto}
 nav button{flex:none;background:none;border:0;border-bottom:3px solid transparent;color:var(--sl);font:700 15px Manrope,sans-serif;padding:14px 10px;min-height:48px;cursor:pointer}
 nav button[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
+#brandbar{display:flex;gap:8px;padding:10px max(5vw,16px) 0;overflow-x:auto;background:var(--bg)}#brandbar[hidden]{display:none}
+#brandbar button{flex:none;border:1px solid var(--ln);background:none;color:var(--sl);font:700 13px Manrope,sans-serif;padding:7px 14px;border-radius:999px;min-height:36px;cursor:pointer}
+#brandbar button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
 input[type=search],input[type=number],input[type=text],input[type=tel],select{font:16px Manrope,sans-serif;padding:10px 12px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
 input[type=search]{flex:1 1 200px}
@@ -85,18 +88,19 @@ body.fieldmode nav,body.fieldmode #kpis,body.fieldmode #ubar{display:none!import
   <div class="ubar" id="ubar" hidden></div>
   <div class="kpis" id="kpis"></div>
 </header>
+<div id="brandbar" hidden></div>
 <nav role="tablist">
   <button role="tab" data-v="rem" aria-selected="true">Party reminders</button>
   <button role="tab" data-v="gl" aria-selected="false">Brand glance</button>
   <button role="tab" data-v="bk" aria-selected="false">Bulk download</button>
   <button role="tab" data-v="fs" aria-selected="false">Full OS statement</button>
   <button role="tab" data-v="up" aria-selected="false">Update data &amp; settings</button>
-  <button role="tab" data-v="mb" aria-selected="false" hidden>Marico budget</button>
-  <button role="tab" data-v="nb" aria-selected="false" hidden>Natures budget</button>
-  <button role="tab" data-v="noc" aria-selected="false" hidden>NOC</button>
-  <button role="tab" data-v="fp" aria-selected="false" hidden>Forever52 claims (Patna)</button>
-  <button role="tab" data-v="fr" aria-selected="false" hidden>Forever52 claims (Raipur)</button>
-  <button role="tab" data-v="mi" aria-selected="false" hidden>Misc ledger</button>
+  <button role="tab" data-v="mb" data-s="Budget" data-f="Marico budget" aria-selected="false" hidden>Marico budget</button>
+  <button role="tab" data-v="nb" data-s="Budget" data-f="Natures budget" aria-selected="false" hidden>Natures budget</button>
+  <button role="tab" data-v="noc" data-s="Claims (NCC)" data-f="Marico Claims (NCC)" aria-selected="false" hidden>Marico Claims (NCC)</button>
+  <button role="tab" data-v="fp" data-s="Claims – Patna" data-f="Forever52 claims (Patna)" aria-selected="false" hidden>Forever52 claims (Patna)</button>
+  <button role="tab" data-v="fr" data-s="Claims – Raipur" data-f="Forever52 claims (Raipur)" aria-selected="false" hidden>Forever52 claims (Raipur)</button>
+  <button role="tab" data-v="mi" data-s="Misc ledger" data-f="Misc ledger" aria-selected="false" hidden>Misc ledger</button>
   <button role="tab" data-v="gm" aria-selected="false" hidden>Mail follow-ups</button>
 </nav>
 <main class="band" id="main"></main>
@@ -170,6 +174,7 @@ const APP_VER='v1.21 · 12 Dec 2026';
 const FB_PATH='salonos/v1',APP_PIN='sanya',USERS=['Nihit Dalmia','Manish Kumar','Rahul Raj','Ved Prakash','Pintu Singh'];
 // per-user password (falls back to APP_PIN) and the tabs each user sees
 const USER_PIN={},pinOf=u=>USER_PIN[u]||APP_PIN;
+const BGRP=[['Salon OS',['rem','gl','bk','fs','up']],['Marico',['mb','noc','mi']],['Natures',['nb']],['Forever52',['fp','fr']],['Common',['gm']]],brandOf=v=>(BGRP.find(b=>b[1].includes(v))||BRANDS[0])[0],brLast={};
 const SALON_TABS=['rem','gl','bk','fs','up'],ROLES={'Nihit Dalmia':[...SALON_TABS,'mb','nb','noc','fp','fr','mi','gm'],'Manish Kumar':SALON_TABS,'Rahul Raj':['mb','noc','fp'],'Ved Prakash':['nb'],'Pintu Singh':['fr']};
 const whoNow=()=>localStorage.getItem('salonos_who')||'',tabsOf=()=>ROLES[whoNow()]||SALON_TABS,canSalon=()=>tabsOf().includes('rem'),MBV=v=>v==='mb'||v==='nb'||v==='noc'||v==='fp'||v==='fr'||v==='mi',NOCV=v=>v==='noc'||v==='fp'||v==='fr';
 const signName=()=>{if(WEB){const w=localStorage.getItem('salonos_who');if(USERS.includes(w))return w}return S.settings.sign};
@@ -901,8 +906,11 @@ async function startField(){
 
 let autoUp=false;
 function render(){if(FIELD){renderField();return}try{if(!autoUp)sessionStorage.setItem('salonos_view',view)}catch(e){}const tabs=WEB?tabsOf():SALON_TABS;if(!tabs.includes(view))view=tabs[0];if(view==='nb')useBook('nb');else if(MBV(view))useBook('mb');if(NOCV(view))useNoc(view);
-  if(!S.reports.length&&!MBV(view)&&view!=='gm'&&canSalon()){view='up';autoUp=true}header();document.querySelectorAll('nav button').forEach(b=>{b.hidden=!tabs.includes(b.dataset.v);b.setAttribute('aria-selected',b.dataset.v===view)});
+  if(!S.reports.length&&!MBV(view)&&view!=='gm'&&canSalon()){view='up';autoUp=true}header();const cb=brandOf(view),vb=BGRP.filter(b=>b[1].some(t=>tabs.includes(t))),multi=vb.length>1;brLast[cb]=view;
+  const bb=$('#brandbar');bb.hidden=!multi;bb.innerHTML=multi?vb.map(b=>`<button type="button" data-b="${b[0]}" aria-pressed="${b[0]===cb}">${b[0]}</button>`).join(''):'';
+  document.querySelectorAll('nav button').forEach(b=>{b.hidden=!tabs.includes(b.dataset.v)||(multi&&brandOf(b.dataset.v)!==cb);if(b.dataset.s)b.textContent=multi?b.dataset.s:b.dataset.f;b.setAttribute('aria-selected',b.dataset.v===view)});
   if(view==='gm')renderGM();else if(view==='mb'||view==='nb')renderMB();else if(NOCV(view))renderNOC();else if(view==='mi')renderMI();else if(view==='rem')renderRem();else if(view==='gl')renderGl();else if(view==='bk'||view==='fs')renderBulk();else renderUp()}
+document.querySelector('#brandbar').onclick=e=>{const b=e.target.closest('button');if(!b)return;const tabs=WEB?tabsOf():SALON_TABS,g=BGRP.find(x=>x[0]===b.dataset.b);if(!g)return;const t=brLast[g[0]]&&tabs.includes(brLast[g[0]])?brLast[g[0]]:g[1].find(x=>tabs.includes(x));if(t&&t!==view){bkSel=null;bkDone=null;view=t;render()}};
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b&&(!WEB||tabsOf().includes(b.dataset.v))){if(view!==b.dataset.v){bkSel=null;bkDone=null}view=b.dataset.v;render()}};
 $('#main').addEventListener('click',e=>{if(e.target.matches('input[type=checkbox]'))return;const tf=e.target.closest('[data-tf],[data-sf]');if(tf){if(tf.dataset.tf)typeF=tf.dataset.tf;else sentF=tf.dataset.sf;renderRem();return}const t=e.target.closest('[data-g],[data-b],[data-gb],[data-gt]');if(!t)return;
   if(t.dataset.g)openParty(t.dataset.g);else if(t.dataset.b){brandF=t.dataset.b;renderRem()}else if(t.dataset.gb){glBrand=t.dataset.gb;renderGl()}else{const id=t.dataset.gt;if(glTabs.has(id)){if(glTabs.size>1)glTabs.delete(id)}else glTabs.add(id);renderGl()}});
@@ -1164,7 +1172,7 @@ const NOC_ST=['CN pending','Replacement pending','Approval pending','Partly sett
 const F52_TYPES=['Short credit (PDN vs CN)','Shortage dispute','Scheme / tester claim','Display claim','CD reversal','Expiry / damage return','Recall return','Other'];
 const F52_ST=['CN pending','Tax invoice pending','Purchase invoice awaited','Payment / CN awaited','Disputed','To verify','CN received','Paid','Resolved'];
 const F52N='Forever52 (Future Makeup) claims – credit notes, scheme / display claims and disputes. Add new claims with + New claim; mark settled ones CN received / Paid / Resolved with CN or payment ref.';
-const NBK={noc:{title:'Marico NOC tracker',cn:'Marico CN',refL:'Marico invoice / PRN / ref',types:NOC_TYPES,sts:NOC_ST,file:'Marico_NOC',ncc:true,sub:' · NOC tracker (Rahul, 04-12-26) + mail / Marico ledger additions',note:'Rows from Rahul\'s NOC tracker, with return CNs matched against the Marico ledger (14211); rows marked "From mails" or "Marico ledger" were added from mails / ledger. Mark replacement stock received from the CFA as "Replacement received".'},
+const NBK={noc:{title:'Marico Claims (NCC)',cn:'Marico CN',refL:'Marico invoice / PRN / ref',types:NOC_TYPES,sts:NOC_ST,file:'Marico_Claims_NCC',ncc:true,sub:' · NOC tracker (Rahul, 04-12-26) + mail / Marico ledger additions',note:'Rows from Rahul\'s NOC tracker, with return CNs matched against the Marico ledger (14211); rows marked "From mails" or "Marico ledger" were added from mails / ledger. Mark replacement stock received from the CFA as "Replacement received".'},
  fp:{path:'forever52/patna',title:'Forever52 claims – Patna',cn:'F52 CN / ref',refL:'PDN / claim / DN ref',types:F52_TYPES,sts:F52_ST,file:'Forever52_Patna_claims',sub:' · Sanya Pharma Patna (rb@ / sanyaop@) vs Future Makeup',note:F52N},
  fr:{path:'forever52/raipur',title:'Forever52 claims – Raipur',cn:'F52 CN / ref',refL:'PDN / claim / DN ref',types:F52_TYPES,sts:F52_ST,file:'Forever52_Raipur_claims',sub:' · Sanya Pharma Raipur (rbcg@ / Pintu) vs Future Makeup',note:F52N}};
 function useNoc(k){NK=k;NOC=NOCS[k];nocR=NOCS[k].ref}
@@ -1199,7 +1207,7 @@ function nccOpen(){const asOn=nccLastQEnd();const st={asOn,dt:todayISO(),nil:fal
   $('#sheet').classList.add('on');$('#close').onclick=$('#c_cancel').onclick=closeSheet;
   const draw=()=>{$('#c_q').textContent=`Q${nccQN(st.asOn)} – (${nccFY(st.asOn)}) · claims up to ${dmy(st.asOn)}`;
     if(st.nil){$('#c_list').innerHTML='<p class="note">NIL NCC – Annexure 1 will show "Nill" and 0.00, as in Partha\'s format.</p>';return}
-    const L=open();$('#c_list').innerHTML=`<p class="note">Open claims from the NOC tab. Claims raised after the closing date are unticked (they belong to the next quarter). Brand and remarks print in Annexure 1 and are remembered for next time.</p>
+    const L=open();$('#c_list').innerHTML=`<p class="note">Open claims from the Claims (NCC) tab. Claims raised after the closing date are unticked (they belong to the next quarter). Brand and remarks print in Annexure 1 and are remembered for next time.</p>
     <div style="overflow-x:auto"><table><thead><tr><th></th><th>No.</th><th>Date</th><th>Type</th><th class="r">Value</th><th>Brand</th><th>Remarks in Annexure 1</th></tr></thead><tbody>${L.map(x=>`<tr><td><input type="checkbox" data-cs="${esc(x.id)}" ${st.sel[x.id]?'checked':''}></td><td><b>${esc(nocNo(x))}</b></td><td style="white-space:nowrap">${dmy(x.d)}</td><td>${esc(x.ty)}</td><td class="r" style="white-space:nowrap">${+x.amt?inr(x.amt):'—'}</td>
      <td><input type="text" data-cb="${esc(x.id)}" value="${esc(x.nb||nccBrand(x))}" style="min-width:110px"></td><td><textarea data-cr="${esc(x.id)}" rows="2" style="min-width:260px;width:100%">${esc(x.nr||('NOC '+nocNo(x)+' · '+(x.ref||'')).slice(0,180))}</textarea></td></tr>`).join('')}</tbody></table></div><p class="note" id="c_tot"></p>`;tot()};
   const tot=()=>{const L=open().filter(x=>st.sel[x.id]);const t=$('#c_tot');if(t)t.textContent=L.length+' claims · total '+inr(L.reduce((a,x)=>a+(+x.amt||0),0))};
@@ -1239,7 +1247,7 @@ async function nccPDF({asOn,dt,nil,rows}){try{toast('Making the NCC…');await p
   sign(H-150);
   await dl.save({filename:`Marico NCC Q${nccQN(asOn)} ${nccFY(asOn)} - Sanya Pharma 14211${nil?' (NIL)':''}.pdf`,data:doc.output('blob')})}catch(err){toast('Could not make the NCC: '+(err.message||err))}}
 function renderNOC(){
-  if(!NOC.loaded){$('#main').innerHTML='<p class="empty">Loading the NOC tracker…</p>';return}
+  if(!NOC.loaded){$('#main').innerHTML='<p class="empty">Loading claims…</p>';return}
   const qq=nocF.q.toLowerCase();
   const rows=nocList().filter(x=>(nocF.st==='all'||(nocF.st==='open'?nocOpen(x):!nocOpen(x)))&&(!qq||[x.id,x.ty,x.ref,x.items,x.st,x.cn,x.rem].join(' ').toLowerCase().includes(qq))).sort((a,b)=>a.d.localeCompare(b.d));
   const chip=(v,l)=>`<button class="chip" data-nf="${v}" aria-pressed="${nocF.st===v}">${l}</button>`;
