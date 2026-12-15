@@ -35,6 +35,9 @@ h1{font-size:clamp(26px,5vw,40px);line-height:1.05;margin:0 0 6px;text-wrap:bala
 nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--ln);display:flex;gap:4px;padding:0 max(5vw,16px);overflow-x:auto}
 nav button{flex:none;background:none;border:0;border-bottom:3px solid transparent;color:var(--sl);font:700 15px Manrope,sans-serif;padding:14px 10px;min-height:48px;cursor:pointer}
 nav button[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
+#brandbar{display:flex;gap:8px;padding:10px max(5vw,16px) 0;overflow-x:auto;background:var(--bg)}#brandbar[hidden]{display:none}
+#brandbar button{flex:none;border:1px solid var(--ln);background:none;color:var(--sl);font:700 13px Manrope,sans-serif;padding:7px 14px;border-radius:999px;min-height:36px;cursor:pointer}
+#brandbar button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
 input[type=search],input[type=number],input[type=text],input[type=tel],select{font:16px Manrope,sans-serif;padding:10px 12px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
 input[type=search]{flex:1 1 200px}
@@ -85,16 +88,20 @@ body.fieldmode nav,body.fieldmode #kpis,body.fieldmode #ubar{display:none!import
   <div class="ubar" id="ubar" hidden></div>
   <div class="kpis" id="kpis"></div>
 </header>
+<div id="brandbar" hidden></div>
 <nav role="tablist">
   <button role="tab" data-v="rem" aria-selected="true">Party reminders</button>
   <button role="tab" data-v="gl" aria-selected="false">Brand glance</button>
   <button role="tab" data-v="bk" aria-selected="false">Bulk download</button>
   <button role="tab" data-v="fs" aria-selected="false">Full OS statement</button>
   <button role="tab" data-v="up" aria-selected="false">Update data &amp; settings</button>
-  <button role="tab" data-v="mb" aria-selected="false" hidden>Marico budget</button>
-  <button role="tab" data-v="nb" aria-selected="false" hidden>Natures budget</button>
-  <button role="tab" data-v="noc" aria-selected="false" hidden>NOC</button>
-  <button role="tab" data-v="mi" aria-selected="false" hidden>Misc ledger</button>
+  <button role="tab" data-v="mb" data-s="Budget" data-f="Marico budget" aria-selected="false" hidden>Marico budget</button>
+  <button role="tab" data-v="nb" data-s="Budget" data-f="Natures budget" aria-selected="false" hidden>Natures budget</button>
+  <button role="tab" data-v="noc" data-s="Claims (NCC)" data-f="Marico Claims (NCC)" aria-selected="false" hidden>Marico Claims (NCC)</button>
+  <button role="tab" data-v="fp" data-s="Claims – Patna" data-f="Forever52 claims (Patna)" aria-selected="false" hidden>Forever52 claims (Patna)</button>
+  <button role="tab" data-v="fr" data-s="Claims – Raipur" data-f="Forever52 claims (Raipur)" aria-selected="false" hidden>Forever52 claims (Raipur)</button>
+  <button role="tab" data-v="kp" data-s="Claims" data-f="Kanpeki claims" aria-selected="false" hidden>Kanpeki claims</button>
+  <button role="tab" data-v="mi" data-s="Misc ledger" data-f="Misc ledger" aria-selected="false" hidden>Misc ledger</button>
   <button role="tab" data-v="gm" aria-selected="false" hidden>Mail follow-ups</button>
 </nav>
 <main class="band" id="main"></main>
@@ -164,12 +171,13 @@ const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearT
 
 const OFFLINE=false,WEB=true;
 const FB_CONFIG={apiKey:"AIzaSyBJcohYrAYOMn-C_qdbPXMwOeMyGy8Sw1M",authDomain:"fintech-nd.firebaseapp.com",databaseURL:"https://fintech-nd-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"fintech-nd",storageBucket:"fintech-nd.firebasestorage.app",messagingSenderId:"577595905463",appId:"1:577595905463:web:69beb0a824b0d972560432"};
-const APP_VER='v1.20 · 12 Dec 2026';
-const FB_PATH='salonos/v1',APP_PIN='sanya',USERS=['Nihit Dalmia','Manish Kumar','Rahul Raj','Ved Prakash'];
+const APP_VER='v1.24 · 15 Dec 2026';
+const FB_PATH='salonos/v1',APP_PIN='sanya',USERS=['Nihit Dalmia','Manish Kumar','Rahul Raj','Ved Prakash','Pintu Singh','Nitish'];
 // per-user password (falls back to APP_PIN) and the tabs each user sees
 const USER_PIN={},pinOf=u=>USER_PIN[u]||APP_PIN;
-const SALON_TABS=['rem','gl','bk','fs','up'],ROLES={'Nihit Dalmia':[...SALON_TABS,'mb','nb','noc','mi','gm'],'Manish Kumar':SALON_TABS,'Rahul Raj':['mb','noc'],'Ved Prakash':['nb']};
-const whoNow=()=>localStorage.getItem('salonos_who')||'',tabsOf=()=>ROLES[whoNow()]||SALON_TABS,canSalon=()=>tabsOf().includes('rem'),MBV=v=>v==='mb'||v==='nb'||v==='noc'||v==='mi';
+const BGRP=[['Salon OS',['rem','gl','bk','fs','up']],['Marico',['mb','noc','mi']],['Natures',['nb']],['Forever52',['fp','fr']],['Kanpeki',['kp']],['Common',['gm']]],brandOf=v=>(BGRP.find(b=>b[1].includes(v))||BRANDS[0])[0],brLast={};
+const SALON_TABS=['rem','gl','bk','fs','up'],ROLES={'Nihit Dalmia':[...SALON_TABS,'mb','nb','noc','fp','fr','kp','mi','gm'],'Manish Kumar':SALON_TABS,'Rahul Raj':['mb','noc','fp'],'Ved Prakash':['nb'],'Pintu Singh':['fr'],'Nitish':['kp']};
+const whoNow=()=>localStorage.getItem('salonos_who')||'',tabsOf=()=>ROLES[whoNow()]||SALON_TABS,canSalon=()=>tabsOf().includes('rem'),MBV=v=>v==='mb'||v==='nb'||v==='noc'||v==='fp'||v==='fr'||v==='kp'||v==='mi',NOCV=v=>v==='noc'||v==='fp'||v==='fr'||v==='kp';
 const signName=()=>{if(WEB){const w=localStorage.getItem('salonos_who');if(USERS.includes(w))return w}return S.settings.sign};
 let fbRef=null;
 const daysSince=iso=>{if(!iso)return 0;const a=new Date(iso+'T00:00:00'),t=new Date();t.setHours(0,0,0,0);return Math.max(0,Math.round((t-a)/864e5))};
@@ -898,9 +906,12 @@ async function startField(){
 }
 
 let autoUp=false;
-function render(){if(FIELD){renderField();return}try{if(!autoUp)sessionStorage.setItem('salonos_view',view)}catch(e){}const tabs=WEB?tabsOf():SALON_TABS;if(!tabs.includes(view))view=tabs[0];if(view==='nb')useBook('nb');else if(MBV(view))useBook('mb');
-  if(!S.reports.length&&!MBV(view)&&view!=='gm'&&canSalon()){view='up';autoUp=true}header();document.querySelectorAll('nav button').forEach(b=>{b.hidden=!tabs.includes(b.dataset.v);b.setAttribute('aria-selected',b.dataset.v===view)});
-  if(view==='gm')renderGM();else if(view==='mb'||view==='nb')renderMB();else if(view==='noc')renderNOC();else if(view==='mi')renderMI();else if(view==='rem')renderRem();else if(view==='gl')renderGl();else if(view==='bk'||view==='fs')renderBulk();else renderUp()}
+function render(){if(FIELD){renderField();return}try{if(!autoUp)sessionStorage.setItem('salonos_view',view)}catch(e){}const tabs=WEB?tabsOf():SALON_TABS;if(!tabs.includes(view))view=tabs[0];if(view==='nb')useBook('nb');else if(MBV(view))useBook('mb');if(NOCV(view))useNoc(view);
+  if(!S.reports.length&&!MBV(view)&&view!=='gm'&&canSalon()){view='up';autoUp=true}header();const cb=brandOf(view),vb=BGRP.filter(b=>b[1].some(t=>tabs.includes(t))),multi=vb.length>1;brLast[cb]=view;
+  const bb=$('#brandbar');bb.hidden=!multi;bb.innerHTML=multi?vb.map(b=>`<button type="button" data-b="${b[0]}" aria-pressed="${b[0]===cb}">${b[0]}</button>`).join(''):'';
+  document.querySelectorAll('nav button').forEach(b=>{b.hidden=!tabs.includes(b.dataset.v)||(multi&&brandOf(b.dataset.v)!==cb);if(b.dataset.s)b.textContent=multi?b.dataset.s:b.dataset.f;b.setAttribute('aria-selected',b.dataset.v===view)});
+  if(view==='gm')renderGM();else if(view==='mb'||view==='nb')renderMB();else if(NOCV(view))renderNOC();else if(view==='mi')renderMI();else if(view==='rem')renderRem();else if(view==='gl')renderGl();else if(view==='bk'||view==='fs')renderBulk();else renderUp()}
+document.querySelector('#brandbar').onclick=e=>{const b=e.target.closest('button');if(!b)return;const tabs=WEB?tabsOf():SALON_TABS,g=BGRP.find(x=>x[0]===b.dataset.b);if(!g)return;const t=brLast[g[0]]&&tabs.includes(brLast[g[0]])?brLast[g[0]]:g[1].find(x=>tabs.includes(x));if(t&&t!==view){bkSel=null;bkDone=null;view=t;render()}};
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b&&(!WEB||tabsOf().includes(b.dataset.v))){if(view!==b.dataset.v){bkSel=null;bkDone=null}view=b.dataset.v;render()}};
 $('#main').addEventListener('click',e=>{if(e.target.matches('input[type=checkbox]'))return;const tf=e.target.closest('[data-tf],[data-sf]');if(tf){if(tf.dataset.tf)typeF=tf.dataset.tf;else sentF=tf.dataset.sf;renderRem();return}const t=e.target.closest('[data-g],[data-b],[data-gb],[data-gt]');if(!t)return;
   if(t.dataset.g)openParty(t.dataset.g);else if(t.dataset.b){brandF=t.dataset.b;renderRem()}else if(t.dataset.gb){glBrand=t.dataset.gb;renderGl()}else{const id=t.dataset.gt;if(glTabs.has(id)){if(glTabs.size>1)glTabs.delete(id)}else glTabs.add(id);renderGl()}});
@@ -928,8 +939,8 @@ function mbLedger(){
   let bal=0;for(const e of L){if(!e.pend)bal+=e.t==='inc'?+e.amt:-e.amt;e.bal=bal}return L}
 function mbTotals(){let inc=0,exp=0,pend=0;for(const e of mbList()){if(e.t==='inc')inc+=+e.amt;else if(e.t==='exp'){if(e.pend)pend+=+e.amt;else exp+=+e.amt}}return{inc,exp,pend,bal:inc-exp}}
 function headerMB(){
-  const T=mbTotals();$('#ttl').textContent=view==='noc'?'Marico NOC tracker':BOOK.name+' budget';
-  if(view==='noc'){headerNOC();return}
+  const T=mbTotals();$('#ttl').textContent=NOCV(view)?NBK[NK].title:BOOK.name+' budget';
+  if(NOCV(view)){headerNOC();return}
   if(view==='mi'){$('#ttl').textContent='Marico misc ledger income';headerMI();return}
   $('#asof').textContent=!mbRef?'Connecting…':MB.loaded?mbList().length+' entries · CN received from '+BOOK.name+' vs expenses issued'+(MB.meta.lastDump?' · last CN/DN dump '+longDate(MB.meta.lastDump.on||'')+' by '+(MB.meta.lastDump.by||''):''):'Loading…';
   $('#kpis').innerHTML=`<div class="k"><span>CN received (Cr)</span><b>${inr(T.inc)}</b></div><div class="k"><span>Expenses issued (Dr)</span><b>${inr(T.exp)}</b></div><div class="k hl"><span>Budget balance</span><b>${inr(T.bal)}</b></div>${T.pend>0?`<div class="k" style="border-color:#b3261e"><span>Pending approval</span><b style="color:#b3261e">${inr(T.pend)}</b><span>Balance after pending ${inr(T.bal-T.pend)}</span></div>`:`<div class="k"><span>Not in budget</span><b>${mbList().filter(e=>e.t==='memo').length}</b></div>`}`}
@@ -1048,7 +1059,7 @@ async function mbFileData(f){const u=await readURL(f);if(dataBytes(u)<=DOC_MAX&&
   if(/^image\//.test(f.type))return {data:await shrinkImage(u),note:'photo reduced'};
   if(f.type==='application/pdf'||/\.pdf$/i.test(f.name))return {data:await shrinkPDF(f),note:'PDF reduced (pages saved as images)'};
   throw new Error('File is over 500 KB – save it as PDF or photo, or reduce it first')}
-async function mbOpenDoc(k,dl){try{const s=await mbRef.child('docs/'+k).once('value');const v=s.val();if(!v){toast('Document not found');return}
+async function mbOpenDoc(k,dl){try{const s=await (NOCV(view)?nocR:mbRef).child('docs/'+k).once('value');const v=s.val();if(!v){toast('Document not found');return}
   const b=await (await fetch(v.data)).blob();const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.target='_blank';
   if(dl||!/^image\/|pdf/.test(v.mime))a.download=v.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}catch(err){toast('Could not open: '+(err.message||err))}}
 async function mbXLSX(){if(!window.XLSX)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js')}
@@ -1109,12 +1120,14 @@ async function mbImport(f){if(!f)return;
 async function pdfLibs(){if(!window.jspdf)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
   if(!(window.jspdf&&window.jspdf.jsPDF&&window.jspdf.jsPDF.API.autoTable))await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js')}
 const pN=v=>(v===''||v==null||isNaN(+v))?'':(+v).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const pdfTx=v=>typeof v==='string'?v.replace(/₹\s*/g,'Rs. ').replace(/[→⇒]/g,'->').replace(/[≈]/g,'~').replace(/[≤]/g,'<=').replace(/[≥]/g,'>=').replace(/[^\x00-\xFF–—‘’“”•…€™·×]/g,''):v;
 async function makePDF({title,sub,kpis,head,body,foot,cols,file}){try{toast('Making the PDF…');await pdfLibs();
+  title=pdfTx(title);sub=pdfTx(sub);head=head.map(pdfTx);body=body.map(r=>r.map(pdfTx));if(foot)foot=foot.map(pdfTx);if(kpis)kpis=kpis.map(k=>k.map(pdfTx));
   const doc=new jspdf.jsPDF({orientation:'landscape',unit:'pt',format:'a4'});const W=doc.internal.pageSize.getWidth();
   doc.setFont('helvetica','bold');doc.setFontSize(15);doc.text('Sanya Pharma · '+title,36,40);
   doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(90);doc.text(sub+' · Generated '+dmy(todayISO())+' by '+(whoNow()||''),36,56);doc.setTextColor(0);
   let y=70;if(kpis&&kpis.length){const w=(W-72)/kpis.length;kpis.forEach((k,i)=>{const x=36+i*w;doc.setDrawColor(220);doc.roundedRect(x,y,w-8,38,4,4);doc.setFontSize(8);doc.setTextColor(110);doc.text(k[0],x+8,y+14);doc.setTextColor(0);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text(k[1],x+8,y+30);doc.setFont('helvetica','normal')});y+=50}
-  doc.autoTable({startY:y,head:[head],body,foot:foot?[foot.map(v=>/^-?[\d,]+\.\d\d$/.test(v)?{content:v,styles:{halign:'right'}}:v)]:undefined,showFoot:'lastPage',theme:'grid',margin:{left:36,right:36,bottom:34},
+  doc.autoTable({startY:y,rowPageBreak:'avoid',head:[head],body,foot:foot?[foot.map(v=>/^-?[\d,]+\.\d\d$/.test(v)?{content:v,styles:{halign:'right'}}:v)]:undefined,showFoot:'lastPage',theme:'grid',margin:{left:36,right:36,bottom:34},
     styles:{fontSize:7.5,cellPadding:3,overflow:'linebreak',valign:'top',lineColor:[225,225,225]},headStyles:{fillColor:[243,243,243],textColor:20,fontStyle:'bold'},footStyles:{fillColor:[250,250,250],textColor:20,fontStyle:'bold'},
     columnStyles:cols||{},didDrawPage:()=>{const H=doc.internal.pageSize.getHeight();doc.setFontSize(8);doc.setTextColor(130);doc.text(title+' · Page '+doc.internal.getCurrentPageInfo().pageNumber,W-36,H-16,{align:'right'});doc.setTextColor(0)}});
   await dl.save({filename:file,data:doc.output('blob')})}catch(err){toast('Could not make the PDF: '+(err.message||err))}}
@@ -1124,12 +1137,16 @@ async function mbPDF(){const L=mbLedger(),T=mbTotals(),R={halign:'right'};
     head:['Date','CN date','Particulars','Remarks','Dr – expense','Cr – '+BOOK.name+' CN','Balance'],body,foot:['','','Total','',pN(T.exp),pN(T.inc),pN(T.bal)],
     cols:{0:{cellWidth:52},1:{cellWidth:52},2:{cellWidth:230},3:{cellWidth:200},4:R,5:R,6:R},file:BOOK.name+'_budget_ledger_'+todayISO()+'.pdf'})}
 async function nocPDF(){const qq=nocF.q.toLowerCase(),R={halign:'right'};
-  const rows=nocList().filter(x=>(nocF.st==='all'||(nocF.st==='open'?nocOpen(x):!nocOpen(x)))&&(!qq||[x.id,x.ty,x.ref,x.items,x.st,x.cn,x.rem].join(' ').toLowerCase().includes(qq))).sort((a,b)=>a.d.localeCompare(b.d));
+  const rows=nocRows();
   const tot=rows.reduce((a,x)=>a+(+x.amt||0),0),open=rows.filter(nocOpen);
   const lab={open:'Open claims',done:'Settled claims',all:'All claims'}[nocF.st]||'Claims';
-  await makePDF({title:'Marico NOC tracker',sub:lab+(nocF.q?' matching "'+nocF.q+'"':'')+' · '+rows.length+' claims',kpis:[['Claims in this report',String(rows.length)],['Still open',String(open.length)],['Value (where known)','Rs. '+pN(tot)]],
-    head:['No.','Date','Claim type','Invoice / PRN / ref','Items / details','Value','Status','Marico CN','Remarks'],body:rows.map(x=>[nocNo(x),dmy(x.d),x.ty||'',x.ref||'',x.items||'',+x.amt?pN(x.amt):'',x.st||'',(x.cn||'')+(x.cnd?'\ndt '+dmy(x.cnd):''),x.rem||'']),
-    foot:['','','','','Total',pN(tot),'','',''],cols:{0:{cellWidth:30},1:{cellWidth:48},2:{cellWidth:66},3:{cellWidth:88},4:{cellWidth:140},5:{...R,cellWidth:60},6:{cellWidth:60},7:{cellWidth:72}},file:'Marico_NOC_'+(nocF.st||'all')+'_'+todayISO()+'.pdf'})}
+  const unk=open.filter(x=>!(+x.amt)).length,hasCN=rows.some(x=>x.cn||x.cnd);
+  const kp=nocF.st==='open'?[['Open claims',String(rows.length)],['Open value (known)','Rs. '+pN(tot)],['Value not known',String(unk)]]:[['Claims in this report',String(rows.length)],['Still open',String(open.length)],['Value (where known)','Rs. '+pN(tot)]];
+  const H=['No.','Date','Claim type','Invoice / PRN / ref','Items / details','Value','Status',NBK[NK].cn,'Remarks'],cw={0:{cellWidth:30},1:{cellWidth:48},2:{cellWidth:66},3:{cellWidth:88},4:{cellWidth:hasCN?120:140},5:{...R,cellWidth:60},6:{cellWidth:60},7:{cellWidth:150}};
+  const B=rows.map(x=>[nocNo(x),dmy(x.d),x.ty||'',(NBK[NK].cos&&!nocCoLab()?(x.co||NBK[NK].cos[0])+'\n':'')+(x.ref||''),x.items||'',+x.amt?pN(x.amt):'',x.st||'',(x.cn||'')+(x.cnd&&!/\bdt\b/.test(x.cn||'')?'\ndt '+dmy(x.cnd):''),x.rem||'']),F=['','','','','Total',pN(tot),'','',''];
+  const drop=a=>hasCN?a:a.filter((_,i)=>i!==7);if(!hasCN)delete cw[7];
+  await makePDF({title:NBK[NK].title+(nocCoLab()?' – '+nocCoLab():''),sub:lab+(nocF.q?' matching "'+nocF.q+'"':'')+' · '+rows.length+' claims',kpis:kp,
+    head:drop(H),body:B.map(drop),foot:drop(F),cols:cw,file:NBK[NK].file+(nocCoLab()?'_'+nocCoLab().replace(/ Enterprises| Exim/,'').replace(/ /g,''):'')+'_'+(nocF.st||'all')+'_'+todayISO()+'.pdf'})}
 async function miPDF(){let bal=0,cr=0,dr=0;const R={halign:'right'};
   const body=miscList().map(x=>{cr+=+x.cr||0;dr+=+x.dr||0;bal+=(+x.cr||0)-(+x.dr||0);return[dmy(x.d),x.txt+(x.ty||x.doc?'\n'+[x.ty,x.doc].filter(Boolean).join(' · '):''),x.rem||'',+x.dr?pN(x.dr):'',+x.cr?pN(x.cr):'',pN(bal)]});
   await makePDF({title:'Marico misc ledger income',sub:'Marico ledger credits and debits not in the CSNG CN/DN dump',kpis:[['Credits','Rs. '+pN(cr)],['Debits','Rs. '+pN(dr)],['Net misc income','Rs. '+pN(cr-dr)]],
@@ -1156,14 +1173,26 @@ async function nbLedgerRead(f){if(!f)return;try{await mbXLSX();const wb=XLSX.rea
   if($('#nl_inc'))$('#nl_inc').onclick=()=>go(false);if($('#nl_memo'))$('#nl_memo').onclick=()=>go(true);
 }catch(err){toast('Could not read the ledger: '+(err.message||err))}}
 // ---- NOC tracker: CFA shortage / damage / return / L&D claims vs Marico credits (Firebase marico/v1/noc) ----
-let NOC={items:{},loaded:false},nocF={st:'open',q:''};
+const NOCS={noc:{items:{},loaded:false,ref:null},fp:{items:{},loaded:false,ref:null},fr:{items:{},loaded:false,ref:null},kp:{items:{},loaded:false,ref:null}};let NK='noc',NOC=NOCS.noc,nocR=null,nocF={st:'open',q:''};
 const NOC_TYPES=['Budget claim','Shortage','Damage','Saleable return','Low shelf life return','Wrong MRP return','Non-moving return','Invoice cancellation','L&D','Other'];
 const NOC_ST=['CN pending','Replacement pending','Approval pending','Partly settled','To verify','CN received','Replacement received','Resolved'];
-const nocOpen=x=>!['CN received','Replacement received','Resolved'].includes(x.st);
+const F52_TYPES=['Short credit (PDN vs CN)','Shortage dispute','Scheme / tester claim','Display claim','CD reversal','Expiry / damage return','Recall return','Other'];
+const F52_ST=['CN pending','Tax invoice pending','Purchase invoice awaited','Payment / CN awaited','Disputed','To verify','CN received','Paid','Resolved'];
+const KP_TYPES=['2% MRP CN (kit range)','Advance payment margin','Pedipie FOC','FOC pending','Shortage / damage','Scheme claim','Other'];
+const KP_ST=['Payment pending','CN pending','FOC pending','To verify','Disputed','CN received','FOC received','Resolved'];
+const F52N='Forever52 (Future Makeup) claims – credit notes, scheme / display claims and disputes. Add new claims with + New claim; mark settled ones CN received / Paid / Resolved with CN or payment ref.';
+const NBK={noc:{title:'Marico Claims (NCC)',cn:'Marico CN',refL:'Marico invoice / PRN / ref',types:NOC_TYPES,sts:NOC_ST,file:'Marico_Claims_NCC',ncc:true,sub:' · NOC tracker (Rahul, 04-12-26) + mail / Marico ledger additions',note:'Rows from Rahul\'s NOC tracker, with return CNs matched against the Marico ledger (14211); rows marked "From mails" or "Marico ledger" were added from mails / ledger. Mark replacement stock received from the CFA as "Replacement received".'},
+ fp:{path:'forever52/patna',title:'Forever52 claims – Patna',cn:'F52 CN / ref',refL:'PDN / claim / DN ref',types:F52_TYPES,sts:F52_ST,file:'Forever52_Patna_claims',sub:' · Sanya Pharma Patna (rb@ / sanyaop@) vs Future Makeup',note:F52N},
+ fr:{path:'forever52/raipur',title:'Forever52 claims – Raipur',cn:'F52 CN / ref',refL:'PDN / claim / DN ref',types:F52_TYPES,sts:F52_ST,file:'Forever52_Raipur_claims',sub:' · Sanya Pharma Raipur (rbcg@ / Pintu) vs Future Makeup',note:F52N},
+ kp:{path:'kanpeki/claims',title:'Kanpeki claims',cn:'Kanpeki CN / FOC ref',refL:'Invoice / claim ref',types:KP_TYPES,sts:KP_ST,file:'Kanpeki_claims',cos:['Pro Kart Enterprises','Packmen Exim'],sub:' · Sanya Pharma vs Pro Kart / Packmen (Kanpeki) · operator Nitish',note:'Kanpeki claims, by company (Pro Kart / Packmen) – pick a company and Open, then Download PDF or Excel for that company\'s pending claims. 2% MRP CNs on kit-range invoices once paid, advance-payment margin, and FOC due (Pedipie, scheme, short FOC). Mark CN received / FOC received with the CN or invoice ref.'}};
+function useNoc(k){NK=k;NOC=NOCS[k];nocR=NOCS[k].ref}
+function f52Connect(k){if(NOCS[k].ref||!window.firebase)return;const r=firebase.app().database().ref(NBK[k].path);NOCS[k].ref=r;if(NK===k)nocR=r;
+  r.child('noc').on('value',s=>{NOCS[k].items=s.val()||{};NOCS[k].loaded=true;if(view===k){if(!$('#sheet').classList.contains('on'))render();else headerMB()}},err=>{if(view===k)$('#asof').textContent='Could not read claims data: '+err.message})}
+const nocOpen=x=>!['CN received','Replacement received','Resolved','Paid','FOC received'].includes(x.st);
 const nocNo=x=>String(x.id||'').toUpperCase(),nocNextId=()=>'x'+(Math.max(0,...Object.keys(NOC.items).map(k=>/^x\d+$/.test(k)?+k.slice(1):0))+1),nocList=()=>Object.keys(NOC.items).map(k=>({...NOC.items[k],id:k})).filter(x=>x&&x.d);
-function nocConnect(){if(!mbRef)return;mbRef.child('noc').on('value',s=>{NOC.items=s.val()||{};NOC.loaded=true;if(view==='noc'){if(!$('#sheet').classList.contains('on'))render();else headerMB()}})}
-function headerNOC(){const L=nocList(),o=L.filter(nocOpen);const ov=o.reduce((a,x)=>a+(+x.amt||0),0);
-  $('#asof').textContent=NOC.loaded?L.length+' claims · NOC tracker (Rahul, 04-12-26) + mail / Marico ledger additions':'Loading…';
+function nocConnect(){if(!mbRef)return;const S0=NOCS.noc;S0.ref=mbRef;if(NK==='noc')nocR=mbRef;mbRef.child('noc').on('value',s=>{S0.items=s.val()||{};S0.loaded=true;if(view==='noc'){if(!$('#sheet').classList.contains('on'))render();else headerMB()}})}
+function headerNOC(){const L=nocList().filter(nocCoOk),o=L.filter(nocOpen);const ov=o.reduce((a,x)=>a+(+x.amt||0),0);
+  $('#asof').textContent=NOC.loaded?L.length+' claims'+(nocCoLab()?' · '+nocCoLab():NBK[NK].sub):'Loading…';
   $('#kpis').innerHTML=`<div class="k"><span>Open claims</span><b>${o.length}</b></div><div class="k hl"><span>Open value (known)</span><b>${inr(ov)}</b></div><div class="k"><span>Settled</span><b>${L.length-o.length}</b></div><div class="k"><span>Value not known</span><b>${o.filter(x=>!(+x.amt)).length}</b></div>`}
 function docCell(docs){const e=Object.entries(docs||{});if(!e.length)return '<span class="note">—</span>';
   return e.map(([k,n])=>`<div class="dl"><button class="chip" data-ov="${esc(k)}" title="View ${esc(n)}">📄 ${esc(n.replace(/\.[a-z0-9]+$/i,''))}</button><button class="chip" data-ow="${esc(k)}" title="Download ${esc(n)}" aria-label="Download ${esc(n)}">⬇</button></div>`).join('')}
@@ -1188,7 +1217,7 @@ function nccOpen(){const asOn=nccLastQEnd();const st={asOn,dt:todayISO(),nil:fal
   $('#sheet').classList.add('on');$('#close').onclick=$('#c_cancel').onclick=closeSheet;
   const draw=()=>{$('#c_q').textContent=`Q${nccQN(st.asOn)} – (${nccFY(st.asOn)}) · claims up to ${dmy(st.asOn)}`;
     if(st.nil){$('#c_list').innerHTML='<p class="note">NIL NCC – Annexure 1 will show "Nill" and 0.00, as in Partha\'s format.</p>';return}
-    const L=open();$('#c_list').innerHTML=`<p class="note">Open claims from the NOC tab. Claims raised after the closing date are unticked (they belong to the next quarter). Brand and remarks print in Annexure 1 and are remembered for next time.</p>
+    const L=open();$('#c_list').innerHTML=`<p class="note">Open claims from the Claims (NCC) tab. Claims raised after the closing date are unticked (they belong to the next quarter). Brand and remarks print in Annexure 1 and are remembered for next time.</p>
     <div style="overflow-x:auto"><table><thead><tr><th></th><th>No.</th><th>Date</th><th>Type</th><th class="r">Value</th><th>Brand</th><th>Remarks in Annexure 1</th></tr></thead><tbody>${L.map(x=>`<tr><td><input type="checkbox" data-cs="${esc(x.id)}" ${st.sel[x.id]?'checked':''}></td><td><b>${esc(nocNo(x))}</b></td><td style="white-space:nowrap">${dmy(x.d)}</td><td>${esc(x.ty)}</td><td class="r" style="white-space:nowrap">${+x.amt?inr(x.amt):'—'}</td>
      <td><input type="text" data-cb="${esc(x.id)}" value="${esc(x.nb||nccBrand(x))}" style="min-width:110px"></td><td><textarea data-cr="${esc(x.id)}" rows="2" style="min-width:260px;width:100%">${esc(x.nr||('NOC '+nocNo(x)+' · '+(x.ref||'')).slice(0,180))}</textarea></td></tr>`).join('')}</tbody></table></div><p class="note" id="c_tot"></p>`;tot()};
   const tot=()=>{const L=open().filter(x=>st.sel[x.id]);const t=$('#c_tot');if(t)t.textContent=L.length+' claims · total '+inr(L.reduce((a,x)=>a+(+x.amt||0),0))};
@@ -1227,31 +1256,36 @@ async function nccPDF({asOn,dt,nil,rows}){try{toast('Making the NCC…');await p
     columnStyles:{0:{cellWidth:46},1:{cellWidth:56},2:{cellWidth:40},3:{cellWidth:66},4:{cellWidth:62},5:{cellWidth:64,halign:'right'},6:{halign:'left'}},didDrawPage:()=>foot()});
   sign(H-150);
   await dl.save({filename:`Marico NCC Q${nccQN(asOn)} ${nccFY(asOn)} - Sanya Pharma 14211${nil?' (NIL)':''}.pdf`,data:doc.output('blob')})}catch(err){toast('Could not make the NCC: '+(err.message||err))}}
+function nocCoOk(x){const c=NBK[NK].cos;return !c||!nocF.co||nocF.co==='all'||(x.co||c[0])===nocF.co}
+function nocRows(){const qq=nocF.q.toLowerCase();return nocList().filter(x=>nocCoOk(x)&&(nocF.st==='all'||(nocF.st==='open'?nocOpen(x):!nocOpen(x)))&&(!qq||[x.id,x.ty,x.ref,x.items,x.st,x.cn,x.rem,x.co].join(' ').toLowerCase().includes(qq))).sort((a,b)=>a.d.localeCompare(b.d))}
+function nocCoLab(){const c=NBK[NK].cos;return c&&nocF.co&&nocF.co!=='all'?nocF.co:''}
 function renderNOC(){
-  if(!NOC.loaded){$('#main').innerHTML='<p class="empty">Loading the NOC tracker…</p>';return}
+  if(!NOC.loaded){$('#main').innerHTML='<p class="empty">Loading claims…</p>';return}
   const qq=nocF.q.toLowerCase();
-  const rows=nocList().filter(x=>(nocF.st==='all'||(nocF.st==='open'?nocOpen(x):!nocOpen(x)))&&(!qq||[x.id,x.ty,x.ref,x.items,x.st,x.cn,x.rem].join(' ').toLowerCase().includes(qq))).sort((a,b)=>a.d.localeCompare(b.d));
+  const rows=nocRows();
   const chip=(v,l)=>`<button class="chip" data-nf="${v}" aria-pressed="${nocF.st===v}">${l}</button>`;
-  $('#main').innerHTML=`<div class="acts" style="margin-top:0"><button class="btn" id="n_add">+ New claim</button><button class="btn o" id="n_xl">Download Excel</button><button class="btn o" id="n_pdf">Download PDF</button><button class="btn o" id="n_ncc">Marico NOC / NCC</button></div>
+  $('#main').innerHTML=`<div class="acts" style="margin-top:0"><button class="btn" id="n_add">+ New claim</button><button class="btn o" id="n_xl">Download Excel</button><button class="btn o" id="n_pdf">Download PDF</button>${NBK[NK].ncc?'<button class="btn o" id="n_ncc">Marico NOC / NCC</button>':''}</div>
   <div class="filters"><div class="frow"><span class="fl">Show</span><div class="chips">${chip('open','Open')}${chip('done','Settled')}${chip('all','All')}</div></div>
+   ${NBK[NK].cos?`<div class="frow"><span class="fl">Company</span><div class="chips">${['all',...NBK[NK].cos].map(c=>`<button class="chip" data-nco="${esc(c)}" aria-pressed="${(nocF.co||'all')===c}">${c==='all'?'All':esc(c)}</button>`).join('')}</div></div>`:''}
    <div class="frow"><span class="fl">Search</span><div class="srch"><input type="search" id="n_q" placeholder="Invoice, PRN, item, CN no…" value="${esc(nocF.q)}"></div></div></div>
-  ${rows.length?`<div class="wo" style="overflow-x:auto"><table><thead><tr><th>No.</th><th>Date</th><th>Claim</th><th>Items</th><th class="r">Value</th><th>Status</th><th>Marico CN</th><th>Remarks</th><th>Documents</th></tr></thead><tbody>${rows.map(x=>`<tr data-nc="${esc(x.id)}" style="cursor:pointer"><td style="white-space:nowrap"><b style="font-weight:700">${esc(nocNo(x))}</b></td><td style="white-space:nowrap">${dmy(x.d)}</td><td><b style="font-weight:700">${esc(x.ty)}</b>${x.docs&&Object.keys(x.docs).length?' 📎':''}<div class="note">${esc(x.ref||'')}</div></td><td style="font-size:13px;min-width:140px">${esc(x.items||'')}</td><td class="r" style="white-space:nowrap">${+x.amt?inr(x.amt):'—'}</td><td><span class="tag ${nocOpen(x)?'d':'s'}">${esc(x.st)}</span></td><td style="font-size:13px">${esc(x.cn||'')}${x.cnd?'<div class="note">dt '+dmy(x.cnd)+'</div>':''}</td><td class="rm">${esc(x.rem||'')}</td><td class="dc">${docCell(x.docs)}</td></tr>`).join('')}</tbody></table></div><div class="list po">${rows.map(x=>`<button class="row" data-nc="${esc(x.id)}"><span><span class="n">${esc(nocNo(x))} · ${esc(x.ty)} · ${esc(x.ref||'')}</span>${x.docs&&Object.keys(x.docs).length?' 📎':''}<div class="m">${dmy(x.d)} · ${esc(x.items||'')}</div><div class="m"><span class="tag ${nocOpen(x)?'d':'s'}">${esc(x.st)}</span>${x.cn?'CN '+esc(x.cn)+(x.cnd?' dt '+dmy(x.cnd):'')+' · ':''}${esc(x.rem||'')}</div></span><span class="a">${+x.amt?inr(x.amt):'—'}</span></button>${x.docs&&Object.keys(x.docs).length?`<div class="dc dp">${docCell(x.docs)}</div>`:''}`).join('')}</div>`:'<p class="empty">No claims match.</p>'}
-  <p class="note">Rows from Rahul's NOC tracker, with return CNs matched against the Marico ledger (14211); rows marked "From mails" or "Marico ledger" were added from mails / ledger. Mark replacement stock received from the CFA as "Replacement received".</p>`;
-  $('#n_add').onclick=()=>nocEdit(null);$('#n_ncc').onclick=nccOpen;$('#n_xl').onclick=nocExcel;$('#n_pdf').onclick=nocPDF;
+  ${rows.length?`<div class="wo" style="overflow-x:auto"><table><thead><tr><th>No.</th><th>Date</th><th>Claim</th><th>Items</th><th class="r">Value</th><th>Status</th><th>${NBK[NK].cn}</th><th>Remarks</th><th>Documents</th></tr></thead><tbody>${rows.map(x=>`<tr data-nc="${esc(x.id)}" style="cursor:pointer"><td style="white-space:nowrap"><b style="font-weight:700">${esc(nocNo(x))}</b></td><td style="white-space:nowrap">${dmy(x.d)}</td><td><b style="font-weight:700">${esc(x.ty)}</b>${x.docs&&Object.keys(x.docs).length?' 📎':''}<div class="note">${NBK[NK].cos?esc(x.co||NBK[NK].cos[0])+' · ':''}${esc(x.ref||'')}</div></td><td style="font-size:13px;min-width:140px">${esc(x.items||'')}</td><td class="r" style="white-space:nowrap">${+x.amt?inr(x.amt):'—'}</td><td><span class="tag ${nocOpen(x)?'d':'s'}">${esc(x.st)}</span></td><td style="font-size:13px">${esc(x.cn||'')}${x.cnd?'<div class="note">dt '+dmy(x.cnd)+'</div>':''}</td><td class="rm">${esc(x.rem||'')}</td><td class="dc">${docCell(x.docs)}</td></tr>`).join('')}</tbody></table></div><div class="list po">${rows.map(x=>`<button class="row" data-nc="${esc(x.id)}"><span><span class="n">${esc(nocNo(x))} · ${esc(x.ty)} · ${NBK[NK].cos?esc(x.co||NBK[NK].cos[0])+' · ':''}${esc(x.ref||'')}</span>${x.docs&&Object.keys(x.docs).length?' 📎':''}<div class="m">${dmy(x.d)} · ${esc(x.items||'')}</div><div class="m"><span class="tag ${nocOpen(x)?'d':'s'}">${esc(x.st)}</span>${x.cn?'CN '+esc(x.cn)+(x.cnd?' dt '+dmy(x.cnd):'')+' · ':''}${esc(x.rem||'')}</div></span><span class="a">${+x.amt?inr(x.amt):'—'}</span></button>${x.docs&&Object.keys(x.docs).length?`<div class="dc dp">${docCell(x.docs)}</div>`:''}`).join('')}</div>`:'<p class="empty">No claims match.</p>'}
+  <p class="note">${esc(NBK[NK].note)}</p>`;
+  $('#n_add').onclick=()=>nocEdit(null);if($('#n_ncc'))$('#n_ncc').onclick=nccOpen;$('#n_xl').onclick=nocExcel;$('#n_pdf').onclick=nocPDF;
   $('#n_q').oninput=e=>{nocF.q=e.target.value;const p=e.target.selectionStart;renderNOC();const n=$('#n_q');n.focus();n.setSelectionRange(p,p)};
 }
-$('#main').addEventListener('click',e=>{if(view!=='noc')return;const dv=e.target.closest('[data-ov],[data-ow]');if(dv){e.stopPropagation();mbOpenDoc(dv.dataset.ov||dv.dataset.ow,!!dv.dataset.ow);return}const c=e.target.closest('[data-nf]');if(c){nocF.st=c.dataset.nf;renderNOC();return}const r=e.target.closest('[data-nc]');if(r)nocEdit(r.dataset.nc)});
+$('#main').addEventListener('click',e=>{if(!NOCV(view))return;const dv=e.target.closest('[data-ov],[data-ow]');if(dv){e.stopPropagation();mbOpenDoc(dv.dataset.ov||dv.dataset.ow,!!dv.dataset.ow);return}const co=e.target.closest('[data-nco]');if(co){nocF.co=co.dataset.nco;headerNOC();renderNOC();return}const c=e.target.closest('[data-nf]');if(c){nocF.st=c.dataset.nf;renderNOC();return}const r=e.target.closest('[data-nc]');if(r)nocEdit(r.dataset.nc)});
 function nocEdit(id){const x=id?{...NOC.items[id]}:{d:todayISO(),ty:'Shortage',ref:'',items:'',amt:'',st:'CN pending',cn:'',cnd:'',rem:'',fu:'',docs:{}};const docs=x.docs||{};const pend={};
   const opt=(arr,v)=>arr.map(a=>`<option${a===v?' selected':''}>${esc(a)}</option>`).join('');
-  $('#panel').innerHTML=`<button class="x" id="close" aria-label="Close">×</button><h2>${id?'Edit claim '+esc(id.toUpperCase()):'New CFA claim '+nocNextId().toUpperCase()}</h2>
+  $('#panel').innerHTML=`<button class="x" id="close" aria-label="Close">×</button><h2>${id?'Edit claim '+esc(id.toUpperCase()):(NK==='noc'?'New CFA claim ':'New claim ')+nocNextId().toUpperCase()}</h2>
   <div class="grid2" style="margin-top:12px">
    <label class="f">Date raised<input type="date" id="n_d" value="${esc(x.d)}"></label>
-   <label class="f">Type<select id="n_ty">${opt(NOC_TYPES,x.ty)}</select></label>
-   <label class="f" style="grid-column:1/-1">Marico invoice / PRN / ref<input type="text" id="n_ref" value="${esc(x.ref)}"></label>
+   <label class="f">Type<select id="n_ty">${opt(NBK[NK].types,x.ty)}</select></label>
+   ${NBK[NK].cos?`<label class="f">Company<select id="n_co">${opt(NBK[NK].cos,x.co||(nocF.co&&nocF.co!=='all'?nocF.co:NBK[NK].cos[0]))}</select></label>`:''}
+   <label class="f" style="grid-column:1/-1">${NBK[NK].refL}<input type="text" id="n_ref" value="${esc(x.ref)}"></label>
    <label class="f" style="grid-column:1/-1">Items / details<input type="text" id="n_items" value="${esc(x.items)}"></label>
    <label class="f">Claim value (₹)<input type="number" id="n_amt" step="0.01" min="0" value="${esc(x.amt)}"></label>
-   <label class="f">Status<select id="n_st">${opt(NOC_ST,x.st)}</select></label>
-   <label class="f">Marico CN no.<input type="text" id="n_cn" value="${esc(x.cn)}"></label>
+   <label class="f">Status<select id="n_st">${opt(NBK[NK].sts,x.st)}</select></label>
+   <label class="f">${NBK[NK].cn} no.<input type="text" id="n_cn" value="${esc(x.cn)}"></label>
    <label class="f">CN date<input type="date" id="n_cnd" value="${esc(x.cnd)}"></label>
    <label class="f">Last follow-up<input type="date" id="n_fu" value="${esc(x.fu||'')}"></label>
    <label class="f" style="grid-column:1/-1">Remarks<input type="text" id="n_rem" value="${esc(x.rem)}"></label>
@@ -1267,17 +1301,18 @@ function nocEdit(id){const x=id?{...NOC.items[id]}:{d:todayISO(),ty:'Shortage',r
       pend[k]={name:nm,mime:r.data.slice(5,r.data.indexOf(';')),data:r.data,size:dataBytes(r.data)};docs[k]=nm;
       $('#n_docs').insertAdjacentHTML('beforeend',`<div class="bar" style="margin:4px 0"><span class="tag">new</span> ${esc(nm)} · ${Math.round(dataBytes(r.data)/1024)} KB</div>`);$('#n_msg').textContent=(r.note?r.note+' · ':'')+'Will upload when you save.'}catch(err){$('#n_msg').textContent='Could not attach: '+(err.message||err)}};
   $('#n_docs').onclick=async ev=>{const o=ev.target.closest('[data-od]'),d=ev.target.closest('[data-dd]');if(o)mbOpenDoc(o.dataset.od);
-    if(d&&confirmDel()){delete docs[d.dataset.dd];if(id)await mbRef.child('docs/'+d.dataset.dd).remove().catch(()=>{});d.parentNode.remove()}};
-  $('#n_save').onclick=async()=>{const r={d:$('#n_d').value,ty:$('#n_ty').value,ref:$('#n_ref').value.trim(),items:$('#n_items').value.trim(),amt:Math.round((parseFloat($('#n_amt').value)||0)*100)/100,st:$('#n_st').value,cn:normDoc($('#n_cn').value),cnd:$('#n_cnd').value||'',fu:$('#n_fu').value||'',rem:$('#n_rem').value.trim(),docs,by:signName(),at:Date.now()};
+    if(d&&confirmDel()){delete docs[d.dataset.dd];if(id)await nocR.child('docs/'+d.dataset.dd).remove().catch(()=>{});d.parentNode.remove()}};
+  $('#n_save').onclick=async()=>{const r={d:$('#n_d').value,ty:$('#n_ty').value,ref:$('#n_ref').value.trim(),items:$('#n_items').value.trim(),amt:Math.round((parseFloat($('#n_amt').value)||0)*100)/100,st:$('#n_st').value,cn:normDoc($('#n_cn').value),cnd:$('#n_cnd').value||'',fu:$('#n_fu').value||'',rem:$('#n_rem').value.trim(),docs,by:signName(),at:Date.now()};if(NBK[NK].cos)r.co=$('#n_co').value;
     if(!r.d||!r.ref){$('#n_msg').textContent='Date and reference are needed.';return}
     $('#n_save').disabled=true;
-    try{for(const [k,v] of Object.entries(pend))await mbRef.child('docs/'+k).set({...v,by:signName(),at:Date.now()});await mbRef.child('noc/'+(id||nocNextId())).set(r);closeSheet();toast('Saved')}catch(err){$('#n_msg').textContent='Could not save: '+(err.message||err);$('#n_save').disabled=false}};
-  if(id)$('#n_del').onclick=async()=>{if(!confirm('Delete this claim?'))return;try{for(const k of Object.keys(docs))await mbRef.child('docs/'+k).remove();await mbRef.child('noc/'+id).remove();closeSheet();toast('Deleted')}catch(err){toast('Could not delete: '+(err.message||err))}};
+    if(!nocR){$('#n_msg').textContent='Not connected – not saved';$('#n_save').disabled=false;return}
+    try{for(const [k,v] of Object.entries(pend))await nocR.child('docs/'+k).set({...v,by:signName(),at:Date.now()});await nocR.child('noc/'+(id||nocNextId())).set(r);closeSheet();toast('Saved')}catch(err){$('#n_msg').textContent='Could not save: '+(err.message||err);$('#n_save').disabled=false}};
+  if(id)$('#n_del').onclick=async()=>{if(!confirm('Delete this claim?'))return;try{for(const k of Object.keys(docs))await nocR.child('docs/'+k).remove();await nocR.child('noc/'+id).remove();closeSheet();toast('Deleted')}catch(err){toast('Could not delete: '+(err.message||err))}};
 }
-async function nocExcel(){try{await mbXLSX();const rows=[['Claim no','Date raised','Type','Invoice / PRN / ref','Items / details','Claim value','Status','Marico CN no','CN date','Last follow-up','Remarks']];
-  for(const x of nocList().sort((a,b)=>a.d.localeCompare(b.d)))rows.push([nocNo(x),dmy(x.d),x.ty,x.ref,x.items||'',+x.amt||'',x.st,x.cn||'',x.cnd?dmy(x.cnd):'',x.fu?dmy(x.fu):'',x.rem||'']);
+async function nocExcel(){try{await mbXLSX();const cos=NBK[NK].cos;const rows=[['Claim no','Date raised','Type',...(cos?['Company']:[]),'Invoice / PRN / ref','Items / details','Claim value','Status',NBK[NK].cn+' no','CN date','Last follow-up','Remarks']];
+  for(const x of (cos?nocRows():nocList().sort((a,b)=>a.d.localeCompare(b.d))))rows.push([nocNo(x),dmy(x.d),x.ty,...(cos?[x.co||cos[0]]:[]),x.ref,x.items||'',+x.amt||'',x.st,x.cn||'',x.cnd?dmy(x.cnd):'',x.fu?dmy(x.fu):'',x.rem||'']);
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'NOC tracker');
-  await dl.save({filename:'Marico_NOC_tracker_'+todayISO()+'.xlsx',data:new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})])})}catch(err){toast('Could not make the Excel: '+(err.message||err))}}
+  await dl.save({filename:NBK[NK].file+(cos&&nocCoLab()?'_'+nocCoLab().replace(/ Enterprises| Exim/,'').replace(/ /g,''):'')+(cos?'_'+(nocF.st||'all'):'')+'_'+todayISO()+'.xlsx',data:new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})])})}catch(err){toast('Could not make the Excel: '+(err.message||err))}}
 
 // ---- Misc ledger income: Marico ledger credits/debits not in the CN/DN dump (Nihit only) – Firebase marico/v1/misc ----
 let MISC={items:{},loaded:false};
@@ -1523,7 +1558,7 @@ build();render();
       await loadScript('https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js');
       await loadScript('https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js');
       const app=firebase.apps.length?firebase.app():firebase.initializeApp(FB_CONFIG);
-      if(tabsOf().includes('mb'))mbConnect();if(tabsOf().includes('nb'))nbConnect();
+      if(tabsOf().includes('mb'))mbConnect();if(tabsOf().includes('nb'))nbConnect();for(const k of ['fp','fr','kp'])if(tabsOf().includes(k))f52Connect(k);
       if(tabsOf().includes('gm'))gmConnect();
       if(!canSalon()){fbRef=app.database().ref(FB_PATH);render();return}
       fbRef=app.database().ref(FB_PATH);
