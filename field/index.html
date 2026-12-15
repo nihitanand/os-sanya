@@ -101,6 +101,9 @@ body.fieldmode nav,body.fieldmode #kpis,body.fieldmode #ubar{display:none!import
   <button role="tab" data-v="fp" data-s="Claims – Patna" data-f="Forever52 claims (Patna)" aria-selected="false" hidden>Forever52 claims (Patna)</button>
   <button role="tab" data-v="fr" data-s="Claims – Raipur" data-f="Forever52 claims (Raipur)" aria-selected="false" hidden>Forever52 claims (Raipur)</button>
   <button role="tab" data-v="kp" data-s="Claims" data-f="Kanpeki claims" aria-selected="false" hidden>Kanpeki claims</button>
+  <button role="tab" data-v="es" data-s="Claims" data-f="Esskay claims" aria-selected="false" hidden>Esskay claims</button>
+  <button role="tab" data-v="be" data-s="Claims" data-f="BE claims" aria-selected="false" hidden>BE claims</button>
+  <button role="tab" data-v="gp" data-s="Claims" data-f="Godrej Prof claims" aria-selected="false" hidden>Godrej Prof claims</button>
   <button role="tab" data-v="mi" data-s="Misc ledger" data-f="Misc ledger" aria-selected="false" hidden>Misc ledger</button>
   <button role="tab" data-v="gm" aria-selected="false" hidden>Mail follow-ups</button>
 </nav>
@@ -171,13 +174,13 @@ const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearT
 
 const OFFLINE=false,WEB=true;
 const FB_CONFIG={apiKey:"AIzaSyBJcohYrAYOMn-C_qdbPXMwOeMyGy8Sw1M",authDomain:"fintech-nd.firebaseapp.com",databaseURL:"https://fintech-nd-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"fintech-nd",storageBucket:"fintech-nd.firebasestorage.app",messagingSenderId:"577595905463",appId:"1:577595905463:web:69beb0a824b0d972560432"};
-const APP_VER='v1.25 · 15 Dec 2026';
+const APP_VER='v1.26 · 15 Dec 2026';
 const FB_PATH='salonos/v1',APP_PIN='sanya',USERS=['Nihit Dalmia','Manish Kumar','Rahul Raj','Ved Prakash','Pintu Singh','Nitish'];
 // per-user password (falls back to APP_PIN) and the tabs each user sees
 const USER_PIN={},pinOf=u=>USER_PIN[u]||APP_PIN;
-const BGRP=[['Salon OS',['rem','gl','bk','fs','up']],['Marico',['mb','noc','mi']],['Natures',['nb']],['Forever52',['fp','fr']],['Kanpeki',['kp']],['Common',['gm']]],brandOf=v=>(BGRP.find(b=>b[1].includes(v))||BRANDS[0])[0],brLast={};
-const SALON_TABS=['rem','gl','bk','fs','up'],ROLES={'Nihit Dalmia':[...SALON_TABS,'mb','nb','noc','fp','fr','kp','mi','gm'],'Manish Kumar':SALON_TABS,'Rahul Raj':['mb','noc','fp'],'Ved Prakash':['nb'],'Pintu Singh':['fr'],'Nitish':['kp']};
-const whoNow=()=>localStorage.getItem('salonos_who')||'',tabsOf=()=>ROLES[whoNow()]||SALON_TABS,canSalon=()=>tabsOf().includes('rem'),MBV=v=>v==='mb'||v==='nb'||v==='noc'||v==='fp'||v==='fr'||v==='kp'||v==='mi',NOCV=v=>v==='noc'||v==='fp'||v==='fr'||v==='kp';
+const BGRP=[['Salon OS',['rem','gl','bk','fs','up']],['Marico',['mb','noc','mi']],['Natures',['nb']],['Forever52',['fp','fr']],['Kanpeki',['kp']],['Esskay',['es']],['BE',['be']],['Godrej Prof',['gp']],['Common',['gm']]],brandOf=v=>(BGRP.find(b=>b[1].includes(v))||BRANDS[0])[0],brLast={};
+const SALON_TABS=['rem','gl','bk','fs','up'],ROLES={'Nihit Dalmia':[...SALON_TABS,'mb','nb','noc','fp','fr','kp','es','be','gp','mi','gm'],'Manish Kumar':SALON_TABS,'Rahul Raj':['mb','noc','fp'],'Ved Prakash':['nb'],'Pintu Singh':['fr'],'Nitish':['kp','es','be','gp']};
+const whoNow=()=>localStorage.getItem('salonos_who')||'',tabsOf=()=>ROLES[whoNow()]||SALON_TABS,canSalon=()=>tabsOf().includes('rem'),MBV=v=>v==='mb'||v==='nb'||v==='noc'||v==='fp'||v==='fr'||v==='kp'||v==='es'||v==='be'||v==='gp'||v==='mi',NOCV=v=>['noc','fp','fr','kp','es','be','gp'].includes(v);
 const signName=()=>{if(WEB){const w=localStorage.getItem('salonos_who');if(USERS.includes(w))return w}return S.settings.sign};
 let fbRef=null;
 const daysSince=iso=>{if(!iso)return 0;const a=new Date(iso+'T00:00:00'),t=new Date();t.setHours(0,0,0,0);return Math.max(0,Math.round((t-a)/864e5))};
@@ -1174,17 +1177,24 @@ async function nbLedgerRead(f){if(!f)return;try{await mbXLSX();const wb=XLSX.rea
   if($('#nl_inc'))$('#nl_inc').onclick=()=>go(false);if($('#nl_memo'))$('#nl_memo').onclick=()=>go(true);
 }catch(err){toast('Could not read the ledger: '+(err.message||err))}}
 // ---- NOC tracker: CFA shortage / damage / return / L&D claims vs Marico credits (Firebase marico/v1/noc) ----
-const NOCS={noc:{items:{},loaded:false,ref:null},fp:{items:{},loaded:false,ref:null},fr:{items:{},loaded:false,ref:null},kp:{items:{},loaded:false,ref:null}};let NK='noc',NOC=NOCS.noc,nocR=null,nocF={st:'open',q:''};
+const NOCS={noc:{items:{},loaded:false,ref:null},fp:{items:{},loaded:false,ref:null},fr:{items:{},loaded:false,ref:null},kp:{items:{},loaded:false,ref:null},es:{items:{},loaded:false,ref:null},be:{items:{},loaded:false,ref:null},gp:{items:{},loaded:false,ref:null}};let NK='noc',NOC=NOCS.noc,nocR=null,nocF={st:'open',q:''};
 const NOC_TYPES=['Budget claim','Shortage','Damage','Saleable return','Low shelf life return','Wrong MRP return','Non-moving return','Invoice cancellation','L&D','Other'];
 const NOC_ST=['CN pending','Replacement pending','Approval pending','Partly settled','To verify','CN received','Replacement received','Resolved'];
 const F52_TYPES=['Short credit (PDN vs CN)','Shortage dispute','Scheme / tester claim','Display claim','CD reversal','Expiry / damage return','Recall return','Other'];
 const F52_ST=['CN pending','Tax invoice pending','Purchase invoice awaited','Payment / CN awaited','Disputed','To verify','CN received','Paid','Resolved'];
 const KP_TYPES=['2% MRP CN (kit range)','Advance payment margin','Pedipie FOC','FOC pending','Shortage / damage','Scheme claim','DN payable (to company)','Other'];
+const CL_ST=['CN pending','Pickup pending','To verify','Disputed','CN received','Resolved'];
+const ES_TYPES=['DB monthly scheme claim','Transit damage','Short expiry return','Shortage','Scheme / slab','Other'];
+const BE_TYPES=['2% CD','Distributor incentive','Transit damage','Return / short expiry','Freight / other','DN payable (to company)','Other'];
+const GP_TYPES=['Near expiry / short delivery','Damage / audit (Bizom)','Shortage in transit','Secondary / QPS claim','F&F settlement','Other'];
 const KP_ST=['CN pending','FOC pending','To verify','Disputed','CN received','FOC received','Resolved'];
 const F52N='Forever52 (Future Makeup) claims – credit notes, scheme / display claims and disputes. Add new claims with + New claim; mark settled ones CN received / Paid / Resolved with CN or payment ref.';
 const NBK={noc:{title:'Marico Claims (NCC)',cn:'Marico CN',refL:'Marico invoice / PRN / ref',types:NOC_TYPES,sts:NOC_ST,file:'Marico_Claims_NCC',ncc:true,sub:' · NOC tracker (Rahul, 04-12-26) + mail / Marico ledger additions',note:'Rows from Rahul\'s NOC tracker, with return CNs matched against the Marico ledger (14211); rows marked "From mails" or "Marico ledger" were added from mails / ledger. Mark replacement stock received from the CFA as "Replacement received".'},
  fp:{path:'forever52/patna',title:'Forever52 claims – Patna',cn:'F52 CN / ref',refL:'PDN / claim / DN ref',types:F52_TYPES,sts:F52_ST,file:'Forever52_Patna_claims',sub:' · Sanya Pharma Patna (rb@ / sanyaop@) vs Future Makeup',note:F52N},
  fr:{path:'forever52/raipur',title:'Forever52 claims – Raipur',cn:'F52 CN / ref',refL:'PDN / claim / DN ref',types:F52_TYPES,sts:F52_ST,file:'Forever52_Raipur_claims',sub:' · Sanya Pharma Raipur (rbcg@ / Pintu) vs Future Makeup',note:F52N},
+ es:{path:'esskay/claims',title:'Esskay claims',cn:'Esskay CN no.',refL:'Bill / DN / claim ref',types:ES_TYPES,sts:CL_ST,file:'Esskay_claims',sub:' · Sanya Pharma vs Esskay Beauty Resources · operator Nitish',note:'Esskay claims – DB monthly scheme claims (by DB and month), transit damage and short-expiry returns (our DN 3xA..). Mark CN received with Esskay CN no. (from the claims2@ account statement).'},
+ be:{path:'bemi/claims',title:'BE claims',cn:'BE CN no. (BCN / sales credit)',refL:'Bill / DN / claim ref',types:BE_TYPES,sts:CL_ST,file:'BE_claims',dn:true,sub:' · Sanya Pharma vs Beauty Essentials (BEMI) · operator Nitish',note:'Beauty Essentials claims – transit damage / returns (our PDN 2xA..), 2% CD and incentives (BE CN → our DN). Mark CN received with BE CN / sales credit no.'},
+ gp:{path:'godrejprof/claims',title:'Godrej Prof claims',cn:'Godrej CN / SRN no.',refL:'Bill / claim ref',types:GP_TYPES,sts:CL_ST,file:'GodrejProf_claims',sub:' · Shivit Corporation vs Godrej Professional (GCPL) · operator Nitish',note:'Godrej Professional claims (Shivit Corporation) – near expiry / short delivery (CFA SRN), Bizom damage-audit claims, shortages, and F&F settlement items. Mark CN received with SRN / CN no.'},
  kp:{path:'kanpeki/claims',title:'Kanpeki claims',cn:'Kanpeki CN / FOC ref',refL:'Invoice / claim ref',types:KP_TYPES,sts:KP_ST,file:'Kanpeki_claims',cos:['Pro Kart Enterprises','Packmen Exim'],dn:true,sub:' · Sanya Pharma vs Pro Kart / Packmen (Kanpeki) · operator Nitish',note:'Kanpeki claims, by company (Pro Kart / Packmen) – pick a company and Open, then Download PDF or Excel for that company\'s pending claims. 2% MRP CNs on kit-range invoices once paid, advance-payment margin, and FOC due (Pedipie, scheme, short FOC). Mark CN received / FOC received with the CN or invoice ref.'}};
 function useNoc(k){NK=k;NOC=NOCS[k];nocR=NOCS[k].ref}
 function f52Connect(k){if(NOCS[k].ref||!window.firebase)return;const r=firebase.app().database().ref(NBK[k].path);NOCS[k].ref=r;if(NK===k)nocR=r;
@@ -1563,7 +1573,7 @@ build();render();
       await loadScript('https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js');
       await loadScript('https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js');
       const app=firebase.apps.length?firebase.app():firebase.initializeApp(FB_CONFIG);
-      if(tabsOf().includes('mb'))mbConnect();if(tabsOf().includes('nb'))nbConnect();for(const k of ['fp','fr','kp'])if(tabsOf().includes(k))f52Connect(k);
+      if(tabsOf().includes('mb'))mbConnect();if(tabsOf().includes('nb'))nbConnect();for(const k of ['fp','fr','kp','es','be','gp'])if(tabsOf().includes(k))f52Connect(k);
       if(tabsOf().includes('gm'))gmConnect();
       if(!canSalon()){fbRef=app.database().ref(FB_PATH);render();return}
       fbRef=app.database().ref(FB_PATH);
