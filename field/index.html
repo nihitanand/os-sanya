@@ -174,7 +174,7 @@ const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearT
 
 const OFFLINE=false,WEB=true;
 const FB_CONFIG={apiKey:"AIzaSyBJcohYrAYOMn-C_qdbPXMwOeMyGy8Sw1M",authDomain:"fintech-nd.firebaseapp.com",databaseURL:"https://fintech-nd-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"fintech-nd",storageBucket:"fintech-nd.firebasestorage.app",messagingSenderId:"577595905463",appId:"1:577595905463:web:69beb0a824b0d972560432"};
-const APP_VER='v1.26 · 15 Dec 2026';
+const APP_VER='v1.27 · 23 Dec 2026';
 const FB_PATH='salonos/v1',APP_PIN='sanya',USERS=['Nihit Dalmia','Manish Kumar','Rahul Raj','Ved Prakash','Pintu Singh','Nitish'];
 // per-user password (falls back to APP_PIN) and the tabs each user sees
 const USER_PIN={},pinOf=u=>USER_PIN[u]||APP_PIN;
@@ -218,6 +218,10 @@ function build(){bkSel=null;
     return {key:codes[0],name,codes,phones,ledgers:ls}});
 }
 // overdue view of one ledger at threshold od
+const avgD=bills=>{const min=S.settings.min;const b=bills.filter(x=>!x.onac&&x.os>0&&x.os>=min);const t=b.reduce((a,x)=>a+x.os,0);return t?Math.round(b.reduce((a,x)=>a+x.days*x.os,0)/t):0};
+const ACTP=['Dipak','Saif','Soumendu Sir','Manish','Nihit'];
+function actOf(g,br){return remarksOf(g,br).find(r=>r.status==='Action plan')||null}
+const actLine=a=>(a.owner?a.owner+': ':'')+(a.text||'')+(a.fup?' (FU '+dmy(a.fup).slice(0,5)+')':'');
 function ledOD(l,od){const b=l.bills.filter(x=>x.days>od);const amt=b.reduce((a,x)=>a+x.os,0);const tot=l.bills.reduce((a,x)=>a+x.os,0);return{bills:b,amt,tot}}
 function groupOD(g){
   const od=S.settings.od,min=S.settings.min;
@@ -225,7 +229,8 @@ function groupOD(g){
   const amt=led.reduce((a,x)=>a+x.amt,0),maxd=Math.max(0,...led.flatMap(x=>x.bills.map(b=>b.days)));
   const tot=g.ledgers.filter(l=>brandF==='ALL'||l.brandCode===brandF).reduce((a,l)=>a+l.bills.reduce((s,b)=>s+b.os,0),0);
   const wd=amt?led.flatMap(x=>x.bills).reduce((a,b)=>a+b.days*b.os,0)/amt:0;
-  return{led,amt,maxd,tot,wd}}
+  const avgd=avgD(g.ledgers.filter(l=>brandF==='ALL'||l.brandCode===brandF).flatMap(l=>l.bills));
+  return{led,amt,maxd,tot,wd,avgd}}
 
 const tc=s=>s.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
 // locality label for a branch ledger: saved value > tag in brackets > city
@@ -297,12 +302,12 @@ function renderRem(){
   const cnt=(t,s)=>base.filter(x=>TF[t](x)&&SF[s](x)).length;
   rows=rows.filter(x=>TF[typeF](x)&&SF[sentF](x));
   const ex=rows.filter(x=>isExcl(x.g));rows=rows.filter(x=>!isExcl(x.g));
-  rows.sort((a,b)=>sortBy==='amt'?b.amt-a.amt:sortBy==='days'?b.maxd-a.maxd:a.g.name.localeCompare(b.g.name));
+  rows.sort((a,b)=>sortBy==='amt'?b.amt-a.amt:sortBy==='days'?b.avgd-a.avgd:a.g.name.localeCompare(b.g.name));
   rows.forEach(x=>{x.rc=recvOf(x.g,brandF)});ex.forEach(x=>{x.rc=recvOf(x.g,brandF)});
-  const item=x=>{const ls=lastSent(x.g);return `<button class="row" data-g="${esc(x.g.key)}"><span><span class="n">${esc(x.g.name)}</span><br><span class="m">${[...new Set(x.led.map(l=>bn(l.l.brandCode)))].map(b=>`<span class="tag">${esc(b)}</span>`).join('')}${x.maxd>=50?'<span class="tag d">'+x.maxd+' days oldest</span>':'<span class="tag">'+x.maxd+' days oldest</span>'}${x.nb>1?'<span class="tag">'+x.nb+' brands</span>':''}${x.br?'<span class="tag">Branches</span>':''}${ls?'<span class="tag '+(sentNow(x.g)?'s':'')+'">Sent '+esc(dmy(ls))+'</span>':''}${remTag(x.g)}${dupTag(x.g)}</span></span><span class="a">${inr(x.amt)}<br><span class="m">of ${inr(x.tot)} OS</span>${x.rc>0?`<br><span class="m" style="color:#1d6b3a">Recd ${inr(x.rc)} · Net OS ${inr(Math.max(0,x.tot-x.rc))}</span>`:''}</span></button>${WEB&&canSalon()?payBar(x):''}`};
+  const item=x=>{const ls=lastSent(x.g);return `<button class="row" data-g="${esc(x.g.key)}"><span><span class="n">${esc(x.g.name)}</span><br><span class="m">${[...new Set(x.led.map(l=>bn(l.l.brandCode)))].map(b=>`<span class="tag">${esc(b)}</span>`).join('')}${x.avgd>=50?'<span class="tag d">'+x.avgd+' days avg</span>':'<span class="tag">'+x.avgd+' days avg</span>'}${x.nb>1?'<span class="tag">'+x.nb+' brands</span>':''}${x.br?'<span class="tag">Branches</span>':''}${ls?'<span class="tag '+(sentNow(x.g)?'s':'')+'">Sent '+esc(dmy(ls))+'</span>':''}${remTag(x.g)}${dupTag(x.g)}</span></span><span class="a">${inr(x.amt)}<br><span class="m">of ${inr(x.tot)} OS</span>${x.rc>0?`<br><span class="m" style="color:#1d6b3a">Recd ${inr(x.rc)} · Net OS ${inr(Math.max(0,x.tot-x.rc))}</span>`:''}</span></button>${WEB&&canSalon()?payBar(x):''}`};
   $('#main').innerHTML=`<div class="filters">
   <div class="frow"><span class="fl">Find</span><div class="srch"><input type="search" id="q" placeholder="Search salon or code" value="${esc(q)}" aria-label="Search">
-  <select id="sort" aria-label="Sort"><option value="amt">Highest overdue</option><option value="days">Oldest bill</option><option value="name">Name A–Z</option></select></div></div>
+  <select id="sort" aria-label="Sort"><option value="amt">Highest overdue</option><option value="days">Avg days (weighted)</option><option value="name">Name A–Z</option></select></div></div>
   <div class="frow"><span class="fl">Brand</span><div class="chips">${chips(brandF,'b')}</div></div>
   <div class="frow"><span class="fl">Salon type</span><div class="chips">${[['all','All'],['any','Multi brand / branch'],['mb','Multi-brand'],['br','Multi-branch'],['single','Single']].map(([k,l])=>`<button class="chip" data-tf="${k}" aria-pressed="${typeF===k}">${l}<span class="cnt">${cnt(k,sentF)}</span></button>`).join('')}</div></div>
   <div class="frow"><span class="fl">Reminder</span><div class="chips">${[['all','All'],['pending','Not sent yet'],['sent','Sent']].map(([k,l])=>`<button class="chip" data-sf="${k}" aria-pressed="${sentF===k}">${l}<span class="cnt">${cnt(typeF,k)}</span></button>`).join('')}</div></div>
@@ -335,7 +340,7 @@ function fullData(g,o={}){
   return{led,oa,da,amt:oa+da,asOf:g.ledgers[0].asOf};
 }
 function fullText(g,o={}){
-  const R=fullData(g,o),od=S.settings.od,out=[],ln=b=>b.no+' | '+dmy(b.date)+' | '+(b.onac?'181+':b.days)+' | '+inr(b.os);
+  const R=fullData(g,o),od=S.settings.od,out=[],ln=b=>b.no+' | '+dmy(b.date)+' | '+(b.onac?'On A/c':b.days)+' | '+inr(b.os);
   out.push('*Outstanding statement as on '+longDate(R.asOf)+'*','*'+g.name+'*','');
   for(const b of byBrand(R,g)){
     const bo=b.led.reduce((a,x)=>a+x.oa,0),bd=b.led.reduce((a,x)=>a+x.da,0);
@@ -373,7 +378,7 @@ async function fullSlip(g,o={}){
       if(x.showName){y+=46;k.fillStyle='#101418';k.font='800 25px '+F;const nm=fit('▸ '+x.l.name,W-2*P-200);k.fillText(nm,P,y);
         if(x.loc){const w=k.measureText(nm).width;k.font='600 22px '+F;k.fillStyle='#5b6672';k.fillText('· '+x.loc,P+w+12,y)}y+=4}
       const rows=(arr,hot)=>arr.forEach(bl=>{y+=RH;k.font='500 25px '+F;k.fillStyle='#101418';
-        const v=[bl.no,dmy(bl.date),String(bl.onac?'181+':bl.days),inr(bl.os)];
+        const v=[bl.no,dmy(bl.date),String(bl.onac?'On A/c':bl.days),inr(bl.os)];
         if(hot&&bl.days>=50){const w=k.measureText(v[2]).width+16;k.fillStyle='#ffd84a';k.fillRect(cx[2]-w+8,y-32,w,42);k.fillStyle='#101418'}
         v.forEach((t,i)=>{k.textAlign=i>=2?'right':'left';k.fillText(t,i===0?cx[0]+(x.showName?28:10):cx[i],y)});k.textAlign='left';
         k.fillStyle='#eef1f4';k.fillRect(P,y+16,W-2*P,1)});
@@ -406,7 +411,7 @@ function waText(g,o={}){
     for(const x of b.led){
       if(x.showName)out.push('▸ _'+x.l.name+(x.loc?' – '+x.loc:'')+'_');
       out.push('Bill no. | Bill date | Days | Amount');
-      for(const y of x.bills)out.push(y.no+' | '+dmy(y.date)+' | '+(y.onac?'181+':y.days)+' | '+inr(y.os));
+      for(const y of x.bills)out.push(y.no+' | '+dmy(y.date)+' | '+(y.onac?'On A/c':y.days)+' | '+inr(y.os));
       if(b.led.length>1)out.push('Subtotal: '+inr(x.amt),'');
     }
     out.push('*'+b.brand+' total: '+inr(b.amt)+'*','');
@@ -462,7 +467,7 @@ async function partySlip(g,o={}){
       if(x.showName){y+=48;k.fillStyle='#101418';k.font='800 25px '+F;const nm='▸ '+x.l.name;k.fillText(fit(nm,W-2*P-200),P,y);
         if(x.loc){const w=k.measureText(fit(nm,W-2*P-200)).width;k.font='600 22px '+F;k.fillStyle='#5b6672';k.fillText('· '+x.loc,P+w+12,y)}y+=10}
       for(const bl of x.bills){y+=RH;k.font='500 25px '+F;k.fillStyle='#101418';
-        const v=[bl.no,dmy(bl.date),String(bl.onac?'181+':bl.days),inr(bl.os)];
+        const v=[bl.no,dmy(bl.date),String(bl.onac?'On A/c':bl.days),inr(bl.os)];
         if(bl.days>=50&&!all){const w=k.measureText(v[2]).width+16;k.fillStyle='#ffd84a';k.fillRect(cx[2]-w+8,y-32,w,42);k.fillStyle='#101418'}
         v.forEach((t,i)=>{k.textAlign=i>=2?'right':'left';k.fillText(t,i===0&&x.showName?cx[0]+28:cx[i],y)});k.textAlign='left';
         k.fillStyle='#eef1f4';k.fillRect(P,y+16,W-2*P,1)}
@@ -503,12 +508,24 @@ async function openParty(key){
   ${[...DEF_LINKS.filter(p=>!(S.settings.unlinked||[]).includes(p.join('|'))),...(S.settings.links||[])].filter(p=>g.codes.includes(p[0])||g.codes.includes(p[1])).map((p,i)=>`<div class="bar"><span class="note">Linked: ${esc(p[0])} + ${esc(p[1])}</span><button class="btn o" data-unlink="${esc(p[0]+'|'+p[1])}">Unlink</button></div>`).join('')}
   </details>
   <pre id="wtxt"></pre>
-  ${(()=>{const Rm=remarksOf(g);return `<h3 style="margin:16px 0 6px">Payments & field remarks (${Rm.length})</h3>`+(Rm.map(r=>remHTML({...r,_dup:dupIds(g).has(r.id)})+(r.src==='office'?`<p style="margin:-4px 0 8px 14px"><a href="#" data-rdel="${esc(r.id)}" style="font-size:13px;color:var(--red)">Remove this payment entry</a></p>`:'')).join('')||'<p class="note">No payments or field remarks yet.</p>')})()}
+  ${(()=>{const Rm=remarksOf(g);return `<h3 style="margin:16px 0 6px">Payments & field remarks (${Rm.length})</h3>`+(Rm.map(r=>remHTML({...r,_dup:dupIds(g).has(r.id)})+(r.src==='office'||r.src==='action'?`<p style="margin:-4px 0 8px 14px"><a href="#" data-rdel="${esc(r.id)}" style="font-size:13px;color:var(--red)">Remove this ${r.src==='action'?'action':'payment'} entry</a></p>`:'')).join('')||'<p class="note">No payments or field remarks yet.</p>')})()}
+  ${WEB&&fbRef?`<div class="acts" style="margin:4px 0"><button class="btn o" id="addact">+ Action / remark</button></div><div id="actform"></div>`:''}
   <div class="acts"><button class="btn" id="sent">Mark sent today</button><button class="btn o" id="excl">${isExcl(g)?'Include in reminders':'Exclude from reminders'}</button></div>`;
   PQ('#wtxt').textContent=txt;$('#sheet').classList.add('on');
   $('#close').onclick=closeSheet;
   document.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{pKind=b.dataset.pk;openParty(g.codes[0])});
-  document.querySelectorAll('[data-rdel]').forEach(a=>a.onclick=async e=>{e.preventDefault();if(!fbRef)return;try{await fbRef.child('remarks/'+a.dataset.rdel).set(null);toast('Payment entry removed');setTimeout(()=>openParty(g.codes[0]),300)}catch(err){toast('Could not remove')}});
+  if(PQ('#addact'))PQ('#addact').onclick=()=>{const brs=brsOf(g);const box=PQ('#actform');
+    box.innerHTML=`<div class="rf" style="background:var(--pn);border-radius:10px;padding:10px;margin-top:8px"><p style="margin:0 0 6px;font-weight:800">Action / remark <span class="note" style="font-weight:600">· shown in the brand glance list (internal)</span></p>
+    <label class="f">Remark / action<textarea id="ac_tx" rows="3" style="font:16px Manrope,sans-serif;padding:10px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--ink)"></textarea></label>
+    <div class="grid2" style="margin-top:8px"><label class="f">Responsible<input type="text" id="ac_ow" list="ac_owl"><datalist id="ac_owl">${ACTP.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></label>
+    <label class="f">Follow-up date (optional)<input type="date" id="ac_fu"></label>
+    ${brs.length>1?`<label class="f">Brand<select id="ac_br"><option value="">All brands</option>${brs.map(b=>`<option value="${esc(b)}">${esc(bn(b))}</option>`).join('')}</select></label>`:''}</div>
+    <p class="note" id="ac_msg" style="color:var(--red);margin:4px 0"></p><div class="acts" style="margin:4px 0"><button class="btn" id="ac_save">Save</button><button class="btn o" id="ac_cancel">Cancel</button></div></div>`;
+    PQ('#ac_cancel').onclick=e=>{e.preventDefault();box.innerHTML=''};
+    PQ('#ac_save').onclick=async e=>{e.preventDefault();const tx=PQ('#ac_tx').value.trim();if(!tx){PQ('#ac_msg').textContent='Write the remark / action.';return}
+      const br=PQ('#ac_br')?PQ('#ac_br').value:(brs[0]||'');
+      try{await fbRef.child('remarks').push({codes:g.codes,name:g.name,brand:br,status:'Action plan',src:'action',amt:0,date:'',owner:PQ('#ac_ow').value.trim(),fup:PQ('#ac_fu').value||'',text:tx,by:signName(),at:firebase.database.ServerValue.TIMESTAMP});toast('Action saved');setTimeout(()=>openParty(g.codes[0]),300)}catch(err){PQ('#ac_msg').textContent='Could not save: '+(err.message||err)}}};
+  document.querySelectorAll('[data-rdel]').forEach(a=>a.onclick=async e=>{e.preventDefault();if(!fbRef)return;try{await fbRef.child('remarks/'+a.dataset.rdel).set(null);toast('Entry removed');setTimeout(()=>openParty(g.codes[0]),300)}catch(err){toast('Could not remove')}});
   PQ('#cptxt').onclick=()=>copyText(txt);
   PQ('#cpimg').onclick=copyImg;if(PQ('#dlimg'))PQ('#dlimg').onclick=dlImg;
   $('#lnkbtn').onclick=async()=>{const c=$('#lnksel').value;if(!c)return;S.settings.links=[...(S.settings.links||[]),[g.codes[0],c]];await save('settings');build();render();toast('Linked');openParty(g.codes[0])};
@@ -534,11 +551,11 @@ function glance(bc){
   const G={};led.forEach(p=>(G[gk(p.code)]=G[gk(p.code)]||[]).push(p));
   const out={'50':[],'30':[],'0':[]};
   for(const ls of Object.values(G)){
-    // band by the oldest real bill (ignoring tiny residuals) across all branches of the salon
-    const maxd=Math.max(0,...ls.flatMap(p=>p.bills.filter(b=>b.os>=min).map(b=>b.days)));
+    // band by OS-weighted average days of real bills (ignoring tiny residuals and on-account) across all branches
+    const maxd=avgD(ls.flatMap(p=>p.bills));
     const band=maxd>=50?'50':maxd>=30?'30':'0';
     const rows=ls.map(p=>{const b=band==='0'?p.bills:p.bills.filter(x=>x.days>=30);const amt=b.reduce((a,x)=>a+x.os,0);
-      return{name:p.name.replace(/[,.\s]+$/,''),code:p.code,amt,avg:amt?b.reduce((a,x)=>a+x.days*x.os,0)/amt:0}}).filter(x=>x.amt>0).sort((a,b)=>b.amt-a.amt);
+      return{name:p.name.replace(/[,.\s]+$/,''),code:p.code,amt,avg:avgD(p.bills)||(amt?b.reduce((a,x)=>a+x.days*x.os,0)/amt:0)}}).filter(x=>x.amt>0).sort((a,b)=>b.amt-a.amt);
     if(!rows.length)continue;
     const gkey=gk(ls[0].code);rows.forEach((x,i)=>{x.gkey=gkey;x.sub=i>0;x.loc=rows.length>1?locOf(ls.find(p=>p.code===x.code),ls):'';x.name=stripLoc(x.name,x.loc)});
     out[band].push({rows,tot:rows.reduce((a,x)=>a+x.amt,0)});
@@ -564,9 +581,11 @@ function renderGl(){
   let sel=G.buckets.filter(b=>glTabs.has(b.id)).map(b=>{const rows=b.rows.filter(x=>(!glCrit||isCrit(x.gkey))&&spOk(x.gkey));const n=new Set(rows.map(x=>x.gkey)).size;return{...b,rows,n,tot:rows.reduce((a,x)=>a+x.amt,0)}});
   if(glCrit)sel.splice(0,sel.length,...sel.filter(b=>b.rows.length));
   const rcG={};for(const b of sel)for(const x of b.rows)if(!(x.gkey in rcG)){const gg=groups.find(z=>z.key===x.gkey);rcG[x.gkey]=gg?recvOf(gg,glBrand):0}
-  const anyRc=Object.values(rcG).some(v=>v>0);
-  const rmG={};if(anyRc)for(const k in rcG)if(rcG[k]>0){const gg=groups.find(z=>z.key===k);rmG[k]=gg?payLines(gg,glBrand):[]}
-  const rmOf=x=>x.sub?[]:(rmG[x.gkey]||[]);
+  const anyRc0=Object.values(rcG).some(v=>v>0);
+  const rmG={};if(anyRc0)for(const k in rcG)if(rcG[k]>0){const gg=groups.find(z=>z.key===k);rmG[k]=gg?payLines(gg,glBrand):[]}
+  const acG={};for(const k in rcG){const gg=groups.find(z=>z.key===k);const a=gg?actOf(gg,glBrand):null;if(a)acG[k]=a}
+  const anyRc=anyRc0||Object.keys(acG).length>0;
+  const rmOf=x=>x.sub?[]:[...(acG[x.gkey]?[actLine(acG[x.gkey])]:[]),...(rmG[x.gkey]||[])];
   for(const b of sel){const left={};for(const x of b.rows){if(!(x.gkey in left))left[x.gkey]=rcG[x.gkey]||0;const use=Math.min(left[x.gkey],x.amt);x.rc=use;x.net=x.amt-use;left[x.gkey]-=use}b.rc=b.rows.reduce((a,x)=>a+x.rc,0);b.net=b.tot-b.rc}
   const shown=sel.flatMap(b=>b.rows.map(x=>({...x,band:b.id})));const keys=[...new Set(shown.map(x=>x.gkey))];
   const gTot=sel.reduce((a,b)=>a+b.tot,0),gN=keys.length,gRc=sel.reduce((a,b)=>a+b.rc,0),gNet=gTot-gRc;
@@ -580,10 +599,10 @@ function renderGl(){
   </div>
   <p class="note" style="margin:0 0 6px">Ageing – tap to select one or more:</p>
   <div class="grid2" style="margin-bottom:14px">${cards.map(b=>{const on=glTabs.has(b.id);return `<button class="row" aria-pressed="${on}" style="border:1px solid ${on?'var(--ink)':'var(--ln)'};border-radius:10px;padding:12px;${on?'outline:2px solid var(--ink);':'opacity:.75;'}" data-gt="${b.id}"><span><span class="n">${on?'☑':'☐'} ${b.lbl}</span><br><span class="m">${b.n} salons</span></span><span class="a" ${b.id==='50'?'style="background:var(--y);color:#101418;padding:2px 6px;border-radius:4px;align-self:start"':''}>${inr(b.tot)}</span></button>`}).join('')}</div>
-  <p class="note">${esc(FIRMNAME(G.r.firm))} · ${esc(bn(glBrand))} · as on ${esc(longDate(G.r.asOf))}. Each salon sits in the band of its oldest bill; branches move with it (↳). Avg days weighted by amount. Tap ⚑ to mark a salon critical for ${esc(bn(glBrand))}.${reps.length>1?' Unassigned salons count under '+esc(reps[0])+'; assign on the field page.':''}${(()=>{const n=G.r.parties.filter(ledExcl).length;return n?' Excluded parties left out ('+n+').':''})()}</p>
+  <p class="note">${esc(FIRMNAME(G.r.firm))} · ${esc(bn(glBrand))} · as on ${esc(longDate(G.r.asOf))}. Each salon sits in the band of its weighted average days (by amount, ignoring small residuals and on-account); branches move with it (↳). Tap ⚑ to mark a salon critical for ${esc(bn(glBrand))}.${reps.length>1?' Unassigned salons count under '+esc(reps[0])+'; assign on the field page.':''}${(()=>{const n=G.r.parties.filter(ledExcl).length;return n?' Excluded parties left out ('+n+').':''})()}</p>
   <div class="bar"><button class="btn o" id="selall">Select all</button><button class="btn o" id="selnone">Clear</button>${dl?`<button class="btn" id="bulkgl">Download selected slips (${keys.filter(k=>glSel.has(k)).length}) – ZIP</button>`:''}</div><p class="note" id="bulkmsg" aria-live="polite"></p>
   <div class="scroll"><table><thead><tr><th style="width:36px"></th><th style="width:40px"></th><th>Salon</th><th class="r">Avg days</th><th class="r">Overdue</th>${rcH}</tr></thead><tbody>
-  ${sel.map(b=>`<tr><td colspan="${nc}" style="background:var(--pn);font-weight:800">${b.lbl}<span class="m" style="font-weight:600;color:var(--sl)"> · ${b.n} salons</span></td></tr>`+(b.rows.map(x=>`<tr data-g="${esc(x.code)}" style="cursor:pointer"><td>${x.sub?'':`<input type="checkbox" class="gsel" data-k="${esc(x.gkey)}" ${glSel.has(x.gkey)?'checked':''} aria-label="Select ${esc(x.name)}" style="width:20px;height:20px">`}</td><td>${x.sub?'':`<button class="crit" data-crit="${esc(x.gkey)}" aria-pressed="${isCrit(x.gkey)}" aria-label="Mark ${esc(x.name)} critical" style="border:1px solid ${isCrit(x.gkey)?'#b3261e':'var(--ln)'};background:${isCrit(x.gkey)?'#b3261e':'var(--bg)'};color:${isCrit(x.gkey)?'#fff':'var(--sl)'};border-radius:6px;width:34px;height:34px;cursor:pointer;font-size:15px">⚑</button>`}</td><td>${x.sub?'↳ ':''}${esc(x.name)}${x.loc?' <span class="m" style="color:var(--sl);font-size:13px">· '+esc(x.loc)+'</span>':''}</td><td class="r">${Math.round(x.avg)}</td><td class="r">${inr(x.amt)}</td>${anyRc?`<td class="r" style="color:#1d6b3a">${x.rc?inr(x.rc):''}</td><td class="r" style="font-weight:700">${inr(x.net)}</td><td style="color:#1d6b3a;font-size:13px;white-space:nowrap">${rmOf(x).map(esc).join('<br>')}</td>`:''}</tr>`).join('')||`<tr><td colspan="${nc}" class="empty">None</td></tr>`)+(sel.length>1?`<tr><td></td><td></td><td style="font-weight:700">Subtotal · ${b.lbl}</td><td></td><td class="r" style="font-weight:700">${inr(b.tot)}</td>${anyRc?`<td class="r" style="color:#1d6b3a;font-weight:700">${b.rc?inr(b.rc):''}</td><td class="r" style="font-weight:700">${inr(b.net)}</td><td></td>`:''}</tr>`:'')).join('')}</tbody>
+  ${sel.map(b=>`<tr><td colspan="${nc}" style="background:var(--pn);font-weight:800">${b.lbl}<span class="m" style="font-weight:600;color:var(--sl)"> · ${b.n} salons</span></td></tr>`+(b.rows.map(x=>`<tr data-g="${esc(x.code)}" style="cursor:pointer"><td>${x.sub?'':`<input type="checkbox" class="gsel" data-k="${esc(x.gkey)}" ${glSel.has(x.gkey)?'checked':''} aria-label="Select ${esc(x.name)}" style="width:20px;height:20px">`}</td><td>${x.sub?'':`<button class="crit" data-crit="${esc(x.gkey)}" aria-pressed="${isCrit(x.gkey)}" aria-label="Mark ${esc(x.name)} critical" style="border:1px solid ${isCrit(x.gkey)?'#b3261e':'var(--ln)'};background:${isCrit(x.gkey)?'#b3261e':'var(--bg)'};color:${isCrit(x.gkey)?'#fff':'var(--sl)'};border-radius:6px;width:34px;height:34px;cursor:pointer;font-size:15px">⚑</button>`}</td><td>${x.sub?'↳ ':''}${esc(x.name)}${x.loc?' <span class="m" style="color:var(--sl);font-size:13px">· '+esc(x.loc)+'</span>':''}</td><td class="r">${Math.round(x.avg)}</td><td class="r">${inr(x.amt)}</td>${anyRc?`<td class="r" style="color:#1d6b3a">${x.rc?inr(x.rc):''}</td><td class="r" style="font-weight:700">${inr(x.net)}</td><td style="color:#1d6b3a;font-size:13px;min-width:220px;max-width:420px">${rmOf(x).map(esc).join('<br>')}</td>`:''}</tr>`).join('')||`<tr><td colspan="${nc}" class="empty">None</td></tr>`)+(sel.length>1?`<tr><td></td><td></td><td style="font-weight:700">Subtotal · ${b.lbl}</td><td></td><td class="r" style="font-weight:700">${inr(b.tot)}</td>${anyRc?`<td class="r" style="color:#1d6b3a;font-weight:700">${b.rc?inr(b.rc):''}</td><td class="r" style="font-weight:700">${inr(b.net)}</td><td></td>`:''}</tr>`:'')).join('')}</tbody>
   <tfoot><tr><td></td><td></td><td>${sel.length>1?'Grand total':'Total'} (${gN} salons)</td><td></td><td class="r">${inr(gTot)}</td>${anyRc?`<td class="r" style="color:#1d6b3a">${gRc?inr(gRc):''}</td><td class="r">${inr(gNet)}</td><td></td>`:''}</tr></tfoot></table></div>
   <img class="slip" id="slipimg" alt="Brand glance list">
   <div class="acts"><button class="btn" id="cpimg">Copy image</button>${dl?'<button class="btn o" id="dlimg">Download PNG</button>':''}<button class="btn" id="cptxt">Copy text</button></div>`;
@@ -599,10 +618,12 @@ function renderGl(){
     bulkZip(ks.map(k=>groups.find(g=>g.key===k)?{k,g:groups.find(g=>g.key===k)}:null).filter(Boolean).map((z,i)=>({kind:bandOf(z.k)==='0'?'full':'od',g:z.g,o:{brand:glBrand,skipExcl:true},path:String(i+1).padStart(2,'0')+'_'+fn(z.g.name)+'.png'})),fn(bn(glBrand))+(glCrit?'_critical':'')+'_slips_'+G.r.asOf+'.zip',$('#bulkmsg'))};
   $('#cptxt').onclick=()=>copyText(txt());
   $('#cpimg').onclick=copyImg;if($('#dlimg'))$('#dlimg').onclick=dlImg;
-  const P=56,W=1080,WR=anyRc?1440:1080;
+  const P=56,W=1080,WR=anyRc?(Object.keys(acG).length?1800:1440):1080;
+  const wrap2=(t,n)=>{if(t.length<=n)return[t];let i=t.lastIndexOf(' ',n);if(i<n*0.6)i=n;const a=t.slice(0,i).trim();let b=t.slice(i).trim();if(b.length>n)b=b.slice(0,n-1)+'…';return[a,b]};
+  const rmSlip=x=>x.sub?[]:[...(acG[x.gkey]?wrap2(actLine(acG[x.gkey]),Object.keys(acG).length?58:26):[]),...(rmG[x.gkey]||[])];
   slipCanvas((glCrit?'Critical salons – ':'')+bn(glBrand)+(glSp!=='ALL'?' – '+glSp:(glCrit?'':' – salon overdues')),(glCrit?'CRITICAL OVERDUES · ':'OVERDUE LIST · ')+FIRMNAME(G.r.firm).toUpperCase()+' · OS as on '+longDate(G.r.asOf)+(daysSince(G.r.asOf)?' · days to '+longDate(todayISO()):''),
-    sel.map(b=>({head:b.lbl,cols:anyRc?[{h:'Salon',x:P},{h:'Avg days',x:P+560,r:1,hl:1},{h:'Overdue',x:P+730,r:1},{h:'Recd',x:P+880,r:1},{h:'Net',x:P+1040,r:1},{h:'Remarks (payment)',x:P+1080,w:WR-P-1080-P}]:[{h:'Salon',x:P},{h:'Avg days',x:P+700,r:1,hl:1},{h:'Overdue',x:W-P,r:1}],
-      rows:b.rows.map(x=>{let n=x.name;const lc=x.loc?' – '+x.loc:'';const mx=(anyRc?32:40)-lc.length-(x.sub?2:0);if(n.length>mx)n=n.slice(0,Math.max(4,mx-1))+'…';n=(x.sub?'↳ ':'')+n+lc;return Object.assign(anyRc?[n,Math.round(x.avg),inr(x.amt),x.rc?inr(x.rc):'',inr(x.net),rmOf(x)]:[n,Math.round(x.avg),inr(x.amt)],{hot:x.avg>=50})}),subLbl:b.n+' salons'+(anyRc&&b.rc?' · overdue '+inr(b.tot)+' − recd '+inr(b.rc)+' · net':''),sub:(sel.length>1||(anyRc&&b.rc))?inr(anyRc?b.net:b.tot):''})),
+    sel.map(b=>({head:b.lbl,cols:anyRc?[{h:'Salon',x:P},{h:'Avg days',x:P+560,r:1,hl:1},{h:'Overdue',x:P+730,r:1},{h:'Recd',x:P+880,r:1},{h:'Net',x:P+1040,r:1},{h:'Remarks / action',x:P+1080,w:WR-P-1080-P}]:[{h:'Salon',x:P},{h:'Avg days',x:P+700,r:1,hl:1},{h:'Overdue',x:W-P,r:1}],
+      rows:b.rows.map(x=>{let n=x.name;const lc=x.loc?' – '+x.loc:'';const mx=(anyRc?32:40)-lc.length-(x.sub?2:0);if(n.length>mx)n=n.slice(0,Math.max(4,mx-1))+'…';n=(x.sub?'↳ ':'')+n+lc;return Object.assign(anyRc?[n,Math.round(x.avg),inr(x.amt),x.rc?inr(x.rc):'',inr(x.net),rmSlip(x)]:[n,Math.round(x.avg),inr(x.amt)],{hot:x.avg>=50})}),subLbl:b.n+' salons'+(anyRc&&b.rc?' · overdue '+inr(b.tot)+' − recd '+inr(b.rc)+' · net':''),sub:(sel.length>1||(anyRc&&b.rc))?inr(anyRc?b.net:b.tot):''})),
     anyRc&&gRc?('Net · '+gN+' salons (overdue '+inr(gTot)+' − recd '+inr(gRc)+')'):((sel.length>1?'Grand total':'Total')+' · '+gN+' salons'),inr(anyRc?gNet:gTot),anyRc?'Amounts as per ledger on '+longDate(G.r.asOf)+', less payments recorded after that date.':'Amounts as per ledger on '+longDate(G.r.asOf)+'; payments received after this date are not reflected.',WR).then(c=>{if(view==='gl')showImg(c,fn(bn(glBrand))+(glCrit?'_critical':'')+'_OS_list.png','#main')});
 }
 
@@ -628,7 +649,7 @@ let bkMode='salon',bkBrands=null,bkDays=30,fsDays=0,bkSel=null,bkQ='',bkT='all',
 function bulkList(kind){
   const brands=bkBrands||new Set(S.reports.map(r=>r.brandCode)),days=kind==='full'?fsDays:bkDays;
   return groups.filter(g=>!isExcl(g)).map(g=>{
-    const per=[...brands].map(b=>{const R=dataFor(kind,g,{brand:b,skipExcl:true});const mx=Math.max(0,...R.led.flatMap(x=>x.bills.filter(y=>y.os>0).map(y=>y.days)));return{b,amt:R.amt,oa:kind==='full'?R.oa:R.amt,mx}}).filter(x=>x.amt>0&&x.mx>=days);
+    const per=[...brands].map(b=>{const R=dataFor(kind,g,{brand:b,skipExcl:true});const mx=avgD(R.led.flatMap(x=>x.bills));return{b,amt:R.amt,oa:kind==='full'?R.oa:R.amt,mx}}).filter(x=>x.amt>0&&x.mx>=days);
     return{g,per,amt:per.reduce((a,x)=>a+x.amt,0),oa:per.reduce((a,x)=>a+x.oa,0),...shape(g)}}).filter(x=>x.per.length).sort((a,b)=>b.amt-a.amt);
 }
 function renderBulk(){
@@ -645,7 +666,7 @@ function renderBulk(){
   ${kind==='full'?`<p class="note">Each statement lists every open bill: overdue (above ${S.settings.od} days) and due (up to ${S.settings.od} days), with brand subtotals and a closing breakup of total OS, overdue and due.</p>`:''}
   <div class="filters">
   <div class="frow"><span class="fl">Brands on slip</span><div class="chips"><button class="chip" data-bball="1" aria-pressed="${bkBrands.size===all.length}">All brands</button>${all.map(b=>`<button class="chip" data-bb="${esc(b)}" aria-pressed="${bkBrands.size<all.length&&bkBrands.has(b)}">${esc(bn(b))}</button>`).join('')}</div></div>
-  <div class="frow"><span class="fl">Oldest bill</span><div class="chips">${dayOpts.map(([d,l])=>`<button class="chip" data-bd="${d}" aria-pressed="${days===d}">${l}</button>`).join('')}</div></div>
+  <div class="frow"><span class="fl">Avg days</span><div class="chips">${dayOpts.map(([d,l])=>`<button class="chip" data-bd="${d}" aria-pressed="${days===d}">${l}</button>`).join('')}</div></div>
   <div class="frow"><span class="fl">Salon type</span><div class="chips">${[['all','All'],['any','Multi brand / branch'],['mb','Multi-brand'],['br','Multi-branch'],['single','Single']].map(([k,l])=>`<button class="chip" data-bt="${k}" aria-pressed="${bkT===k}">${l}<span class="cnt">${cnt(k,bkS)}</span></button>`).join('')}</div></div>
   <div class="frow"><span class="fl">Reminder</span><div class="chips">${[['all','All'],['pending','Not sent yet'],['sent','Sent']].map(([k,l])=>`<button class="chip" data-bs="${k}" aria-pressed="${bkS===k}">${l}<span class="cnt">${cnt(bkT,k)}</span></button>`).join('')}</div></div>
   <div class="frow"><span class="fl">Find</span><div class="srch"><input type="search" id="bq" placeholder="Search salon" value="${esc(bkQ)}" aria-label="Search salon"></div></div>
@@ -800,7 +821,7 @@ const dupTag=g=>dupIds(g).size?'<span class="tag xr">⚠ Possible duplicate paym
 const whoSrc=r=>(r.by||(r.src==='office'?'Office':'Field'))+(r.src==='office'?' (admin)':' (field)');
 function expOf(g,br){const R=remarksOf(g,br);const lp=R.find(r=>r.kind==='pay');const ln=R.find(r=>r.kind==='note'&&r.amt>0);return ln&&(!lp||(+ln.at>+lp.at))?ln.amt:0}
 const fupDue=r=>!!(r&&r.kind!=='pay'&&r.fup&&r.fup<=todayISO());
-function remBits(r){const b=[];if(r.kind==='pay'){if(r.amt)b.push('Paid '+inr(r.amt));if(r.date)b.push('dt '+dmy(r.date))}else{if(r.amt||r.date)b.push('Promised '+(r.amt?inr(r.amt):'')+(r.date?' by '+dmy(r.date):''))}if(r.fup)b.push('Follow-up '+dmy(r.fup));return b}
+function remBits(r){const b=[];if(r.kind==='pay'){if(r.amt)b.push('Paid '+inr(r.amt));if(r.date)b.push('dt '+dmy(r.date))}else{if(r.amt||r.date)b.push('Promised '+(r.amt?inr(r.amt):'')+(r.date?' by '+dmy(r.date):''))}if(r.owner)b.push('Responsible: '+r.owner);if(r.fup)b.push('Follow-up '+dmy(r.fup));return b}
 function remHTML(r,editable){const bits=remBits(r);
   return `<div class="rem ${fupDue(r)?'due':''}" style="${r.kind==='pay'?'border-color:#1d6b3a':''}"><b>${esc(r.kind==='pay'?'Payment received':(r.status==='Call remark'?'Call remark':(r.status||'Remark')))}</b>${r.brand?' <span class="tag">'+esc(bn(r.brand))+'</span>':''}${bits.length?' · '+esc(bits.join(' · ')):''}${r.text?'<br>'+esc(r.text):''}<div class="meta">${r.kind==='pay'?'Entered by <b>'+esc(whoSrc(r))+'</b>':esc(r.by||'')} · ${esc(dtm(r.at))}${r.editedAt?' · edited '+esc(dtm(r.editedAt)):''}${r.kind==='pay'&&r._dup?' · <b style="color:var(--red)">⚠ possible duplicate</b>':''}${editable&&r.src!=='office'&&(!fWho||!r.by||r.by===fWho)?` · <a href="#" data-redit="${esc(r.id)}">✎ Edit</a>`:''}</div></div>`}
 function remTag(g){const r=remarksOf(g)[0];if(!r)return '';return `<span class="tag ${fupDue(r)?'xr':r.kind==='pay'?'s':''}">${fupDue(r)?'Follow-up due · ':''}${esc(r.kind==='pay'?'Paid':(r.status||'Remark'))}${r.kind==='pay'&&r.amt?' '+esc(inr(r.amt)):''} · ${esc(dtm(r.at).split(',')[0])}</span>`}
@@ -808,7 +829,7 @@ function billsHTML(g,br){const F=fullData(g,br&&br!=='ALL'?{brand:br,skipExcl:tr
   for(const b of byBrand(F,g)){const bo=b.led.reduce((a,x)=>a+x.oa,0),bd=b.led.reduce((a,x)=>a+x.da,0);
     o+=`<h3 style="margin:14px 0 4px;font-size:16px">${esc(b.firm)} · ${esc(b.brand)}</h3>`;
     for(const x of b.led){if(x.showName)o+=`<p style="margin:6px 0 2px;font-weight:700">▸ ${esc(x.l.name)}${x.loc?' <span class="note">· '+esc(x.loc)+'</span>':''}</p>`;
-      o+=`<table class="fbill"><tbody>${x.bills.map(y=>`<tr><td>${esc(y.no)}</td><td>${esc(dmy(y.date))}</td><td class="r" style="${y.days>od?'color:var(--red);font-weight:700':''}">${y.onac?'181+':y.days}d</td><td class="r">${inr(y.os)}</td></tr>`).join('')}</tbody></table>`}
+      o+=`<table class="fbill"><tbody>${x.bills.map(y=>`<tr><td>${esc(y.no)}</td><td>${esc(dmy(y.date))}</td><td class="r" style="${y.days>od?'color:var(--red);font-weight:700':''}">${y.onac?'On A/c':y.days+'d'}</td><td class="r">${inr(y.os)}</td></tr>`).join('')}</tbody></table>`}
     o+=`<p class="note" style="text-align:right;margin:4px 0"><b style="color:var(--ink)">${esc(b.brand)}</b> · Overdue ${inr(bo)} · Due ${inr(bd)} · Total ${inr(bo+bd)}</p>`}
   const rc=recvOf(g,br);
   return o+`<div class="bar" style="justify-content:space-between;background:var(--pn);padding:10px;border-radius:8px"><span>Total OS <b>${inr(F.amt)}</b></span><span style="background:var(--y);color:#101418;padding:2px 8px;border-radius:4px">Overdue <b>${inr(F.oa)}</b></span><span>Due ${inr(F.da)}</span>${rc?`<span style="color:#1d6b3a">Received ${inr(rc)} → Net <b>${inr(Math.max(0,F.amt-rc))}</b></span>`:''}</div>`}
@@ -854,7 +875,7 @@ function renderField(){
   const bo=fBr==='ALL'?{skipExcl:true}:{brand:fBr,skipExcl:true};
   const brOpts=myB&&myB.length?myB:['ALL',...S.reports.map(r=>r.brandCode)];
   const reps=fBr!=='ALL'?repsOf(fBr):[];const multi=reps.length>1;
-  const L=groups.filter(g=>!isExcl(g)).map(g=>{const F=fullData(g,bo);const mx=Math.max(0,...F.led.flatMap(x=>x.bills.filter(b=>b.os>0).map(b=>b.days)));const Rm=remarksOf(g,fBr);const rc=recvOf(g,fBr);
+  const L=groups.filter(g=>!isExcl(g)).map(g=>{const F=fullData(g,bo);const mx=avgD(F.led.flatMap(x=>x.bills));const Rm=remarksOf(g,fBr);const rc=recvOf(g,fBr);
     return{g,F,mx,Rm,last:Rm[0],rc,ex:expOf(g,fBr),as:multi?assignOf(fBr,g):''}}).filter(x=>x.F.amt>0);
   const AS={mine:x=>!multi||(x.as||reps[0])===fWho,all:x=>true};
   const base=L.filter(AS[fAs]);
@@ -868,7 +889,7 @@ function renderField(){
   <div class="frow"><span class="fl">Find</span><div class="srch"><input type="search" id="fq" placeholder="Search salon" value="${esc(fq)}"></div></div>
   <div class="frow"><span class="fl">Show</span><div class="chips">${[['all','All'],['od','Overdue 30+'],['fup','Follow-up due'],['rem','With remarks'],['paid','Payment received'],['none','No remark yet']].map(([k,l])=>`<button class="chip" data-ff="${k}" aria-pressed="${fF===k}">${l}<span class="cnt">${base.filter(FF[k]).length}</span></button>`).join('')}</div></div></div>
   <div class="list">${rows.map(x=>{const k=esc(x.g.key),r=x.last;return `<div class="row" style="display:block;cursor:default;padding:12px 4px">
-    <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px"><span><span class="n">${esc(x.g.name)}</span><br><span class="m"><span class="tag ${x.mx>=50?'d':''}">${x.mx} days oldest</span>${dupTag(x.g)}${fBr==='ALL'?[...new Set(x.F.led.map(l=>bn(l.l.brandCode)))].map(b=>`<span class="tag">${esc(b)}</span>`).join(''):''}</span></span>
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px"><span><span class="n">${esc(x.g.name)}</span><br><span class="m"><span class="tag ${x.mx>=50?'d':''}">${x.mx} days avg</span>${dupTag(x.g)}${fBr==='ALL'?[...new Set(x.F.led.map(l=>bn(l.l.brandCode)))].map(b=>`<span class="tag">${esc(b)}</span>`).join(''):''}</span></span>
     <span class="a">${inr(x.F.oa)}<br><span class="m">of ${inr(x.F.amt)} OS</span>${x.rc?`<br><span class="m" style="color:#1d6b3a">−${inr(x.rc)} → ${inr(Math.max(0,x.F.amt-x.rc))}</span><br><span class="m" style="font-size:12px">${esc(payBy(x.g,fBr))}</span>`:''}</span></div>
     ${multi?`<label class="note" style="display:flex;align-items:center;gap:8px;margin:6px 0">Salesperson <select data-asg="${k}" style="min-height:36px;padding:4px 8px;font-size:14px"><option value="">– unassigned –</option>${reps.map(n=>`<option ${n===x.as?'selected':''}>${esc(n)}</option>`).join('')}</select></label>`:''}
     ${r?remHTML(r,true):'<p class="note" style="margin:6px 0">No remark yet.</p>'}
