@@ -181,7 +181,7 @@ const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearT
 
 const OFFLINE=false,WEB=true;
 const FB_CONFIG={apiKey:"AIzaSyBJcohYrAYOMn-C_qdbPXMwOeMyGy8Sw1M",authDomain:"fintech-nd.firebaseapp.com",databaseURL:"https://fintech-nd-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"fintech-nd",storageBucket:"fintech-nd.firebasestorage.app",messagingSenderId:"577595905463",appId:"1:577595905463:web:69beb0a824b0d972560432"};
-const APP_VER='v1.30 · 24 Dec 2026';
+const APP_VER='v1.31 · 24 Dec 2026';
 const FB_PATH='salonos/v1',APP_PIN='sanya',USERS=['Nihit Dalmia','Manish Kumar','Rahul Raj','Ved Prakash','Pintu Singh','Nitish'];
 // per-user password (falls back to APP_PIN) and the tabs each user sees
 const USER_PIN={},pinOf=u=>USER_PIN[u]||APP_PIN;
@@ -1623,7 +1623,7 @@ async function gmPNG(){const R=gmRows().filter(r=>r.st==='open').sort((a,b)=>(b.
 // Source: Consol Claims Tracker - Cosmetics as on 17.07.2026 (sheet "claim from apr2019"), cleaned 23.12.2026. Pending = total − received > ₹1.
 const NC_PATH='salonnoc',NC_TABS=[{key:'WELLA',label:'Wella',docs:['WELLA','WI_BRANDING']},{key:'VB',label:'O3+',docs:['VB']},{key:'BESH',label:'BE + Shivit',docs:['BE','SHVT'],filter:{BE:'Beauty Essentials',SHVT:'Shivit'}}];
 const NC_BN={WELLA:'Wella',WI_BRANDING:'Wella – Branding',VB:'O3+ (Visage)',BE:'Beauty Essentials',SHVT:'Shivit'};
-let ncRef=null,NC={rows:{},loaded:false},ncF={tab:'WELLA',st:'Pending',q:'',sub:'all'},ncDelArm=null;
+let ncRef=null,NC={rows:{},loaded:false},ncF={tab:'WELLA',st:'Pending',q:'',sub:'all',noc:'all'},ncDelArm=null;
 const ncN=v=>(v===''||v==null||isNaN(+v))?0:+v;
 const ncPend=r=>{const t=ncN(r.total);return t&&t-ncN(r.received)>1?Math.round((t-ncN(r.received))*100)/100:0};
 const ncOpen=r=>!!r.open&&!(ncN(r.total)>0);
@@ -1633,14 +1633,14 @@ const ncMon=m=>{const s=String(m??'').trim();const x=/^(\d{4})-(\d{2})-\d{2}$/.e
 const ncDt=s=>{const x=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s||''));return x?x[3]+'-'+x[2]+'-'+x[1].slice(2):String(s||'')};
 const ncTab=()=>NC_TABS.find(t=>t.key===ncF.tab)||NC_TABS[0];
 const ncList=()=>Object.keys(NC.rows).map(k=>({...NC.rows[k],id:k})).filter(r=>r&&r.brand);
-function ncBase(){const T=ncTab();return ncList().filter(r=>T.docs.includes(r.brand)&&(!T.filter||ncF.sub==='all'||r.brand===ncF.sub))}
+function ncBase(){const T=ncTab();return ncList().filter(r=>T.docs.includes(r.brand)&&(!T.filter||ncF.sub==='all'||r.brand===ncF.sub)&&(T.key!=='WELLA'||ncF.noc==='all'||(ncF.noc==='Jun26'?r.noc==='Jun26':r.noc!=='Jun26')))}
 function ncRows(){const qq=ncF.q.trim().toLowerCase();
   return ncBase().filter(r=>(ncF.st==='All'||ncStat(r)===ncF.st)&&(!qq||[r.details,r.cn,r.us,r.remarks,r.remarks_manish,r.note,ncMon(r.month),r.sno].join(' ').toLowerCase().includes(qq)))
     .sort((a,b)=>(a.src_row??1e9)-(b.src_row??1e9)||(a.at||0)-(b.at||0))}
 function ncTot(L){let c=0,r=0,pn=0,pv=0;for(const x of L){c+=ncN(x.total);r+=ncN(x.received);const p=ncPend(x);if(p||ncOpen(x)){pn++;pv+=p}}return{n:L.length,c,r,pn,pv}}
 function headerNC(){$('#ttl').textContent='NOC Claims – '+ncTab().label;
   if(!NC.loaded){$('#asof').textContent=ncRef?'Loading…':'Connecting…';$('#kpis').innerHTML='';return}
-  const T=ncTot(ncBase()),sl=ncTab().filter&&ncF.sub!=='all'?' · '+ncTab().filter[ncF.sub]:'';
+  const T=ncTot(ncBase()),sl=(ncTab().filter&&ncF.sub!=='all'?' · '+ncTab().filter[ncF.sub]:'')+(ncTab().key==='WELLA'&&ncF.noc!=='all'?' · '+(ncF.noc==='Jun26'?'NOC-Jun26 items':'Not in NOC'):'');
   $('#asof').textContent=T.n+' claims'+sl+(ncTab().label.startsWith('Wella')?' · open = final NOC as on 30.06.2026 + claims after Jun-26':' · Consol claims tracker as on 17.07.2026, reviewed 23.12.2026')+' · pending = total − received above ₹1';
   $('#kpis').innerHTML=`<div class="k"><span>Claims</span><b>${T.n}</b></div><div class="k"><span>Claimed</span><b>${inr(T.c)}</b></div><div class="k"><span>Received (CN / AV)</span><b>${inr(T.r)}</b></div><div class="k hl"><span>Pending · ${T.pn} claims</span><b>${inr(T.pv)}</b></div>`}
 function ncConnect(){if(ncRef||!window.firebase)return;ncRef=firebase.app().database().ref(NC_PATH);
@@ -1648,13 +1648,14 @@ function ncConnect(){if(ncRef||!window.firebase)return;ncRef=firebase.app().data
 function renderNC(){
   if(!NC.loaded){$('#main').innerHTML='<p class="empty">Loading NOC claims…</p>';return}
   const T=ncTab(),rows=ncRows(),ch=(a,v,l,on)=>`<button class="chip" data-${a}="${esc(v)}" aria-pressed="${on}">${esc(l)}</button>`;
-  const brTag=r=>r.brand==='WI_BRANDING'?'<span class="tag">Branding</span>':T.filter?`<span class="tag">${r.brand==='SHVT'?'Shivit':'BE'}</span>`:'';
+  const brTag=r=>(r.noc==='Jun26'?'<span class="tag">NOC-Jun26</span>':'')+(r.brand==='WI_BRANDING'?'<span class="tag">Branding</span>':T.filter?`<span class="tag">${r.brand==='SHVT'?'Shivit':'BE'}</span>`:'');
   const rem=r=>[r.remarks,r.remarks_manish?'Manish: '+r.remarks_manish:'',r.note?'Note: '+r.note:''].filter(Boolean).map(esc).join('<br>');
   const cnx=r=>esc(r.cn||'')+(r.cn_date?'<div class="note">dt '+esc(ncDt(r.cn_date))+'</div>':'')+(r.us?'<div class="note">Ours: '+esc(r.us)+'</div>':'');
   const amt=v=>v==null||v===''?'—':inr(v);
   const ft=ncTot(rows);
   $('#main').innerHTML=`<div class="filters"><div class="frow"><span class="fl">Brand</span><div class="chips">${NC_TABS.map(t=>ch('ncb',t.key,t.label,t.key===ncF.tab)).join('')}</div></div>
    ${T.filter?`<div class="frow"><span class="fl">Party</span><div class="chips">${ch('ncs','all','Both',ncF.sub==='all')}${Object.entries(T.filter).map(([k,l])=>ch('ncs',k,l,ncF.sub===k)).join('')}</div></div>`:''}
+   ${T.key==='WELLA'?`<div class="frow"><span class="fl">NOC</span><div class="chips">${ch('ncn','all','All',ncF.noc==='all')}${ch('ncn','Jun26','NOC-Jun26',ncF.noc==='Jun26')}${ch('ncn','other','Not in NOC',ncF.noc==='other')}</div></div>`:''}
    <div class="frow"><span class="fl">Show</span><div class="chips">${['Pending','Settled','All'].map(s=>ch('ncf',s,s,ncF.st===s)).join('')}</div></div>
    <div class="frow"><span class="fl">Search</span><div class="srch"><input type="search" id="nc_q" placeholder="Details, CN no., remarks…" value="${esc(ncF.q)}"></div></div></div>
   <div class="acts" style="margin-top:0"><button class="btn" id="nc_add">+ Add claim</button><button class="btn o" id="nc_csv">Download CSV</button></div>
@@ -1667,7 +1668,7 @@ function renderNC(){
   $('#nc_add').onclick=()=>ncEdit(null);$('#nc_csv').onclick=ncCSV;
   $('#nc_q').oninput=e=>{ncF.q=e.target.value;const p=e.target.selectionStart;renderNC();const n=$('#nc_q');n.focus();n.setSelectionRange(p,p)}}
 $('#main').addEventListener('click',e=>{if(view!=='nc')return;const b=e.target.closest('[data-ncb]');if(b){ncF.tab=b.dataset.ncb;ncF.sub='all';headerNC();renderNC();return}
-  const s=e.target.closest('[data-ncs]');if(s){ncF.sub=s.dataset.ncs;headerNC();renderNC();return}const f=e.target.closest('[data-ncf]');if(f){ncF.st=f.dataset.ncf;renderNC();return}
+  const s=e.target.closest('[data-ncs]');if(s){ncF.sub=s.dataset.ncs;headerNC();renderNC();return}const f=e.target.closest('[data-ncf]');if(f){ncF.st=f.dataset.ncf;renderNC();return}const nn=e.target.closest('[data-ncn]');if(nn){ncF.noc=nn.dataset.ncn;headerNC();renderNC();return}
   const r=e.target.closest('[data-nce]');if(r)ncEdit(r.dataset.nce)});
 function ncEdit(id){const T=ncTab(),x=id?{...NC.rows[id]}:{brand:T.filter&&ncF.sub!=='all'?ncF.sub:T.docs[0],month:'',details:'',taxable:'',tax:'',total:'',received:'',cn:'',cn_date:'',remarks:'',remarks_manish:'',note:''};
   const v=k=>esc(x[k]??''),isoD=/^\d{4}-\d{2}-\d{2}$/.test(String(x.cn_date||''));ncDelArm=null;
@@ -1705,10 +1706,10 @@ function ncEdit(id){const T=ncTab(),x=id?{...NC.rows[id]}:{brand:T.filter&&ncF.s
     if(!ncRef){toast('Not connected – not saved');return}
     const key=id||('n'+Date.now().toString(36));
     try{await ncRef.child('claims/'+key).set(r);closeSheet();toast(id?'Claim updated':'Claim added')}catch(err){toast('Could not save: '+(err.message||err))}}}
-function ncCSV(){const rows=ncRows(),C=['brand','sno','month','details','taxable','tax','total','received','pending','status','cn','cn_date','us','remarks','remarks_manish','note','src_row'];
+function ncCSV(){const rows=ncRows(),C=['brand','noc','sno','month','details','taxable','tax','total','received','pending','status','cn','cn_date','us','remarks','remarks_manish','note','src_row'];
   const q=v=>{const s=v==null?'':String(v);return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
   const out='\ufeff'+C.join(',')+'\r\n'+rows.map(r=>C.map(c=>q(c==='pending'?ncPend(r):c==='status'?ncStat(r):r[c])).join(',')).join('\r\n');
-  const T=ncTab(),sub=T.filter&&ncF.sub!=='all'?'_'+T.filter[ncF.sub].replace(/ /g,''):'';
+  const T=ncTab(),sub=(T.filter&&ncF.sub!=='all'?'_'+T.filter[ncF.sub].replace(/ /g,''):'')+(T.key==='WELLA'&&ncF.noc!=='all'?'_'+(ncF.noc==='Jun26'?'NOC-Jun26':'NotInNOC'):'');
   dl.save({filename:'NOC_Claims_'+T.label.replace(/[^A-Za-z0-9]+/g,'')+sub+'_'+ncF.st+'_'+todayISO()+'.csv',data:new Blob([out],{type:'text/csv'})});toast('CSV downloaded')}
 
 build();render();
