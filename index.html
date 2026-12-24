@@ -181,7 +181,7 @@ const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearT
 
 const OFFLINE=false,WEB=true;
 const FB_CONFIG={apiKey:"AIzaSyBJcohYrAYOMn-C_qdbPXMwOeMyGy8Sw1M",authDomain:"fintech-nd.firebaseapp.com",databaseURL:"https://fintech-nd-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"fintech-nd",storageBucket:"fintech-nd.firebasestorage.app",messagingSenderId:"577595905463",appId:"1:577595905463:web:69beb0a824b0d972560432"};
-const APP_VER='v1.31 · 24 Dec 2026';
+const APP_VER='v1.32 · 24 Dec 2026';
 const FB_PATH='salonos/v1',APP_PIN='sanya',USERS=['Nihit Dalmia','Manish Kumar','Rahul Raj','Ved Prakash','Pintu Singh','Nitish'];
 // per-user password (falls back to APP_PIN) and the tabs each user sees
 const USER_PIN={},pinOf=u=>USER_PIN[u]||APP_PIN;
@@ -1635,7 +1635,7 @@ const ncTab=()=>NC_TABS.find(t=>t.key===ncF.tab)||NC_TABS[0];
 const ncList=()=>Object.keys(NC.rows).map(k=>({...NC.rows[k],id:k})).filter(r=>r&&r.brand);
 function ncBase(){const T=ncTab();return ncList().filter(r=>T.docs.includes(r.brand)&&(!T.filter||ncF.sub==='all'||r.brand===ncF.sub)&&(T.key!=='WELLA'||ncF.noc==='all'||(ncF.noc==='Jun26'?r.noc==='Jun26':r.noc!=='Jun26')))}
 function ncRows(){const qq=ncF.q.trim().toLowerCase();
-  return ncBase().filter(r=>(ncF.st==='All'||ncStat(r)===ncF.st)&&(!qq||[r.details,r.cn,r.us,r.remarks,r.remarks_manish,r.note,ncMon(r.month),r.sno].join(' ').toLowerCase().includes(qq)))
+  return ncBase().filter(r=>(ncF.st==='All'||ncStat(r)===ncF.st)&&(!qq||[r.details,r.cn,r.us,r.remarks,r.remarks_manish,r.noc_rem,r.note,ncMon(r.month),r.sno].join(' ').toLowerCase().includes(qq)))
     .sort((a,b)=>(a.src_row??1e9)-(b.src_row??1e9)||(a.at||0)-(b.at||0))}
 function ncTot(L){let c=0,r=0,pn=0,pv=0;for(const x of L){c+=ncN(x.total);r+=ncN(x.received);const p=ncPend(x);if(p||ncOpen(x)){pn++;pv+=p}}return{n:L.length,c,r,pn,pv}}
 function headerNC(){$('#ttl').textContent='NOC Claims – '+ncTab().label;
@@ -1649,7 +1649,7 @@ function renderNC(){
   if(!NC.loaded){$('#main').innerHTML='<p class="empty">Loading NOC claims…</p>';return}
   const T=ncTab(),rows=ncRows(),ch=(a,v,l,on)=>`<button class="chip" data-${a}="${esc(v)}" aria-pressed="${on}">${esc(l)}</button>`;
   const brTag=r=>(r.noc==='Jun26'?'<span class="tag">NOC-Jun26</span>':'')+(r.brand==='WI_BRANDING'?'<span class="tag">Branding</span>':T.filter?`<span class="tag">${r.brand==='SHVT'?'Shivit':'BE'}</span>`:'');
-  const rem=r=>[r.remarks,r.remarks_manish?'Manish: '+r.remarks_manish:'',r.note?'Note: '+r.note:''].filter(Boolean).map(esc).join('<br>');
+  const rem=r=>[r.remarks,r.remarks_manish?'Manish: '+r.remarks_manish:'',r.noc_rem?'NOC remarks – '+r.noc_rem:'',r.note?'Note: '+r.note:''].filter(Boolean).map(esc).join('<br>');
   const cnx=r=>esc(r.cn||'')+(r.cn_date?'<div class="note">dt '+esc(ncDt(r.cn_date))+'</div>':'')+(r.us?'<div class="note">Ours: '+esc(r.us)+'</div>':'');
   const amt=v=>v==null||v===''?'—':inr(v);
   const ft=ncTot(rows);
@@ -1706,7 +1706,7 @@ function ncEdit(id){const T=ncTab(),x=id?{...NC.rows[id]}:{brand:T.filter&&ncF.s
     if(!ncRef){toast('Not connected – not saved');return}
     const key=id||('n'+Date.now().toString(36));
     try{await ncRef.child('claims/'+key).set(r);closeSheet();toast(id?'Claim updated':'Claim added')}catch(err){toast('Could not save: '+(err.message||err))}}}
-function ncCSV(){const rows=ncRows(),C=['brand','noc','sno','month','details','taxable','tax','total','received','pending','status','cn','cn_date','us','remarks','remarks_manish','note','src_row'];
+function ncCSV(){const rows=ncRows(),C=['brand','noc','sno','month','details','taxable','tax','total','received','pending','status','cn','cn_date','us','remarks','remarks_manish','noc_rem','note','src_row'];
   const q=v=>{const s=v==null?'':String(v);return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
   const out='\ufeff'+C.join(',')+'\r\n'+rows.map(r=>C.map(c=>q(c==='pending'?ncPend(r):c==='status'?ncStat(r):r[c])).join(',')).join('\r\n');
   const T=ncTab(),sub=(T.filter&&ncF.sub!=='all'?'_'+T.filter[ncF.sub].replace(/ /g,''):'')+(T.key==='WELLA'&&ncF.noc!=='all'?'_'+(ncF.noc==='Jun26'?'NOC-Jun26':'NotInNOC'):'');
