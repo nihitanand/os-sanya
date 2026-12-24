@@ -181,7 +181,7 @@ const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearT
 
 const OFFLINE=false,WEB=true;
 const FB_CONFIG={apiKey:"AIzaSyBJcohYrAYOMn-C_qdbPXMwOeMyGy8Sw1M",authDomain:"fintech-nd.firebaseapp.com",databaseURL:"https://fintech-nd-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"fintech-nd",storageBucket:"fintech-nd.firebasestorage.app",messagingSenderId:"577595905463",appId:"1:577595905463:web:69beb0a824b0d972560432"};
-const APP_VER='v1.29 · 24 Dec 2026';
+const APP_VER='v1.30 · 24 Dec 2026';
 const FB_PATH='salonos/v1',APP_PIN='sanya',USERS=['Nihit Dalmia','Manish Kumar','Rahul Raj','Ved Prakash','Pintu Singh','Nitish'];
 // per-user password (falls back to APP_PIN) and the tabs each user sees
 const USER_PIN={},pinOf=u=>USER_PIN[u]||APP_PIN;
@@ -1626,7 +1626,8 @@ const NC_BN={WELLA:'Wella',WI_BRANDING:'Wella – Branding',VB:'O3+ (Visage)',BE
 let ncRef=null,NC={rows:{},loaded:false},ncF={tab:'WELLA',st:'Pending',q:'',sub:'all'},ncDelArm=null;
 const ncN=v=>(v===''||v==null||isNaN(+v))?0:+v;
 const ncPend=r=>{const t=ncN(r.total);return t&&t-ncN(r.received)>1?Math.round((t-ncN(r.received))*100)/100:0};
-const ncStat=r=>ncPend(r)>0?'Pending':'Settled';
+const ncOpen=r=>!!r.open&&!(ncN(r.total)>0);
+const ncStat=r=>ncPend(r)>0||ncOpen(r)?'Pending':'Settled';
 const MON3=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const ncMon=m=>{const s=String(m??'').trim();const x=/^(\d{4})-(\d{2})-\d{2}$/.exec(s);return x?MON3[+x[2]-1]+'-'+x[1].slice(2):s};
 const ncDt=s=>{const x=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s||''));return x?x[3]+'-'+x[2]+'-'+x[1].slice(2):String(s||'')};
@@ -1636,11 +1637,11 @@ function ncBase(){const T=ncTab();return ncList().filter(r=>T.docs.includes(r.br
 function ncRows(){const qq=ncF.q.trim().toLowerCase();
   return ncBase().filter(r=>(ncF.st==='All'||ncStat(r)===ncF.st)&&(!qq||[r.details,r.cn,r.us,r.remarks,r.remarks_manish,r.note,ncMon(r.month),r.sno].join(' ').toLowerCase().includes(qq)))
     .sort((a,b)=>(a.src_row??1e9)-(b.src_row??1e9)||(a.at||0)-(b.at||0))}
-function ncTot(L){let c=0,r=0,pn=0,pv=0;for(const x of L){c+=ncN(x.total);r+=ncN(x.received);const p=ncPend(x);if(p){pn++;pv+=p}}return{n:L.length,c,r,pn,pv}}
+function ncTot(L){let c=0,r=0,pn=0,pv=0;for(const x of L){c+=ncN(x.total);r+=ncN(x.received);const p=ncPend(x);if(p||ncOpen(x)){pn++;pv+=p}}return{n:L.length,c,r,pn,pv}}
 function headerNC(){$('#ttl').textContent='NOC Claims – '+ncTab().label;
   if(!NC.loaded){$('#asof').textContent=ncRef?'Loading…':'Connecting…';$('#kpis').innerHTML='';return}
   const T=ncTot(ncBase()),sl=ncTab().filter&&ncF.sub!=='all'?' · '+ncTab().filter[ncF.sub]:'';
-  $('#asof').textContent=T.n+' claims'+sl+' · Consol claims tracker as on 17.07.2026, reviewed 23.12.2026 · pending = total − received above ₹1';
+  $('#asof').textContent=T.n+' claims'+sl+(ncTab().label.startsWith('Wella')?' · open = final NOC as on 30.06.2026 + claims after Jun-26':' · Consol claims tracker as on 17.07.2026, reviewed 23.12.2026')+' · pending = total − received above ₹1';
   $('#kpis').innerHTML=`<div class="k"><span>Claims</span><b>${T.n}</b></div><div class="k"><span>Claimed</span><b>${inr(T.c)}</b></div><div class="k"><span>Received (CN / AV)</span><b>${inr(T.r)}</b></div><div class="k hl"><span>Pending · ${T.pn} claims</span><b>${inr(T.pv)}</b></div>`}
 function ncConnect(){if(ncRef||!window.firebase)return;ncRef=firebase.app().database().ref(NC_PATH);
   ncRef.child('claims').on('value',s=>{NC.rows=s.val()||{};NC.loaded=true;if(view==='nc'){if(!$('#sheet').classList.contains('on'))render();else headerNC()}},err=>{if(view==='nc')$('#asof').textContent='Could not read claims: '+err.message})}
