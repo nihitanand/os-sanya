@@ -24,7 +24,7 @@ var CFG = {
   AUTO_PER_RUN: 10,
   AI_PER_RUN: 6,
   MAX_ATTACH_BYTES: 15 * 1024 * 1024,
-  VER: 'bridge v1 · 06 Dec 2026'
+  VER: 'bridge v2 · 24 Dec 2026 (Airplaza scan)'
 };
 var DAY = 86400000;
 
@@ -61,6 +61,8 @@ function doPost(e) {
     else if (a === 'send') out = withLock_(function () { return send_(q.id, q.body, q.attach !== false, 'manual', q.by || ''); });
     else if (a === 'close') out = setClosed_(q.id, true, q.note || '', q.by || '');
     else if (a === 'reopen') out = setClosed_(q.id, false, '', q.by || '');
+    else if (a === 'apList') out = apList_(q.q, q.pageToken || '');
+    else if (a === 'apGet') out = apGet_(q.ids || []);
     else throw new Error('Unknown action ' + a);
     out.ok = true;
   } catch (err) {
@@ -413,4 +415,37 @@ function autoRun_() {
       fb_('patch', acctPath_() + '/threads/' + id, { autoErr: String(e.message || e).slice(0, 200), autoErrAt: Date.now() });
     }
   });
+}
+
+
+/* ---------------- Airplaza OS scan (read-only) ----------------
+ * apList: message ids matching a Gmail query, 100 per page (newest first).
+ * apGet:  for up to 15 message ids – date, subject, from/to, plain body (cut) and PDF attachments (base64).
+ * Nothing is changed in the mailbox. Parsing happens in the app (os.sanyapharma.com, Airplaza OS tab). */
+function apList_(query, pageToken) {
+  if (!query) throw new Error('No query');
+  var opt = { q: query, maxResults: 100 };
+  if (pageToken) opt.pageToken = pageToken;
+  var r = Gmail.Users.Messages.list('me', opt);
+  return { ids: (r.messages || []).map(function (m) { return m.id; }), next: r.nextPageToken || '', est: r.resultSizeEstimate || 0 };
+}
+function apGet_(ids) {
+  if (ids.length > 15) throw new Error('Max 15 ids per call');
+  var out = [];
+  ids.forEach(function (id) {
+    try {
+      var m = GmailApp.getMessageById(id);
+      var atts = [];
+      m.getAttachments({ includeInlineImages: false }).forEach(function (a) {
+        var n = a.getName() || '', t = a.getContentType() || '';
+        if (!/pdf/i.test(t) && !/\.pdf$/i.test(n)) return;
+        var b = a.copyBlob();
+        if (b.getBytes().length > 3 * 1024 * 1024) { atts.push({ name: n, big: true }); return; }
+        atts.push({ name: n, b64: Utilities.base64Encode(b.getBytes()) });
+      });
+      out.push({ id: id, t: m.getDate().getTime(), sub: m.getSubject(), from: m.getFrom(), to: m.getTo() + ',' + m.getCc(),
+                 body: String(m.getPlainBody() || '').slice(0, 4000), atts: atts });
+    } catch (e) { out.push({ id: id, err: String(e && e.message || e) }); }
+  });
+  return { msgs: out };
 }

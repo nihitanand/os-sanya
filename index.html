@@ -81,6 +81,27 @@ body.fieldmode nav,body.fieldmode #kpis,body.fieldmode #ubar{display:none!import
 .fbill td{font-size:14px;padding:6px 6px}
 .dc{min-width:170px}.dc .dl{display:flex;gap:4px;margin:2px 0}.dc .chip{font-size:12px;padding:3px 8px;white-space:normal;text-align:left}.dp{padding:2px 12px 10px}@media(max-width:759px){.wo{display:none!important}}@media(min-width:760px){.po{display:none!important}}
 .rm{font-size:13px;color:var(--sl);min-width:180px;max-width:340px}
+
+/* Airplaza OS – dense single-line register (checklist / Fiori style) */
+.ap-tools{position:sticky;top:0;z-index:3;background:var(--bg);padding:6px 0 8px;border-bottom:1px solid var(--ln);margin-bottom:8px}
+.ap-tools .chips .chip{min-height:32px;padding:4px 10px;font-size:12.5px}.ap-b.hi{border-color:var(--red)}.ap-b[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ap-amt{font-weight:700;margin-left:6px;opacity:.8}
+.ap-f{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ap-f input{flex:1 1 220px;min-height:36px;padding:4px 10px;border:1px solid var(--ln);border-radius:8px;font:500 13px Manrope,sans-serif;background:var(--bg);color:var(--ink)}
+.ap-f select{min-height:36px;border:1px solid var(--ln);border-radius:8px;padding:0 8px;font:600 13px Manrope,sans-serif;background:var(--bg);color:var(--ink)}.ap-f .btn{min-height:36px;padding:4px 12px;font-size:13px}
+.ap-scan{margin-top:6px;padding:6px 10px;border-radius:8px;background:var(--pn);font-size:13px;font-weight:600}
+.ap-wrap{overflow:auto;max-height:calc(100vh - 210px);border:1px solid var(--ln);border-radius:8px}
+.ap-t{font-size:12.5px;white-space:nowrap}.ap-t th,.ap-t td{padding:5px 8px;font-size:12.5px;border-bottom:1px solid var(--ln);line-height:1.35}
+.ap-t thead th{position:sticky;top:0;z-index:2;background:var(--pn);font-size:11.5px;text-transform:uppercase;letter-spacing:.02em}
+.ap-t .s0{position:sticky;left:0;z-index:1;background:var(--bg);border-right:1px solid var(--ln)}.ap-t thead .s0{z-index:3;background:var(--pn)}
+.ap-t tbody tr{cursor:pointer}.ap-t tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--pn) 45%,var(--bg))}.ap-t tbody tr:hover td{background:color-mix(in srgb,var(--y) 22%,var(--bg))}
+.ap-t tfoot td{position:sticky;bottom:0;background:var(--pn);font-weight:800;border-top:2px solid var(--ink)}
+.ap-st{max-width:150px;overflow:hidden;text-overflow:ellipsis}.ap-rm{max-width:200px;overflow:hidden;text-overflow:ellipsis;color:var(--sl)}
+.ap-no{color:var(--red);font-weight:700}.ap-calc{color:#b26a00;font-weight:700}.ap-neg{color:var(--red);font-weight:800}.ap-fl{color:var(--red)}
+.ap-pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:800;border:1px solid currentColor}
+.p-cnr{color:#8a2be2}.p-pi,.p-gnp,.p-gng{color:var(--red)}.p-cn{color:#b26a00}.p-pod{color:#c2410c}.p-short{color:#0e7490}.p-closed{color:var(--ok)}
+.ap-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}@media(max-width:600px){.ap-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ap-kv{border:1px solid var(--ln);border-radius:8px;padding:6px 8px}.ap-kv span{display:block;font-size:11px;color:var(--sl);font-weight:700;text-transform:uppercase}.ap-kv b{font-size:13.5px}
+.ap-h{font-size:14px;margin:14px 0 6px}.ap-mini td{font-size:12.5px;padding:4px 6px}.ap-add{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.ap-add input,.ap-add select{min-height:36px;border:1px solid var(--ln);border-radius:8px;padding:0 8px;font:500 13px Manrope,sans-serif;background:var(--bg);color:var(--ink)}.ap-add .btn{min-height:36px;padding:4px 12px;font-size:13px}
 </style></head><body>
 <header class="band">
   <h1 id="ttl">Salon overdue reminders</h1>
@@ -112,6 +133,8 @@ body.fieldmode nav,body.fieldmode #kpis,body.fieldmode #ubar{display:none!import
   <button role="tab" data-v="dab" data-s="Claims (NDC)" data-f="Dabur claims (NDC)" aria-selected="false" hidden>Dabur claims (NDC)</button>
   <button role="tab" data-v="ws" data-s="Claims (NCC)" data-f="McNroe (WS) claims (NCC)" aria-selected="false" hidden>McNroe (WS) claims</button>
   <button role="tab" data-v="mi" data-s="Misc ledger" data-f="Misc ledger" aria-selected="false" hidden>Misc ledger</button>
+  <button role="tab" data-v="apb" data-s="OS – Bihar" data-f="Airplaza OS (Bihar)" aria-selected="false" hidden>Airplaza OS (Bihar)</button>
+  <button role="tab" data-v="apc" data-s="OS – CG" data-f="Airplaza OS (CG)" aria-selected="false" hidden>Airplaza OS (CG)</button>
   <button role="tab" data-v="gm" aria-selected="false" hidden>Mail follow-ups</button>
 </nav>
 <main class="band" id="main"></main>
@@ -181,12 +204,12 @@ const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearT
 
 const OFFLINE=false,WEB=true;
 const FB_CONFIG={apiKey:"AIzaSyBJcohYrAYOMn-C_qdbPXMwOeMyGy8Sw1M",authDomain:"fintech-nd.firebaseapp.com",databaseURL:"https://fintech-nd-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"fintech-nd",storageBucket:"fintech-nd.firebasestorage.app",messagingSenderId:"577595905463",appId:"1:577595905463:web:69beb0a824b0d972560432"};
-const APP_VER='v1.33 · 24 Dec 2026';
+const APP_VER='v1.34 · 24 Dec 2026';
 const FB_PATH='salonos/v1',APP_PIN='sanya',USERS=['Nihit Dalmia','Manish Kumar','Rahul Raj','Ved Prakash','Pintu Singh','Nitish'];
 // per-user password (falls back to APP_PIN) and the tabs each user sees
 const USER_PIN={},pinOf=u=>USER_PIN[u]||APP_PIN;
-const BGRP=[['Salon OS',['rem','gl','bk','fs','up','nc']],['Marico',['mb','noc','mi']],['Natures',['nb','esn']],['Reckitt',['rbmt','rbeh','rbem']],['Dabur',['dab']],['McNroe',['ws']],['Forever52',['fp','fr']],['Kanpeki',['kp']],['Esskay',['es']],['BE',['be']],['Godrej Prof',['gp']],['Common',['gm']]],brandOf=v=>(BGRP.find(b=>b[1].includes(v))||BRANDS[0])[0],brLast={};
-const VEDV=['rbmt','rbeh','rbem','dab','ws','esn'],SALON_TABS=['rem','gl','bk','fs','up','nc'],ROLES={'Nihit Dalmia':[...SALON_TABS,'mb','nb','noc','fp','fr','kp','es','be','gp','rbmt','rbeh','rbem','dab','ws','esn','mi','gm'],'Manish Kumar':SALON_TABS,'Rahul Raj':['mb','noc','fp'],'Ved Prakash':['nb','rbmt','rbeh','rbem','dab','ws','esn'],'Pintu Singh':['fr'],'Nitish':['kp','es','be','gp']};
+const BGRP=[['Salon OS',['rem','gl','bk','fs','up','nc']],['Marico',['mb','noc','mi']],['Natures',['nb','esn']],['Reckitt',['rbmt','rbeh','rbem']],['Dabur',['dab']],['McNroe',['ws']],['Forever52',['fp','fr']],['Kanpeki',['kp']],['Esskay',['es']],['BE',['be']],['Godrej Prof',['gp']],['Airplaza',['apb','apc']],['Common',['gm']]],brandOf=v=>(BGRP.find(b=>b[1].includes(v))||BRANDS[0])[0],brLast={};
+const VEDV=['rbmt','rbeh','rbem','dab','ws','esn'],SALON_TABS=['rem','gl','bk','fs','up','nc'],ROLES={'Nihit Dalmia':[...SALON_TABS,'mb','nb','noc','fp','fr','kp','es','be','gp','rbmt','rbeh','rbem','dab','ws','esn','mi','apb','apc','gm'],'Manish Kumar':[...SALON_TABS,'apb'],'Rahul Raj':['mb','noc','fp','apb'],'Ved Prakash':['nb','rbmt','rbeh','rbem','dab','ws','esn','apb'],'Pintu Singh':['fr','apc'],'Nitish':['kp','es','be','gp']};
 const whoNow=()=>localStorage.getItem('salonos_who')||'',tabsOf=()=>ROLES[whoNow()]||SALON_TABS,canSalon=()=>tabsOf().includes('rem'),MBV=v=>v==='mb'||v==='nb'||v==='noc'||v==='fp'||v==='fr'||v==='kp'||v==='es'||v==='be'||v==='gp'||v==='mi'||VEDV.includes(v),NOCV=v=>['noc','fp','fr','kp','es','be','gp',...VEDV].includes(v);
 const signName=()=>{if(WEB){const w=localStorage.getItem('salonos_who');if(USERS.includes(w))return w}return S.settings.sign};
 let fbRef=null;
@@ -278,6 +301,7 @@ function header(){
   if(WEB&&localStorage.getItem('salonos_ok')){const u=$('#ubar');u.hidden=false;u.innerHTML=`<span class="note" style="margin:0">Signed in as</span><b>${esc(signName())}</b><button class="btn o" id="u_ref" title="Reload latest data">⟳ Refresh</button><button class="btn o" id="u_out">Log out</button><span class="note" style="margin:0 0 0 auto">${APP_VER}</span>`;
     $('#u_ref').onclick=()=>{try{sessionStorage.setItem('salonos_view',view)}catch(e){}location.reload()};$('#u_out').onclick=()=>{localStorage.removeItem('salonos_ok');location.reload()}}
   if(view==='gm'){headerGM();return}
+  if(APV(view)){headerAP();return}
   if(view==='nc'){headerNC();return}
   if(MBV(view)){headerMB();return}
   $('#ttl').textContent='Salon overdue reminders';
@@ -958,10 +982,10 @@ async function startField(){
 
 let autoUp=false;
 function render(){if(FIELD){renderField();return}try{if(!autoUp)sessionStorage.setItem('salonos_view',view)}catch(e){}const tabs=WEB?tabsOf():SALON_TABS;if(!tabs.includes(view))view=tabs[0];if(view==='nb')useBook('nb');else if(MBV(view))useBook('mb');if(NOCV(view))useNoc(view);
-  if(!S.reports.length&&!MBV(view)&&view!=='gm'&&view!=='nc'&&canSalon()){view='up';autoUp=true}header();const cb=brandOf(view),vb=BGRP.filter(b=>b[1].some(t=>tabs.includes(t))),multi=vb.length>1;brLast[cb]=view;
+  if(!S.reports.length&&!MBV(view)&&!APV(view)&&view!=='gm'&&view!=='nc'&&canSalon()){view='up';autoUp=true}header();const cb=brandOf(view),vb=BGRP.filter(b=>b[1].some(t=>tabs.includes(t))),multi=vb.length>1;brLast[cb]=view;
   const bb=$('#brandbar');bb.hidden=!multi;bb.innerHTML=multi?vb.map(b=>`<button type="button" data-b="${b[0]}" aria-pressed="${b[0]===cb}">${b[0]}</button>`).join(''):'';
   document.querySelectorAll('nav button').forEach(b=>{b.hidden=!tabs.includes(b.dataset.v)||(multi&&brandOf(b.dataset.v)!==cb);if(b.dataset.s)b.textContent=multi?b.dataset.s:b.dataset.f;b.setAttribute('aria-selected',b.dataset.v===view)});
-  if(view==='gm')renderGM();else if(view==='nc')renderNC();else if(view==='mb'||view==='nb')renderMB();else if(NOCV(view))renderNOC();else if(view==='mi')renderMI();else if(view==='rem')renderRem();else if(view==='gl')renderGl();else if(view==='bk'||view==='fs')renderBulk();else renderUp()}
+  if(APV(view))renderAP();else if(view==='gm')renderGM();else if(view==='nc')renderNC();else if(view==='mb'||view==='nb')renderMB();else if(NOCV(view))renderNOC();else if(view==='mi')renderMI();else if(view==='rem')renderRem();else if(view==='gl')renderGl();else if(view==='bk'||view==='fs')renderBulk();else renderUp()}
 document.querySelector('#brandbar').onclick=e=>{const b=e.target.closest('button');if(!b)return;const tabs=WEB?tabsOf():SALON_TABS,g=BGRP.find(x=>x[0]===b.dataset.b);if(!g)return;const t=brLast[g[0]]&&tabs.includes(brLast[g[0]])?brLast[g[0]]:g[1].find(x=>tabs.includes(x));if(t&&t!==view){bkSel=null;bkDone=null;view=t;render()}};
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b&&(!WEB||tabsOf().includes(b.dataset.v))){if(view!==b.dataset.v){bkSel=null;bkDone=null}view=b.dataset.v;render()}};
 $('#main').addEventListener('click',e=>{if(e.target.matches('input[type=checkbox]'))return;const tf=e.target.closest('[data-tf],[data-sf]');if(tf){if(tf.dataset.tf)typeF=tf.dataset.tf;else sentF=tf.dataset.sf;renderRem();return}const t=e.target.closest('[data-g],[data-b],[data-gb],[data-gt]');if(!t)return;
@@ -1722,6 +1746,266 @@ function ncCSV(){const rows=ncRows(),C=['brand','noc','sno','month','details','t
   const T=ncTab(),sub=(T.filter&&ncF.sub!=='all'?'_'+T.filter[ncF.sub].replace(/ /g,''):'')+(T.key==='WELLA'&&ncF.noc!=='all'?'_'+(ncF.noc==='Jun26'?'NOC-Jun26':'NotInNOC'):'');
   dl.save({filename:'NOC_Claims_'+T.label.replace(/[^A-Za-z0-9]+/g,'')+sub+'_'+ncF.st+'_'+todayISO()+'.csv',data:new Blob([out],{type:'text/csv'})});toast('CSV downloaded')}
 
+// ===== Airplaza (Vishal Mega Mart) OS register — Firebase airplaza/v1 =====
+// Docs are parsed from rb@sanyapharma.com mails through the mail bridge (apList/apGet):
+//   GE / Discrepancy Note PDF (per gate entry), "Vishal Discrepancy Note" (wrong margin, per GE row),
+//   Goods Receipt Confirmation PDF, Axis Paypro Payment Advice PDF, "Credit Note Required" mail body.
+// Register = one row per invoice; manual work (Sanya CNs, POD, PI error, remarks) is kept in inv/{invoice}.
+const AP_PATH='airplaza/v1',AP_FROM='2024/04/01',AP_UNITS={apb:{u:'BH',v:'217706',name:'Bihar'},apc:{u:'CG',v:'221499',name:'Chhattisgarh'}};
+const APV=v=>v==='apb'||v==='apc';
+const AP_Q='after:'+AP_FROM+' (subject:"Discrepancy Note" OR subject:"Goods Receipt Confirmation" OR subject:"Payment Advice" OR subject:"Credit Note Required") (from:vishalwholesale.co.in OR from:vishalretail.co.in OR from:axis.bank.in OR from:axisbank.com) -in:sent';
+const AP_BK=[
+  ['cnr','Kumud – CN asked','Airplaza mailed "Credit Note Required"; our CN not yet entered',1],
+  ['pi','PI error','Marked PI error – get it corrected and payment posted',1],
+  ['gnp','GRC done · payment pending','GRC received, no Paypro payment yet – chase payment posting',1],
+  ['gng','GE done · GRC pending','Gate entry done but no GRC – payment will not come until GRC is posted',1],
+  ['cn','CN to issue','Paid, but Airplaza deducted more than our CNs – issue CN or dispute',0],
+  ['pod','No GE / GRC','No gate entry or GRC on mail – send POD, else work towards reversal',0],
+  ['short','Short paid – check','Paid less than invoice less our CNs, not explained by DN / rate diff',0],
+  ['closed','Closed','Paid and squared with our CNs',0]];
+const apBK=k=>AP_BK.find(b=>b[0]===k)||AP_BK[AP_BK.length-1];
+let apRef=null,AP={docs:{},inv:{},meta:{},loaded:false},apF={b:'open',q:'',br:'ALL',st:'ALL',sort:'age'},apScan=null,apRows=[],apRowsAt=0;
+const apToArr=o=>Array.isArray(o)?o.filter(x=>x!==null&&x!==undefined):o&&typeof o==='object'?Object.keys(o).map(k=>o[k]).filter(x=>x!==null&&x!==undefined):[];
+const apUnit=()=>AP_UNITS[view]||AP_UNITS.apb;
+const apNum=s=>{const v=parseFloat(String(s).replace(/,/g,''));return isNaN(v)?0:v};
+const apR2=n=>Math.round((+n||0)*100)/100;
+const apD=s=>{if(!s)return '';let m=String(s).match(/(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})/);if(m)return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
+  m=String(s).match(/(\d{1,2})-([A-Za-z]{3})-(\d{4})/);if(m){const mo='janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(m[2].toLowerCase())/3+1;if(mo>0)return m[3]+'-'+String(mo).padStart(2,'0')+'-'+m[1].padStart(2,'0')}return ''};
+const apInv=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+const apInr=n=>{const v=Math.round(+n||0);return v?(v<0?'−':'')+Math.abs(v).toLocaleString('en-IN'):'–'};
+const apDt=iso=>iso?dmy(iso):'';
+// ---------- parsers ----------
+function apLines(items){const out=[];const pages=[...new Set(items.map(i=>i.p))];
+  for(const p of pages){const rows=[];for(const it of items.filter(i=>i.p===p)){let r=rows.find(r=>Math.abs(r.y-it.y)<2.5);if(!r){r={y:it.y,items:[]};rows.push(r)}r.items.push(it)}
+    rows.sort((a,b)=>b.y-a.y);for(const r of rows){r.items.sort((a,b)=>a.x-b.x);out.push(r.items.map(i=>i.s).join(' '))}}
+  return out}
+const apGrab=(T,re)=>{const m=T.match(re);return m?m[1].trim():''};
+function apParseGE(items){const L=apLines(items),T=L.join('\n');if(!/GATE ENTRY \/ DISCREPANCY NOTE/i.test(T))return null;
+  const r={t:'ge',vendor:apGrab(T,/SANYA PHARMA\s*\((\d+)\)/i),store:apGrab(T,/SANYA PHARMA\(\d+\)\s+(.+)/i),po:apGrab(T,/PO Number\s+(\d+)/i),poDt:apD(apGrab(T,/PO Date\s+([\d.\/-]+)/i)),
+    inv:apInv(apGrab(T,/Invoice No\.?\s+(\S+)/i)),invDt:apD(apGrab(T,/Invoice Date\s+([\d.\/-]+)/i)),ge:apGrab(T,/Gate Entry No\.?\s+(\S+)/i),geDt:apD(apGrab(T,/Gate Entry Date\s+([\d.\/-]+)/i)),
+    invQty:apNum(apGrab(T,/Invoice Qty\s+([\d,.]+)/i)),invAmt:apNum(apGrab(T,/Invoice Amount\s+([\d,.]+)/i)),accQty:apNum(apGrab(T,/Accepted Quantity\s+([\d,.]+)/i)),dnAmt:apNum(apGrab(T,/Discrepancy Note Amount\s+([\d,.]+)/i)),lines:[]};
+  const i0=L.findIndex(l=>/^Article\b.*Desc Type/i.test(l)),i1=L.findIndex((l,i)=>i>i0&&/^Total\s/i.test(l));
+  if(i0>=0)for(let i=i0+1;i<(i1>0?i1:L.length);i++){const m=L[i].match(/^(?:(\d{6,})\s+)?(\d{5})\s+(\d{8,14})\s+(.+?)\s+([\d,]+\.\d{3})\s+([\d,]+\.\d{2})\s*(.*)$/);
+    if(m)r.lines.push({ean:m[3],d:m[4].slice(0,60),q:apNum(m[5]),a:apNum(m[6]),ty:m[7].trim()});else if(r.lines.length){const z=r.lines[r.lines.length-1];if(/^[A-Z ]+$/.test(L[i])&&z.ty&&L[i].length<20)z.ty+=' '+L[i].trim();else z.d=(z.d+' '+L[i].trim()).slice(0,80)}}
+  return r}
+function apParseWM(items){const out=[];
+  for(const l of apLines(items)){const m=l.match(/^([A-Z]{2}\d{2})\s+(\d{5,7})\s+.*?(\d{2}\.\d{2}\.\d{4})\s+(\S+)\s+(\S+DN)\s+(-?[\d,]+\.?\d*)\s+(.+?)\s+([A-Z0-9\/-]{6,})\s+(\d{2}\.\d{2}\.\d{4})\s+([\d,]+\.?\d*)\s+(-?[\d,]+\.?\d*)\s+([\d,]+\.?\d*)\s+(.+)$/);
+    if(m)out.push({t:'wm',site:m[1],vendor:m[2],geDt:apD(m[3]),ge:m[4],dn:m[5],diff:apNum(m[6]),brand:m[7].trim(),inv:apInv(m[8]),invDt:apD(m[9]),invAmt:apNum(m[10]),cnAmt:apNum(m[11]),net:apNum(m[12]),issue:m[13].trim()})}
+  return out}
+function apParseGRC(items){const T=apLines(items).join('\n');if(!/GOODS RECEIPT DETAILS/i.test(T))return null;
+  const pm=T.match(/PO NO\.\s*&\s*DATE\s*:\s*(\d+)\s*&\s*([\d.]+)/i);
+  return {t:'grc',vendor:apGrab(T,/SANYA PHARMA\s*\((\d+)\)/i),inward:apGrab(T,/INWARD NO\s*\.?\s*:\s*(\d+)/i),inwDt:apD(apGrab(T,/INWARD DATE\s*:\s*([\d.]+)/i)),po:pm?pm[1]:'',poDt:pm?apD(pm[2]):'',
+    grc:apGrab(T,/GRC NO\.?\s*:\s*(\d+)/i),inv:apInv(apGrab(T,/Vendor Invoice No\.?\s*:\s*(\S+)/i)),amt:apNum(apGrab(T,/GRAND TOTAL\s*:\s*([\d,.]+)/i))}}
+function apParsePay(items){const T=apLines(items).join('\n');if(!/Payment Advice/i.test(T))return null;
+  const r={t:'pay',air:/AIRPLAZA|VISHAL/i.test(T),payDt:apD(apGrab(T,/Payment Ini\. Date\s*:\s*(\S+)/i)),amt:apNum(apGrab(T,/Amount\s*:\s*([\d,.]+)/i)),utr:apGrab(T,/UTR Number\s*:\s*(\S+)/i),rows:[]};
+  const hd=items.find(i=>/Deduction/i.test(i.s));if(!hd)return r;
+  const below=items.filter(i=>i.p===hd.p&&i.y<hd.y-2&&!/system generated/i.test(i.s));
+  const dates=below.filter(i=>/^\d{1,2}-[A-Za-z]{3}-\d{4}$/.test(i.s.trim()));if(!dates.length)return r;const dx=Math.min(...dates.map(d=>d.x));
+  const rows=dates.map(d=>({y:d.y,dt:apD(d.s),frag:[],nums:[]}));
+  for(const it of below){const near=rows.reduce((a,b)=>Math.abs(b.y-it.y)<Math.abs(a.y-it.y)?b:a);if(Math.abs(near.y-it.y)>16)continue;
+    if(it.x<dx-2)near.frag.push(it);else if(Math.abs(near.y-it.y)<2.5&&/^-?[\d,]+\.\d{2}$/.test(it.s.trim()))near.nums.push(it)}
+  for(const w of rows){w.frag.sort((a,b)=>b.y-a.y||a.x-b.x);w.nums.sort((a,b)=>a.x-b.x);const n=w.nums.map(x=>apNum(x.s));
+    r.rows.push({inv:apInv(w.frag.map(f=>f.s).join('')),invDt:w.dt,invAmt:n[0]||0,ded:n.length>2?n[1]:0,net:n.length?n[n.length-1]:0})}
+  return r}
+function apParseCNR(body){const m=String(body).match(/Credit Note for Rs\.?\s*([\d,.]+)\s*against invoice No\.?\s*([A-Z0-9\/-]+)\s*,?\s*at Vishal Mega Mart store\s*\(\s*([A-Z]{2}\d{2})\s*-\s*(.+?)\s*\)\s*\.\s/i);
+  return m?{t:'cnr',amt:apNum(m[1]),inv:apInv(m[2]),site:m[3],store:m[4].trim()}:null}
+function apParseGEBody(body){const g=re=>apGrab(String(body),re);const ge=g(/Gate Entry No\s*:\s*(\S+)/i);if(!ge)return null;
+  return {t:'geb',vendor:g(/Vendor Code\s*:\s*0*(\d+)/i),po:g(/P\.O\. Number\s*:\s*(\d+)/i),ge,geDt:apD(g(/Gate Entry Date\s*:\s*([\d.]+)/i)),store:g(/Showroom\s*:\s*(.+)/i)}}
+async function apItems(b64){await apPdfLib();const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+  const pdf=await pdfjsLib.getDocument({data:u}).promise;const out=[];
+  for(let p=1;p<=Math.min(pdf.numPages,8);p++){const tc=await (await pdf.getPage(p)).getTextContent();for(const it of tc.items)if(it.str&&it.str.trim())out.push({p,x:it.transform[4],y:it.transform[5],s:it.str})}
+  return out}
+async function apPdfLib(){if(!window.pdfjsLib){const V='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';await loadScript(V+'pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc=V+'pdf.worker.min.js'}}
+// one mail -> stored doc {t, ts, sub, recs:[...], att:[names]}
+async function apParseMail(m){const sub=m.sub||'',doc={ts:m.t||0,sub:sub.slice(0,90),recs:[],att:[]};
+  if(/Credit Note Required/i.test(sub)){const r=apParseCNR(m.body);doc.t='cnr';if(r)doc.recs.push(r);return doc}
+  for(const a of (m.atts||[])){if(!a.b64)continue;doc.att.push(a.name);let I;try{I=await apItems(a.b64)}catch(e){doc.err='PDF unreadable';continue}
+    const ge=apParseGE(I);if(ge){doc.t='ge';doc.recs.push(ge);continue}
+    const grc=apParseGRC(I);if(grc){doc.t='grc';doc.recs.push(grc);continue}
+    const pay=apParsePay(I);if(pay){doc.t='pay';if(!pay.air){doc.t='x';doc.why='not Airplaza';continue}doc.recs.push(pay);continue}
+    const wm=apParseWM(I);if(wm.length){doc.t='wm';doc.recs.push(...wm);continue}}
+  if(!doc.t){const gb=apParseGEBody(m.body);if(gb){doc.t='ge';gb.noPdf=true;doc.recs.push(gb)}else doc.t=/Payment Advice/i.test(sub)?'x':'?'}
+  return doc}
+// ---------- register ----------
+function apBuild(){const U=apUnit(),I={},docs=AP.docs||{},inv=AP.inv||{},PFX={};
+  const get=k=>I[k]||(I[k]={inv:k,ge:[],wm:[],grc:[],pay:[],cnr:[],vend:{}});
+  const ids=Object.keys(docs);
+  for(const id of ids){const d=docs[id];if(!d||!d.recs)continue;
+    for(const r of apToArr(d.recs)){r._id=id;r._ts=d.ts;
+      if(r.t==='pay'){for(const w of apToArr(r.rows)){if(!w.inv)continue;get(w.inv).pay.push({...w,payDt:r.payDt,utr:r.utr,_id:id})}continue}
+      if(!r.inv&&r.t!=='geb')continue;
+      if(r.t==='geb'){(I._geb=I._geb||[]).push(r);continue}
+      const x=get(r.inv);x[r.t==='ge'?'ge':r.t].push(r);if(r.vendor)x.vend[r.vendor]=1;if(r.t==='wm'&&r.brand)PFX[r.inv.replace(/\d+$/,'').slice(0,5)]=r.brand}}
+  delete I._geb;
+  // GE keyed with a wrong invoice no.: re-link by PO (GRC) or by amount + store
+  const known=k=>{const x=I[k];return x&&(x.grc.length||x.pay.length||x.wm.length||x.cnr.length||(inv[k]&&inv[k].sys))};
+  for(const k of Object.keys(I)){const x=I[k];if(known(k)||!x.ge.length)continue;const g=x.ge[0];
+    let to=Object.keys(I).find(j=>j!==k&&I[j].grc.some(r=>r.po&&r.po===g.po));
+    if(!to&&g.invAmt)to=Object.keys(I).find(j=>j!==k&&known(j)&&!I[j].ge.length&&Math.abs(apInvAmt(I[j],inv[j])-g.invAmt)<1);
+    if(to){I[to].ge.push(...x.ge.map(r=>({...r,keyed:k})));I[to].geMis=k;Object.assign(I[to].vend,x.vend);delete I[k]}}
+  for(const k of Object.keys(inv))if(inv[k]&&inv[k].sys&&!I[k])get(k);
+  const rows=[];
+  for(const k of Object.keys(I)){const x=I[k],m=inv[k]||{};const vs=Object.keys(x.vend);const unit=m.unit||(vs.includes('221499')?'CG':vs.length?'BH':'BH');if(unit!==U.u)continue;rows.push(apRow(x,m,PFX))}
+  apRows=rows;apRowsAt=Date.now();return rows}
+function apInvAmt(x,m){m=m||{};const g=x.ge[0],w=x.wm[0],p=x.pay[0];return (m.sys&&m.sys.amt)||(g&&g.invAmt)||(w&&w.invAmt)||(p&&p.invAmt)||0}
+const apUniq=(a,key)=>{const s=new Set();return a.filter(r=>{const k=key(r);if(s.has(k))return false;s.add(k);return true})};
+function apRow(x,m,PFX){const ge=apUniq(x.ge.filter(r=>r.ge),r=>r.ge),grc=apUniq(x.grc,r=>r.grc||r._id),wm=apUniq(x.wm,r=>r.dn+'|'+r.diff),pay=apUniq(x.pay,r=>r.utr+'|'+r.net+'|'+r.payDt),cnr=apUniq(x.cnr,r=>r._id);
+  const g=ge[0]||{},gr=grc[0]||{},w=wm[0]||{};
+  let invAmt=apInvAmt(x,m);const invFromGRC=!invAmt&&grc.length>0;if(invFromGRC)invAmt=apR2(grc.reduce((a,r)=>a+(r.amt||0),0));const invDt=(m.sys&&m.sys.dt)||g.invDt||w.invDt||(pay[0]&&pay[0].invDt)||'';
+  const hasGE=ge.length>0||wm.length>0;const dnAmt=apR2(ge.reduce((a,r)=>a+(r.dnAmt||0),0)),grcAmt=apR2(grc.reduce((a,r)=>a+(r.amt||0),0));
+  const wmDiff=apR2(wm.reduce((a,r)=>a+(r.diff||0),0));
+  let rd=wmDiff,rdSrc=wm.length?'wm':'';
+  if(!wm.length&&grc.length&&invAmt&&!invFromGRC){const c=apR2(invAmt-grcAmt-dnAmt);if(Math.abs(c)>5){rd=c;rdSrc='calc'}}
+  const apCN=apR2(dnAmt+rd);
+  const scn=apToArr(m.cns),sanyaCN=apR2(scn.reduce((a,c)=>a+(+c.amt||0),0));
+  const paid=apR2(pay.reduce((a,r)=>a+(r.net||0),0)),ded=apR2(pay.reduce((a,r)=>a+(r.ded||0),0)),cnAsk=apR2(cnr.reduce((a,r)=>a+(r.amt||0),0));
+  const finalDiff=apR2(Math.max(apCN,cnAsk)-sanyaCN),open=apR2(invAmt-paid-sanyaCN);
+  const pfx=x.inv.replace(/\d+$/,'').slice(0,5),brand=m.brand||w.brand&&apBrandShort(w.brand)||apBrandShort(PFX[pfx]||'')||apGuessBrand(x.inv,ge);
+  const store=g.store||(cnr[0]&&cnr[0].site+' '+cnr[0].store)||(w.site||'');
+  const docs=apToArr(m.docs);
+  let b;
+  if(m.st==='closed')b='closed';
+  else if(cnAsk>0&&sanyaCN<cnAsk-1)b='cnr';
+  else if(m.pi)b='pi';
+  else if(grc.length&&!pay.length)b='gnp';
+  else if(hasGE&&!grc.length&&!pay.length)b='gng';
+  else if(pay.length&&finalDiff>1)b='cn';
+  else if(!hasGE&&!grc.length&&!pay.length)b='pod';
+  else if(pay.length&&open>1)b='short';
+  else b='closed';
+  const flags=[];if(x.geMis)flags.push('GE keyed as '+x.geMis);if(rdSrc==='calc')flags.push('Rate diff not in wrong-margin note');if(ge.some(r=>r.noPdf))flags.push('GE PDF missing');if(invFromGRC)flags.push('Invoice amount taken from GRC – upload system OS');if(!invAmt)flags.push('Invoice amount not on mail – upload system OS');
+  if(b==='pod'&&docs.some(d=>d.k==='POD'))flags.push('POD attached');
+  const base=b==='pod'?invDt:b==='gng'?(g.geDt||invDt):b==='gnp'?(gr.inwDt||invDt):b==='cnr'?apDt0(cnr[cnr.length-1]):(pay.length?pay[pay.length-1].payDt:invDt);
+  return {k:x.inv,inv:x.inv,invDt,invAmt,store,brand,po:gr.po||g.po||'',poDt:gr.poDt||g.poDt||'',ge:g.ge||w.ge||'',geDt:g.geDt||w.geDt||'',nGE:ge.length,dnAmt,grc:gr.grc||'',grcDt:gr.inwDt||'',nGRC:grc.length,grcAmt,
+    rd,rdSrc,rdTo:m.rdTo||(rdSrc==='wm'?'Brand':rd?'Airplaza':''),apCN,cnAsk,sanyaCN,scn,finalDiff,paid,ded,payDt:pay.length?pay.map(p=>p.payDt).sort().pop():'',open,b,age:base?daysSince(base):0,
+    flags,rem:m.rem||'',fu:m.fu||'',pi:!!m.pi,st:m.st||'',docs,src:{ge,grc,wm,pay,cnr},by:m.by||'',sys:m.sys||null}}
+const apDt0=r=>r&&r._ts?new Date(r._ts).toISOString().slice(0,10):'';
+function apBrandShort(s){s=String(s||'').toUpperCase();if(!s)return '';const M=[['DABUR','Dabur'],['MARICO','Marico'],['COLGATE','Colgate'],['RECKITT','Reckitt'],['GODREJ','Godrej'],['MCNROE','McNroe'],['WILD STONE','Wild Stone'],['MCNR','McNroe']];const f=M.find(z=>s.includes(z[0]));return f?f[1]:s.split(/\s+/)[0].replace(/\b\w+/g,w=>w[0]+w.slice(1).toLowerCase())}
+function apGuessBrand(inv,ge){const d=ge.flatMap(r=>apToArr(r.lines).map(l=>l.d)).join(' ').toUpperCase();const b=apBrandShort(d);if(b&&!/^\d/.test(b)&&b.length>2&&/COLGATE|DABUR|MARICO|RECKITT|GODREJ|MCNROE|WILD/.test(d))return b;
+  return {DIBL:'Dabur',MLB:'Marico'}[inv.replace(/\d+$/,'').slice(0,4)]||{MLB1:'Marico'}[inv.slice(0,4)]||''}
+// ---------- firebase ----------
+function apConnect(){if(apRef||!window.firebase)return;apRef=firebase.app().database().ref(AP_PATH);let n=0;const done=()=>{if(++n>=3){AP.loaded=true}if(APV(view)){if(!$('#sheet').classList.contains('on'))render();else headerAP()}};
+  apRef.child('docs').on('value',s=>{AP.docs=s.val()||{};done()},err=>{if(APV(view))$('#asof').textContent='Could not read Airplaza data: '+err.message});
+  apRef.child('inv').on('value',s=>{AP.inv=s.val()||{};done()});
+  apRef.child('meta').on('value',s=>{AP.meta=s.val()||{};done()})}
+const apInvRef=k=>apRef.child('inv/'+apInv(k));
+async function apSet(k,patch){patch.by=signName();patch.at=Date.now();await apInvRef(k).update(patch)}
+// ---------- header + list ----------
+function headerAP(){const U=apUnit(),R=AP.loaded?apBuild():[];const op=R.filter(r=>r.b!=='closed');
+  $('#ttl').textContent='Airplaza OS – '+U.name+' ('+U.v+')';
+  const ls=AP.meta&&AP.meta.scan;
+  $('#asof').textContent=!apRef?'Connecting…':!AP.loaded?'Loading…':(R.length+' invoices on mail since Apr-24 · '+op.length+' open · last mail scan '+(ls&&ls.at?gmAgo(ls.at)+' by '+(ls.by||''):'never')+' · ageing as on today');
+  const s=f=>op.filter(f).reduce((a,r)=>a+r.open,0);
+  $('#kpis').innerHTML=`<div class="k"><span>Open in our books</span><b>${inr(s(()=>true))}</b></div><div class="k hl"><span>GE / GRC done · payment pending</span><b>${inr(s(r=>r.b==='gnp'||r.b==='gng'||r.b==='pi'))}</b></div><div class="k"><span>Kumud CN asked</span><b>${inr(op.filter(r=>r.b==='cnr').reduce((a,r)=>a+r.cnAsk-r.sanyaCN,0))}</b></div><div class="k"><span>No GE / GRC (POD)</span><b>${inr(s(r=>r.b==='pod'))}</b></div>`}
+function apFiltered(){const R=apRowsAt&&Date.now()-apRowsAt<500?apRows:apBuild();const q=apF.q.toLowerCase();
+  return R.filter(r=>(apF.b==='all'||(apF.b==='open'?r.b!=='closed':apF.b==='flag'?r.flags.length:r.b===apF.b))&&(apF.br==='ALL'||r.brand===apF.br)&&(apF.st==='ALL'||(r.store||'').slice(0,4)===apF.st)&&
+    (!q||[r.inv,r.po,r.ge,r.grc,r.store,r.brand,r.rem,...r.scn.map(c=>c.no)].join(' ').toLowerCase().includes(q)))
+   .sort((a,b)=>apF.sort==='amt'?b.open-a.open:apF.sort==='date'?String(b.invDt).localeCompare(String(a.invDt)):b.age-a.age||b.open-a.open)}
+function renderAP(){const m=$('#main'),U=apUnit();
+  if(!AP.loaded){m.innerHTML='<p class="empty">Loading Airplaza data…</p>';return}
+  const all=apBuild(),rows=apFiltered();const cnt=k=>all.filter(r=>k==='open'?r.b!=='closed':k==='all'?1:k==='flag'?r.flags.length:r.b===k);
+  const brands=[...new Set(all.map(r=>r.brand).filter(Boolean))].sort(),stores=[...new Set(all.map(r=>(r.store||'').slice(0,4)).filter(s=>/^[A-Z]{2}\d{2}$/.test(s)))].sort();
+  const chip=(k,l)=>{const c=cnt(k);const amt=c.reduce((a,r)=>a+(k==='cnr'?r.cnAsk-r.sanyaCN:r.open),0);return `<button class="chip ap-b${apBK(k)[3]?' hi':''}" data-apb="${k}" aria-pressed="${apF.b===k}">${l}<span class="cnt">${c.length}</span>${k!=='all'&&k!=='closed'&&k!=='flag'?`<span class="ap-amt">₹${apInr(amt)}</span>`:''}</button>`};
+  const hasBr=!!gmBridge('rb_sanyapharma_com');
+  const T=rows.slice(0,400);
+  m.innerHTML=`<div class="ap-tools">
+    <div class="chips">${chip('open','All open')}${AP_BK.map(b=>chip(b[0],b[1])).join('')}${chip('flag','⚑ Flags')}${chip('all','All')}</div>
+    <div class="ap-f"><input id="ap_q" type="search" placeholder="Invoice / PO / GE / GRC / store / CN no." value="${esc(apF.q)}">
+      <select id="ap_br"><option value="ALL">All brands</option>${brands.map(b=>`<option${apF.br===b?' selected':''}>${esc(b)}</option>`).join('')}</select>
+      <select id="ap_st"><option value="ALL">All stores</option>${stores.map(b=>`<option${apF.st===b?' selected':''}>${b}</option>`).join('')}</select>
+      <select id="ap_so"><option value="age"${apF.sort==='age'?' selected':''}>Oldest first</option><option value="amt"${apF.sort==='amt'?' selected':''}>Biggest open first</option><option value="date"${apF.sort==='date'?' selected':''}>Latest invoice first</option></select>
+      <button class="btn o" id="ap_xl">⬇ Excel</button>${hasBr?'<button class="btn" id="ap_scan">✉ Scan mail</button>':''}<button class="btn o" id="ap_sys">⬆ System OS</button></div>
+    ${apScan?`<div class="ap-scan" id="ap_prog">${esc(apScan.msg||'')}</div>`:''}
+    ${apF.b!=='open'&&apF.b!=='all'&&apF.b!=='flag'?`<p class="note" style="margin:4px 0 0">${esc(apBK(apF.b)[2])}</p>`:''}</div>
+  ${rows.length?`<div class="ap-wrap"><table class="ap-t"><thead><tr><th class="s0">Invoice</th><th>Inv dt</th><th>Store</th><th>Brand</th><th class="r">Inv amt</th><th>PO</th><th>GE no · date</th><th class="r">Qty DN</th><th>GRC no · date</th><th class="r">GRC amt</th><th class="r">Rate diff</th><th class="r">Airplaza CN</th><th class="r">Sanya CN</th><th class="r">Final diff</th><th class="r">Paid</th><th class="r">Open</th><th>Status</th><th class="r">Days</th><th>📎</th><th>Remark</th></tr></thead><tbody>
+  ${T.map(r=>`<tr data-api="${esc(r.k)}" class="b-${r.b}"><td class="s0"><b>${esc(r.inv)}</b>${r.flags.length?' <span class="ap-fl" title="'+esc(r.flags.join(' · '))+'">⚑</span>':''}</td><td>${apDt(r.invDt)}</td><td class="ap-st" title="${esc(r.store)}">${esc(r.store)}</td><td>${esc(r.brand)}</td><td class="r">${apInr(r.invAmt)}</td>
+    <td>${esc(r.po)}</td><td>${r.ge?esc(r.ge)+' · '+apDt(r.geDt):'<span class="ap-no">no GE</span>'}</td><td class="r">${apInr(r.dnAmt)}</td><td>${r.grc?esc(r.grc)+' · '+apDt(r.grcDt):'<span class="ap-no">no GRC</span>'}</td><td class="r">${apInr(r.grcAmt)}</td>
+    <td class="r${r.rdSrc==='calc'?' ap-calc':''}" title="${r.rdSrc==='calc'?'Computed Inv − GRC − DN; not found in wrong-margin note':r.rdSrc==='wm'?'From wrong-margin note':''}">${apInr(r.rd)}${r.rd?'<small> '+(r.rdTo==='Brand'?'B':'A')+'</small>':''}</td><td class="r">${apInr(Math.max(r.apCN,r.cnAsk))}</td><td class="r">${apInr(r.sanyaCN)}</td><td class="r${r.finalDiff>1?' ap-neg':''}">${apInr(r.finalDiff)}</td>
+    <td class="r">${apInr(r.paid)}</td><td class="r"><b>${apInr(r.open)}</b></td><td><span class="ap-pill p-${r.b}">${esc(apBK(r.b)[1])}</span></td><td class="r">${r.b==='closed'?'':r.age}</td><td>${r.docs.length||''}</td><td class="ap-rm" title="${esc(r.rem)}">${esc(r.rem)}${r.fu?' <small>↻ '+apDt(r.fu)+'</small>':''}</td></tr>`).join('')}
+  </tbody><tfoot><tr><td class="s0">${rows.length} invoices</td><td colspan="3"></td><td class="r">${apInr(rows.reduce((a,r)=>a+r.invAmt,0))}</td><td colspan="2"></td><td class="r">${apInr(rows.reduce((a,r)=>a+r.dnAmt,0))}</td><td></td><td class="r">${apInr(rows.reduce((a,r)=>a+r.grcAmt,0))}</td><td class="r">${apInr(rows.reduce((a,r)=>a+r.rd,0))}</td><td class="r">${apInr(rows.reduce((a,r)=>a+Math.max(r.apCN,r.cnAsk),0))}</td><td class="r">${apInr(rows.reduce((a,r)=>a+r.sanyaCN,0))}</td><td class="r">${apInr(rows.reduce((a,r)=>a+r.finalDiff,0))}</td><td class="r">${apInr(rows.reduce((a,r)=>a+r.paid,0))}</td><td class="r">${apInr(rows.reduce((a,r)=>a+r.open,0))}</td><td colspan="4"></td></tr></tfoot></table></div>${rows.length>T.length?`<p class="note">Showing ${T.length} of ${rows.length} – use filters or Excel for the rest.</p>`:''}`
+  :`<p class="empty">${Object.keys(AP.docs).length?'No invoices match.':'No mails scanned yet. '+(hasBr?'Press ✉ Scan mail to read rb@sanyapharma.com from Apr-24.':'Ask Nihit to run the first mail scan.')}</p>`}`;
+  const go=()=>{renderAP();headerAP()};
+  m.querySelectorAll('[data-apb]').forEach(b=>b.onclick=()=>{apF.b=b.dataset.apb;go()});
+  $('#ap_q').oninput=e=>{apF.q=e.target.value;const p=e.target.selectionStart;renderAP();const n=$('#ap_q');n.focus();n.setSelectionRange(p,p)};
+  $('#ap_br').onchange=e=>{apF.br=e.target.value;go()};$('#ap_st').onchange=e=>{apF.st=e.target.value;go()};$('#ap_so').onchange=e=>{apF.sort=e.target.value;go()};
+  $('#ap_xl').onclick=()=>apExcel(rows);$('#ap_sys').onclick=apSysUpload;if($('#ap_scan'))$('#ap_scan').onclick=()=>apScan?(apScan.stop=true):apRunScan();
+  m.querySelectorAll('[data-api]').forEach(tr=>tr.onclick=()=>apOpen(tr.dataset.api))}
+// ---------- detail sheet ----------
+function apOpen(k){const r=apRows.find(x=>x.k===k)||apBuild().find(x=>x.k===k);if(!r)return;const S2=r.src;
+  const line=(l,v)=>`<div class="ap-kv"><span>${l}</span><b>${v}</b></div>`;
+  const docBtn=(id,lab)=>`<button class="chip" data-apd="${esc(id)}">${esc(lab)}</button>`;
+  const ev=[...S2.ge.map(g=>['GE '+g.ge+' · '+apDt(g.geDt)+(g.keyed?' (keyed '+g.keyed+')':''),g._id]),...S2.wm.map(w=>['Wrong margin '+w.dn+' · ₹'+apInr(w.diff),w._id]),...S2.grc.map(g=>['GRC '+g.grc+' · ₹'+apInr(g.amt),g._id]),...S2.pay.map(p=>['Paid '+apDt(p.payDt)+' · ₹'+apInr(p.net)+(p.ded?' (ded '+apInr(p.ded)+')':''),p._id]),...S2.cnr.map(c=>['CN asked ₹'+apInr(c.amt)+' · '+apDt(apDt0(c)),c._id])];
+  const dnl=S2.ge.flatMap(g=>apToArr(g.lines).map(l=>`<tr><td>${esc(l.d)}</td><td class="r">${l.q}</td><td class="r">${apInr(l.a)}</td><td>${esc(l.ty)}</td></tr>`)).join('');
+  $('#panel').innerHTML=`<button class="btn o x" id="ap_x" style="float:right">✕</button><h2 style="margin:0">${esc(r.inv)}</h2><p class="note" style="margin:2px 0 10px">${esc(r.brand)} · ${esc(r.store)} · <span class="ap-pill p-${r.b}">${esc(apBK(r.b)[1])}</span>${r.flags.map(f=>' <span class="tag xr">⚑ '+esc(f)+'</span>').join('')}</p>
+  <div class="ap-grid">${line('Invoice',apDt(r.invDt)+' · ₹'+apInr(r.invAmt))}${line('PO',esc(r.po)+(r.poDt?' · '+apDt(r.poDt):''))}${line('Gate entry',r.ge?esc(r.ge)+' · '+apDt(r.geDt):'—')}${line('Qty DN',apInr(r.dnAmt))}
+   ${line('GRC',r.grc?esc(r.grc)+' · '+apDt(r.grcDt)+' · ₹'+apInr(r.grcAmt):'—')}${line('Rate diff',apInr(r.rd)+(r.rdSrc==='calc'?' (computed)':r.rdSrc==='wm'?' (wrong-margin note)':''))}${line('Airplaza CN',apInr(r.apCN)+(r.cnAsk?' · asked ₹'+apInr(r.cnAsk):''))}${line('Sanya CN',apInr(r.sanyaCN))}
+   ${line('Final diff',apInr(r.finalDiff))}${line('Paid',apInr(r.paid)+(r.payDt?' · last '+apDt(r.payDt):''))}${line('Open in books',apInr(r.open))}${line('Days',String(r.age))}</div>
+  ${dnl?`<details><summary class="note">DN lines (${S2.ge.reduce((a,g)=>a+apToArr(g.lines).length,0)})</summary><table class="ap-mini"><tbody>${dnl}</tbody></table></details>`:''}
+  <h3 class="ap-h">Mail evidence</h3><div class="chips" style="flex-wrap:wrap">${ev.length?ev.map(e=>docBtn('m:'+e[1],e[0])).join(''):'<span class="note">None</span>'}</div>
+  <h3 class="ap-h">Sanya CNs</h3><table class="ap-mini"><tbody>${r.scn.map((c,i)=>`<tr><td>${esc(c.no)}</td><td>${apDt(c.dt)}</td><td>${esc(c.ty||'')}</td><td class="r">${apInr(c.amt)}</td><td><button class="chip" data-apcx="${i}">✕</button></td></tr>`).join('')||'<tr><td class="note">No CN entered</td></tr>'}</tbody></table>
+  <div class="ap-add"><input id="ap_cn_no" placeholder="CN no."><input id="ap_cn_dt" type="date" value="${todayISO()}"><select id="ap_cn_ty"><option>Qty</option><option>Rate</option><option>Other</option></select><input id="ap_cn_amt" type="number" step="0.01" placeholder="Amount"><button class="btn o" id="ap_cn_add">+ Add CN</button></div>
+  <h3 class="ap-h">Documents</h3><div class="chips" style="flex-wrap:wrap">${r.docs.map((d,i)=>docBtn('f:'+i,d.k+' · '+d.name)).join('')||'<span class="note">None</span>'}</div>
+  <div class="ap-add"><select id="ap_dk"><option>POD</option><option>Our CN</option><option>Invoice</option><option>GE</option><option>GRC</option><option>Other</option></select><input type="file" id="ap_df" accept="application/pdf,image/*"><button class="btn o" id="ap_du">⬆ Attach</button></div>
+  <h3 class="ap-h">Action</h3><div class="ap-add"><label class="note"><input type="checkbox" id="ap_pi"${r.pi?' checked':''}> PI error</label>
+   <select id="ap_rdto" title="Rate diff to be claimed from"><option value="">Rate diff claim from…</option><option${r.rdTo==='Brand'?' selected':''}>Brand</option><option${r.rdTo==='Airplaza'?' selected':''}>Airplaza</option></select>
+   <select id="ap_stx"><option value="">Status: automatic</option><option value="closed"${r.st==='closed'?' selected':''}>Mark closed</option></select><label class="note">Follow-up <input type="date" id="ap_fu" value="${esc(r.fu)}"></label></div>
+  <textarea id="ap_rem" rows="2" style="width:100%" placeholder="Remark (store call, Kumud reply, POD status…)">${esc(r.rem)}</textarea>
+  <div class="acts"><button class="btn" id="ap_save">Save</button><span class="note">${r.by?'Last by '+esc(r.by):''}</span></div>`;
+  $('#sheet').classList.add('on');$('#ap_x').onclick=closeSheet;
+  $('#ap_save').onclick=async()=>{try{await apSet(k,{pi:$('#ap_pi').checked,rdTo:$('#ap_rdto').value,st:$('#ap_stx').value,fu:$('#ap_fu').value,rem:$('#ap_rem').value.trim()});closeSheet();toast('Saved')}catch(e){toast('Could not save: '+e.message)}};
+  $('#ap_cn_add').onclick=async()=>{const no=$('#ap_cn_no').value.trim(),amt=apNum($('#ap_cn_amt').value);if(!no||!amt){toast('Enter CN no. and amount');return}
+    try{await apSet(k,{cns:[...r.scn,{no,dt:$('#ap_cn_dt').value,ty:$('#ap_cn_ty').value,amt:apR2(amt)}]});toast('CN added');setTimeout(()=>apOpen(k),300)}catch(e){toast('Could not save: '+e.message)}};
+  $('#panel').querySelectorAll('[data-apcx]').forEach(b=>b.onclick=async()=>{if(!confirm('Remove this CN?'))return;const c=r.scn.slice();c.splice(+b.dataset.apcx,1);await apSet(k,{cns:c});setTimeout(()=>apOpen(k),300)});
+  $('#ap_du').onclick=async()=>{const f=$('#ap_df').files[0];if(!f){toast('Choose a file');return}try{toast('Compressing…');const d=await mbFileData(f);const fid=apInv(k)+'_'+Date.now();
+    await apRef.child('files/'+fid).set({data:d.data,name:f.name,mime:f.type||'application/pdf'});await apSet(k,{docs:[...r.docs,{k:$('#ap_dk').value,name:f.name,fid,on:todayISO()}]});toast('Attached'+(d.note?' ('+d.note+')':''));setTimeout(()=>apOpen(k),300)}catch(e){toast(e.message||String(e))}};
+  $('#panel').querySelectorAll('[data-apd]').forEach(b=>b.onclick=()=>apOpenDoc(b.dataset.apd,r))}
+async function apOpenDoc(ref,r){try{let v;
+  if(ref.startsWith('f:')){const d=r.docs[+ref.slice(2)];const s=await apRef.child('files/'+d.fid).once('value');v=s.val()}
+  else{const id=ref.slice(2);const s=await apRef.child('files/m_'+id).once('value');v=s.val();
+    if(!v){if(!gmBridge('rb_sanyapharma_com')){toast('Copy not saved yet – ask Nihit to run "Save evidence" from Scan mail');return}
+      toast('Fetching from mail…');const j=await gmCall('rb_sanyapharma_com',{action:'apGet',ids:[id]});const mm=j.msgs[0];const a=mm&&(mm.atts||[]).find(x=>x.b64);
+      if(!a){toast('No PDF on that mail');return}v={data:'data:application/pdf;base64,'+a.b64,name:a.name,mime:'application/pdf'};if(a.b64.length*0.75<=DOC_MAX)apRef.child('files/m_'+id).set(v)}}
+  if(!v){toast('Document not found');return}const b=await (await fetch(v.data)).blob();const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.target='_blank';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}catch(e){toast('Could not open: '+(e.message||e))}}
+// ---------- mail scan (bridge on rb@) ----------
+async function apRunScan(){const K='rb_sanyapharma_com';apScan={msg:'Listing mails…',stop:false};renderAP();const prog=t=>{apScan.msg=t;const e=$('#ap_prog');if(e)e.textContent=t;const b=$('#ap_scan');if(b)b.textContent='■ Stop scan'};prog('Listing mails…');
+  try{let ids=[],tok='';do{const j=await gmCall(K,{action:'apList',q:AP_Q,pageToken:tok});ids.push(...j.ids);tok=j.next;prog('Listing mails… '+ids.length)}while(tok&&!apScan.stop);
+    const seen=AP.docs||{},todo=ids.filter(id=>!seen[id]||seen[id].t==='?'||seen[id].err);let done=0,bad=0;
+    prog(ids.length+' mails found · '+todo.length+' new to read');
+    for(let i=0;i<todo.length&&!apScan.stop;i+=10){const j=await gmCall(K,{action:'apGet',ids:todo.slice(i,i+10)});const up={};
+      for(const mm of j.msgs){if(mm.err){bad++;continue}let d;try{d=await apParseMail(mm)}catch(e){d={t:'?',ts:mm.t,sub:mm.sub,err:String(e.message||e),recs:[]}}up['docs/'+mm.id]=d;
+        const a=(mm.atts||[]).find(x=>x.b64);if(a&&(d.t==='grc'||d.t==='pay')&&a.b64.length*0.75<=60000){up['files/m_'+mm.id]={data:'data:application/pdf;base64,'+a.b64,name:a.name,mime:'application/pdf'};up['ev/'+mm.id]=1}}
+      await apRef.update(up);done+=j.msgs.length;prog('Reading mails '+done+' / '+todo.length+(bad?' · '+bad+' errors':'')+' – you can keep working, do not close this tab')}
+    await apRef.child('meta/scan').set({at:Date.now(),by:signName(),n:ids.length});
+    prog(apScan.stop?'Scan stopped – press Scan mail again to continue':'Scan done · '+done+' new mails read'+(bad?' · '+bad+' errors':'')+'. Saving evidence for open items…');
+    if(!apScan.stop)await apSaveEvidence(prog)}
+  catch(e){prog('Scan error: '+(e.message||e))}
+  setTimeout(()=>{apScan=null;if(APV(view))render()},4000)}
+async function apSaveEvidence(prog){const K='rb_sanyapharma_com';const need=[];const keep=new Set();
+  for(const vv of ['apb','apc']){const sv=view;view=vv;const R=apBuild();view=sv;
+    for(const r of R)if(r.b!=='closed')for(const g of [...r.src.ge,...r.src.wm,...r.src.grc])keep.add(g._id)}
+  const have=new Set(Object.keys((await apRef.child('ev').once('value')).val()||{}));
+  for(const id of keep)if(!have.has(id))need.push(id);
+  for(let i=0;i<need.length&&!(apScan&&apScan.stop);i+=8){const j=await gmCall(K,{action:'apGet',ids:need.slice(i,i+8)});const up={};
+    for(const mm of j.msgs){const a=(mm.atts||[]).find(x=>x.b64);if(a&&a.b64.length*0.75<=DOC_MAX)up['files/m_'+mm.id]={data:'data:application/pdf;base64,'+a.b64,name:a.name,mime:'application/pdf'};up['ev/'+mm.id]=1}
+    await apRef.update(up);prog('Saving evidence PDFs for open items '+Math.min(i+8,need.length)+' / '+need.length)}
+  prog('Done · evidence saved for open items')}
+// ---------- system OS upload (Excel / CSV: invoice no, date, amount) ----------
+function apSysUpload(){const i=document.createElement('input');i.type='file';i.accept='.xlsx,.xls,.csv';i.onchange=async()=>{const f=i.files[0];if(!f)return;
+  try{await mbXLSX();const wb=XLSX.read(await f.arrayBuffer(),{cellDates:true});const A=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});
+    const h=A.findIndex(r=>r.some(c=>/bill|invoice|inv\.? ?no|voucher/i.test(String(c))));if(h<0)throw new Error('No Invoice / Bill no. column found');
+    const H=A[h].map(c=>String(c).toLowerCase());const ci=H.findIndex(c=>/bill|invoice|inv|voucher/.test(c)&&!/date|amt|amount|value/.test(c)),cd=H.findIndex(c=>/date/.test(c)),ca=H.findIndex(c=>/bal|pending|o\/s|outstanding/.test(c)),cv=H.findIndex(c=>/amount|amt|value/.test(c)&&!/bal|pending/.test(c));
+    const up={};let n=0;for(const r of A.slice(h+1)){const k=apInv(r[ci]);if(!k||k.length<5)continue;const dt=r[cd] instanceof Date?r[cd].toISOString().slice(0,10):apD(r[cd]);
+      up['inv/'+k+'/sys']={dt,amt:apNum(cv>=0?r[cv]:r[ca]),bal:ca>=0?apNum(r[ca]):null,on:todayISO()};up['inv/'+k+'/unit']=apUnit().u;n++}
+    if(!n)throw new Error('No invoice rows read');if(!confirm(n+' invoices read from '+f.name+' for '+apUnit().name+'. Save as system OS?'))return;await apRef.update(up);toast(n+' invoices saved')}catch(e){toast('Could not read: '+(e.message||e))}};i.click()}
+// ---------- Excel ----------
+async function apExcel(rows){await mbXLSX();const U=apUnit();
+  const H=['Invoice','Inv date','Store','Brand','Inv amt','PO','PO date','GE no','GE date','Qty DN amt','GRC no','GRC date','GRC amt','Rate diff','Rate diff source','Rate diff claim from','Airplaza CN (DN+RD)','CN asked (Kumud)','Sanya CN nos','Sanya CN amt','Final diff','Paid','Last payment','Open in books','Status','Days','Flags','Remark','Follow-up','Documents'];
+  const D=rows.map(r=>[r.inv,r.invDt,r.store,r.brand,r.invAmt,r.po,r.poDt,r.ge,r.geDt,r.dnAmt,r.grc,r.grcDt,r.grcAmt,r.rd,r.rdSrc==='wm'?'Wrong-margin note':r.rdSrc==='calc'?'Computed':'',r.rdTo,r.apCN,r.cnAsk,r.scn.map(c=>c.no).join(', '),r.sanyaCN,r.finalDiff,r.paid,r.payDt,r.open,apBK(r.b)[1],r.b==='closed'?'':r.age,r.flags.join('; '),r.rem,r.fu,r.docs.map(d=>d.k).join(', ')]);
+  const ws=XLSX.utils.aoa_to_sheet([H,...D]);ws['!cols']=H.map((h,i)=>({wch:i===0?18:i===2?24:i===27?40:12}));ws['!autofilter']={ref:'A1:'+XLSX.utils.encode_col(H.length-1)+'1'};
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Airplaza OS '+U.u);
+  const S2=AP_BK.map(b=>{const R=rows.filter(r=>r.b===b[0]);return [b[1],R.length,apR2(R.reduce((a,r)=>a+r.open,0))]});XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Status','Invoices','Open amount'],...S2]),'Summary');
+  const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});dl.save({filename:'Airplaza_OS_'+U.name+'_'+todayISO()+'.xlsx',data:new Blob([out])});toast('Excel downloaded')}
+
 build();render();
 
 (async()=>{
@@ -1737,7 +2021,7 @@ build();render();
       await loadScript('https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js');
       const app=firebase.apps.length?firebase.app():firebase.initializeApp(FB_CONFIG);
       if(tabsOf().includes('mb'))mbConnect();if(tabsOf().includes('nb'))nbConnect();for(const k of ['fp','fr','kp','es','be','gp',...VEDV])if(tabsOf().includes(k))f52Connect(k);
-      if(tabsOf().includes('gm'))gmConnect();if(tabsOf().includes('nc'))ncConnect();
+      if(tabsOf().includes('gm'))gmConnect();if(tabsOf().includes('nc'))ncConnect();if(tabsOf().some(APV))apConnect();
       if(!canSalon()){fbRef=app.database().ref(FB_PATH);render();return}
       fbRef=app.database().ref(FB_PATH);
       fbRef.on('value',snap=>{const v=snap.val()||{};const P=k=>{try{return v[k]&&v[k].json?JSON.parse(v[k].json):null}catch(e){return null}};
