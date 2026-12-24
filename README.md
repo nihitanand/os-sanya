@@ -26,9 +26,10 @@ Live at https://os.sanyapharma.com
 - Mark closed (with note) moves the thread to the `FollowUp-Closed` label; reopen available. WhatsApp PNG of open follow-ups.
 - Sending works through `mail-bridge/Code.gs` (Google Apps Script web app, one per Gmail account). Bridge URL + secret are saved per device (Setup), never in this repo.
 
-## v1.34 (24 Dec 2026) – Airplaza OS register
+## v1.34–1.35 (24 Dec 2026) – Airplaza OS register
 - New **Airplaza** group: **OS – Bihar** (vendor 217706; Nihit, Manish, Rahul, Ved – full edit) and **OS – CG** (vendor 221499; Nihit, Pintu). Firebase `airplaza/v1`.
 - One line per invoice: PO, invoice, GE (from the discrepancy-note PDF), qty DN, GRC, rate diff (wrong-margin note, else Inv − GRC − DN, flagged), Airplaza CN, Sanya CNs (several), final diff, Paypro payments, open in books, status bucket, days, documents, remark/follow-up.
 - Status buckets: Kumud CN asked · PI error · GRC done payment pending · GE done GRC pending · CN to issue · No GE/GRC (POD / reversal) · Short paid · Closed.
 - GE keyed with a wrong invoice no. is re-linked by PO (GRC) or invoice amount and flagged.
 - **✉ Scan mail** (devices with the rb@ bridge set up) reads rb@sanyapharma.com from 01-Apr-2024 through `mail-bridge/Code.gs` actions `apList` / `apGet` (bridge v2 – redeploy needed) and parses the PDFs in the browser; evidence PDFs of open items are saved (≤500 KB). System OS (Excel/CSV) upload and Excel download.
+- v1.35: CN asked = latest Kumud ask per invoice (repeat reminders flagged, not added).

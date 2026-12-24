@@ -204,7 +204,7 @@ const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearT
 
 const OFFLINE=false,WEB=true;
 const FB_CONFIG={apiKey:"AIzaSyBJcohYrAYOMn-C_qdbPXMwOeMyGy8Sw1M",authDomain:"fintech-nd.firebaseapp.com",databaseURL:"https://fintech-nd-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"fintech-nd",storageBucket:"fintech-nd.firebasestorage.app",messagingSenderId:"577595905463",appId:"1:577595905463:web:69beb0a824b0d972560432"};
-const APP_VER='v1.34 · 24 Dec 2026';
+const APP_VER='v1.35 · 24 Dec 2026';
 const FB_PATH='salonos/v1',APP_PIN='sanya',USERS=['Nihit Dalmia','Manish Kumar','Rahul Raj','Ved Prakash','Pintu Singh','Nitish'];
 // per-user password (falls back to APP_PIN) and the tabs each user sees
 const USER_PIN={},pinOf=u=>USER_PIN[u]||APP_PIN;
@@ -1858,7 +1858,7 @@ function apRow(x,m,PFX){const ge=apUniq(x.ge.filter(r=>r.ge),r=>r.ge),grc=apUniq
   if(!wm.length&&grc.length&&invAmt&&!invFromGRC){const c=apR2(invAmt-grcAmt-dnAmt);if(Math.abs(c)>5){rd=c;rdSrc='calc'}}
   const apCN=apR2(dnAmt+rd);
   const scn=apToArr(m.cns),sanyaCN=apR2(scn.reduce((a,c)=>a+(+c.amt||0),0));
-  const paid=apR2(pay.reduce((a,r)=>a+(r.net||0),0)),ded=apR2(pay.reduce((a,r)=>a+(r.ded||0),0)),cnAsk=apR2(cnr.reduce((a,r)=>a+(r.amt||0),0));
+  const paid=apR2(pay.reduce((a,r)=>a+(r.net||0),0)),ded=apR2(pay.reduce((a,r)=>a+(r.ded||0),0)),cnAsk=cnr.length?apR2(cnr.slice().sort((a,b)=>(b._ts||0)-(a._ts||0))[0].amt||0):0;
   const finalDiff=apR2(Math.max(apCN,cnAsk)-sanyaCN),open=apR2(invAmt-paid-sanyaCN);
   const pfx=x.inv.replace(/\d+$/,'').slice(0,5),brand=m.brand||w.brand&&apBrandShort(w.brand)||apBrandShort(PFX[pfx]||'')||apGuessBrand(x.inv,ge);
   const store=g.store||(cnr[0]&&cnr[0].site+' '+cnr[0].store)||(w.site||'');
@@ -1873,7 +1873,7 @@ function apRow(x,m,PFX){const ge=apUniq(x.ge.filter(r=>r.ge),r=>r.ge),grc=apUniq
   else if(!hasGE&&!grc.length&&!pay.length)b='pod';
   else if(pay.length&&open>1)b='short';
   else b='closed';
-  const flags=[];if(x.geMis)flags.push('GE keyed as '+x.geMis);if(rdSrc==='calc')flags.push('Rate diff not in wrong-margin note');if(ge.some(r=>r.noPdf))flags.push('GE PDF missing');if(invFromGRC)flags.push('Invoice amount taken from GRC – upload system OS');if(!invAmt)flags.push('Invoice amount not on mail – upload system OS');
+  const flags=[];if(cnr.length>1)flags.push('CN asked '+cnr.length+' times');if(x.geMis)flags.push('GE keyed as '+x.geMis);if(rdSrc==='calc')flags.push('Rate diff not in wrong-margin note');if(ge.some(r=>r.noPdf))flags.push('GE PDF missing');if(invFromGRC)flags.push('Invoice amount taken from GRC – upload system OS');if(!invAmt)flags.push('Invoice amount not on mail – upload system OS');
   if(b==='pod'&&docs.some(d=>d.k==='POD'))flags.push('POD attached');
   const base=b==='pod'?invDt:b==='gng'?(g.geDt||invDt):b==='gnp'?(gr.inwDt||invDt):b==='cnr'?apDt0(cnr[cnr.length-1]):(pay.length?pay[pay.length-1].payDt:invDt);
   return {k:x.inv,inv:x.inv,invDt,invAmt,store,brand,po:gr.po||g.po||'',poDt:gr.poDt||g.poDt||'',ge:g.ge||w.ge||'',geDt:g.geDt||w.geDt||'',nGE:ge.length,dnAmt,grc:gr.grc||'',grcDt:gr.inwDt||'',nGRC:grc.length,grcAmt,
