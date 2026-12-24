@@ -181,7 +181,7 @@ const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearT
 
 const OFFLINE=false,WEB=true;
 const FB_CONFIG={apiKey:"AIzaSyBJcohYrAYOMn-C_qdbPXMwOeMyGy8Sw1M",authDomain:"fintech-nd.firebaseapp.com",databaseURL:"https://fintech-nd-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"fintech-nd",storageBucket:"fintech-nd.firebasestorage.app",messagingSenderId:"577595905463",appId:"1:577595905463:web:69beb0a824b0d972560432"};
-const APP_VER='v1.32 · 24 Dec 2026';
+const APP_VER='v1.33 · 24 Dec 2026';
 const FB_PATH='salonos/v1',APP_PIN='sanya',USERS=['Nihit Dalmia','Manish Kumar','Rahul Raj','Ved Prakash','Pintu Singh','Nitish'];
 // per-user password (falls back to APP_PIN) and the tabs each user sees
 const USER_PIN={},pinOf=u=>USER_PIN[u]||APP_PIN;
@@ -1626,6 +1626,7 @@ const NC_BN={WELLA:'Wella',WI_BRANDING:'Wella – Branding',VB:'O3+ (Visage)',BE
 let ncRef=null,NC={rows:{},loaded:false},ncF={tab:'WELLA',st:'Pending',q:'',sub:'all',noc:'all'},ncDelArm=null;
 const ncN=v=>(v===''||v==null||isNaN(+v))?0:+v;
 const ncPend=r=>{const t=ncN(r.total);return t&&t-ncN(r.received)>1?Math.round((t-ncN(r.received))*100)/100:0};
+const ncFu=r=>!!r.fu_open,ncFuOver=r=>ncFu(r)&&r.fu_date&&r.fu_date<=todayISO();
 const ncOpen=r=>!!r.open&&!(ncN(r.total)>0);
 const ncStat=r=>ncPend(r)>0||ncOpen(r)?'Pending':'Settled';
 const MON3=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -1633,36 +1634,38 @@ const ncMon=m=>{const s=String(m??'').trim();const x=/^(\d{4})-(\d{2})-\d{2}$/.e
 const ncDt=s=>{const x=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s||''));return x?x[3]+'-'+x[2]+'-'+x[1].slice(2):String(s||'')};
 const ncTab=()=>NC_TABS.find(t=>t.key===ncF.tab)||NC_TABS[0];
 const ncList=()=>Object.keys(NC.rows).map(k=>({...NC.rows[k],id:k})).filter(r=>r&&r.brand);
-function ncBase(){const T=ncTab();return ncList().filter(r=>T.docs.includes(r.brand)&&(!T.filter||ncF.sub==='all'||r.brand===ncF.sub)&&(T.key!=='WELLA'||ncF.noc==='all'||(ncF.noc==='Jun26'?r.noc==='Jun26':r.noc!=='Jun26')))}
+function ncBase(){const T=ncTab();return ncList().filter(r=>T.docs.includes(r.brand)&&(!T.filter||ncF.sub==='all'||r.brand===ncF.sub)&&(ncF.noc==='fu'?ncFu(r):!r.fu_only&&(T.key!=='WELLA'||ncF.noc==='all'||(ncF.noc==='Jun26'?r.noc==='Jun26':r.noc!=='Jun26'))))}
 function ncRows(){const qq=ncF.q.trim().toLowerCase();
-  return ncBase().filter(r=>(ncF.st==='All'||ncStat(r)===ncF.st)&&(!qq||[r.details,r.cn,r.us,r.remarks,r.remarks_manish,r.noc_rem,r.note,ncMon(r.month),r.sno].join(' ').toLowerCase().includes(qq)))
-    .sort((a,b)=>(a.src_row??1e9)-(b.src_row??1e9)||(a.at||0)-(b.at||0))}
+  return ncBase().filter(r=>(ncF.noc==='fu'||ncF.st==='All'||ncStat(r)===ncF.st)&&(!qq||[r.details,r.cn,r.us,r.remarks,r.remarks_manish,r.noc_rem,r.note,r.fu_step,r.fu_on,ncMon(r.month),r.sno].join(' ').toLowerCase().includes(qq)))
+    .sort(ncF.noc==='fu'?((a,b)=>String(a.fu_date||'9').localeCompare(String(b.fu_date||'9'))):((a,b)=>(a.src_row??1e9)-(b.src_row??1e9)||(a.at||0)-(b.at||0)))}
 function ncTot(L){let c=0,r=0,pn=0,pv=0;for(const x of L){c+=ncN(x.total);r+=ncN(x.received);const p=ncPend(x);if(p||ncOpen(x)){pn++;pv+=p}}return{n:L.length,c,r,pn,pv}}
 function headerNC(){$('#ttl').textContent='NOC Claims – '+ncTab().label;
   if(!NC.loaded){$('#asof').textContent=ncRef?'Loading…':'Connecting…';$('#kpis').innerHTML='';return}
-  const T=ncTot(ncBase()),sl=(ncTab().filter&&ncF.sub!=='all'?' · '+ncTab().filter[ncF.sub]:'')+(ncTab().key==='WELLA'&&ncF.noc!=='all'?' · '+(ncF.noc==='Jun26'?'NOC-Jun26 items':'Not in NOC'):'');
-  $('#asof').textContent=T.n+' claims'+sl+(ncTab().label.startsWith('Wella')?' · open = final NOC as on 30.06.2026 + claims after Jun-26':' · Consol claims tracker as on 17.07.2026, reviewed 23.12.2026')+' · pending = total − received above ₹1';
+  const T=ncTot(ncBase()),sl=(ncTab().filter&&ncF.sub!=='all'?' · '+ncTab().filter[ncF.sub]:'')+(ncTab().key==='WELLA'&&ncF.noc!=='all'&&ncF.noc!=='fu'?' · '+(ncF.noc==='Jun26'?'NOC-Jun26 items':'Not in NOC'):'');
+  const FU=ncList().filter(r=>ncTab().docs.includes(r.brand)&&ncFu(r)),FO=FU.filter(ncFuOver).length;
+  $('#asof').textContent=(ncF.noc==='fu'?FU.length+' follow-ups'+(FO?' ('+FO+' overdue)':''):T.n+' claims'+(FU.length?' · '+FU.length+' follow-ups'+(FO?', '+FO+' overdue':''):''))+sl+(ncTab().label.startsWith('Wella')?' · open = final NOC as on 30.06.2026 + claims after Jun-26':' · Consol claims tracker as on 17.07.2026, reviewed 23.12.2026')+' · pending = total − received above ₹1';
   $('#kpis').innerHTML=`<div class="k"><span>Claims</span><b>${T.n}</b></div><div class="k"><span>Claimed</span><b>${inr(T.c)}</b></div><div class="k"><span>Received (CN / AV)</span><b>${inr(T.r)}</b></div><div class="k hl"><span>Pending · ${T.pn} claims</span><b>${inr(T.pv)}</b></div>`}
 function ncConnect(){if(ncRef||!window.firebase)return;ncRef=firebase.app().database().ref(NC_PATH);
   ncRef.child('claims').on('value',s=>{NC.rows=s.val()||{};NC.loaded=true;if(view==='nc'){if(!$('#sheet').classList.contains('on'))render();else headerNC()}},err=>{if(view==='nc')$('#asof').textContent='Could not read claims: '+err.message})}
 function renderNC(){
   if(!NC.loaded){$('#main').innerHTML='<p class="empty">Loading NOC claims…</p>';return}
   const T=ncTab(),rows=ncRows(),ch=(a,v,l,on)=>`<button class="chip" data-${a}="${esc(v)}" aria-pressed="${on}">${esc(l)}</button>`;
-  const brTag=r=>(r.noc==='Jun26'?'<span class="tag">NOC-Jun26</span>':'')+(r.brand==='WI_BRANDING'?'<span class="tag">Branding</span>':T.filter?`<span class="tag">${r.brand==='SHVT'?'Shivit':'BE'}</span>`:'');
-  const rem=r=>[r.remarks,r.remarks_manish?'Manish: '+r.remarks_manish:'',r.noc_rem?'NOC remarks – '+r.noc_rem:'',r.note?'Note: '+r.note:''].filter(Boolean).map(esc).join('<br>');
+  const fuTag=r=>ncFu(r)?`<span class="tag" style="${ncFuOver(r)?'background:var(--red);color:#fff':''}">Follow-up · ${esc(r.fu_on||'')}${r.fu_date?' · '+esc(ncDt(r.fu_date)):''}</span>`:'';
+  const brTag=r=>fuTag(r)+(r.noc==='Jun26'?'<span class="tag">NOC-Jun26</span>':'')+(r.brand==='WI_BRANDING'?'<span class="tag">Branding</span>':T.filter?`<span class="tag">${r.brand==='SHVT'?'Shivit':'BE'}</span>`:'');
+  const rem=r=>[ncFu(r)&&r.fu_step?'Next step: '+r.fu_step:'',r.remarks,r.remarks_manish?'Manish: '+r.remarks_manish:'',r.noc_rem?'NOC remarks – '+r.noc_rem:'',r.note?'Note: '+r.note:''].filter(Boolean).map(esc).join('<br>');
   const cnx=r=>esc(r.cn||'')+(r.cn_date?'<div class="note">dt '+esc(ncDt(r.cn_date))+'</div>':'')+(r.us?'<div class="note">Ours: '+esc(r.us)+'</div>':'');
   const amt=v=>v==null||v===''?'—':inr(v);
   const ft=ncTot(rows);
   $('#main').innerHTML=`<div class="filters"><div class="frow"><span class="fl">Brand</span><div class="chips">${NC_TABS.map(t=>ch('ncb',t.key,t.label,t.key===ncF.tab)).join('')}</div></div>
    ${T.filter?`<div class="frow"><span class="fl">Party</span><div class="chips">${ch('ncs','all','Both',ncF.sub==='all')}${Object.entries(T.filter).map(([k,l])=>ch('ncs',k,l,ncF.sub===k)).join('')}</div></div>`:''}
-   ${T.key==='WELLA'?`<div class="frow"><span class="fl">NOC</span><div class="chips">${ch('ncn','all','All',ncF.noc==='all')}${ch('ncn','Jun26','NOC-Jun26',ncF.noc==='Jun26')}${ch('ncn','other','Not in NOC',ncF.noc==='other')}</div></div>`:''}
-   <div class="frow"><span class="fl">Show</span><div class="chips">${['Pending','Settled','All'].map(s=>ch('ncf',s,s,ncF.st===s)).join('')}</div></div>
+   ${T.key==='WELLA'?`<div class="frow"><span class="fl">NOC</span><div class="chips">${ch('ncn','all','All',ncF.noc==='all')}${ch('ncn','Jun26','NOC-Jun26',ncF.noc==='Jun26')}${ch('ncn','other','Not in NOC',ncF.noc==='other')}${(()=>{const L=ncList().filter(r=>T.docs.includes(r.brand)&&ncFu(r)),o=L.filter(ncFuOver).length;return ch('ncn','fu','Follow-ups ('+L.length+(o?', '+o+' overdue':'')+')',ncF.noc==='fu')})()}</div></div>`:''}
+   ${ncF.noc==='fu'?'':`<div class="frow"><span class="fl">Show</span><div class="chips">${['Pending','Settled','All'].map(s=>ch('ncf',s,s,ncF.st===s)).join('')}</div></div>`}
    <div class="frow"><span class="fl">Search</span><div class="srch"><input type="search" id="nc_q" placeholder="Details, CN no., remarks…" value="${esc(ncF.q)}"></div></div></div>
   <div class="acts" style="margin-top:0"><button class="btn" id="nc_add">+ Add claim</button><button class="btn o" id="nc_csv">Download CSV</button></div>
   <p class="note">${rows.length} shown · claimed ${inr(ft.c)} · received ${inr(ft.r)} · pending ${inr(ft.pv)} · tap a claim to edit</p>
-  ${rows.length?`<div class="wo" style="overflow-x:auto"><table><thead><tr><th>S.No</th><th>Month</th><th>Claim details</th><th class="r">Claimed</th><th class="r">Received</th><th class="r">Pending</th><th>CN / ref</th><th>Remarks</th></tr></thead><tbody>${rows.map(r=>`<tr data-nce="${esc(r.id)}" style="cursor:pointer"><td>${esc(r.sno??'')}</td><td style="white-space:nowrap">${esc(ncMon(r.month))}</td><td style="min-width:200px">${brTag(r)}${esc(r.details||'')}</td><td class="r" style="white-space:nowrap">${amt(r.total)}</td><td class="r" style="white-space:nowrap">${amt(r.received)}</td><td class="r" style="white-space:nowrap">${ncPend(r)?'<b style="color:var(--red)">'+inr(ncPend(r))+'</b>':'<span class="note">Settled</span>'}</td><td style="font-size:13px;min-width:120px">${cnx(r)}</td><td style="font-size:13px;min-width:180px">${rem(r)}</td></tr>`).join('')}</tbody></table></div>
+  ${rows.length?`<div class="wo" style="overflow-x:auto"><table><thead><tr><th>S.No</th><th>Month</th><th>Claim details</th><th class="r">Claimed</th><th class="r">Received</th><th class="r">Pending</th><th>CN / ref</th><th>Remarks</th></tr></thead><tbody>${rows.map(r=>`<tr data-nce="${esc(r.id)}" style="cursor:pointer"><td>${esc(r.sno??'')}</td><td style="white-space:nowrap">${esc(ncMon(r.month))}</td><td style="min-width:200px">${brTag(r)}${esc(r.details||'')}</td><td class="r" style="white-space:nowrap">${amt(r.total)}</td><td class="r" style="white-space:nowrap">${amt(r.received)}</td><td class="r" style="white-space:nowrap">${ncPend(r)?'<b style="color:var(--red)">'+inr(ncPend(r))+'</b>':(r.fu_only?'<span class="note">Follow-up</span>':'<span class="note">Settled</span>')}</td><td style="font-size:13px;min-width:120px">${cnx(r)}</td><td style="font-size:13px;min-width:180px">${rem(r)}</td></tr>`).join('')}</tbody></table></div>
   <div class="po">${rows.map(r=>`<div class="card" data-nce="${esc(r.id)}" style="border:1px solid var(--ln);border-radius:12px;padding:10px 12px;margin:8px 0;cursor:pointer">
-    <div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(ncMon(r.month))}${r.sno!=null&&r.sno!==''?' · #'+esc(r.sno):''}</b>${ncPend(r)?'<b style="color:var(--red)">'+inr(ncPend(r))+'</b>':'<span class="tag">Settled</span>'}</div>
+    <div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(ncMon(r.month))}${r.sno!=null&&r.sno!==''?' · #'+esc(r.sno):''}</b>${ncPend(r)?'<b style="color:var(--red)">'+inr(ncPend(r))+'</b>':(r.fu_only?'<span class="tag">Follow-up</span>':'<span class="tag">Settled</span>')}</div>
     <div style="margin:4px 0">${brTag(r)}${esc(r.details||'')}</div>
     <div class="note" style="margin:0">Claimed ${amt(r.total)} · Received ${amt(r.received)}${r.cn?' · CN '+esc(r.cn):''}</div>${rem(r)?`<div class="note" style="margin:4px 0 0">${rem(r)}</div>`:''}</div>`).join('')}</div>`:'<p class="empty">No claims match.</p>'}`;
   $('#nc_add').onclick=()=>ncEdit(null);$('#nc_csv').onclick=ncCSV;
@@ -1687,6 +1690,10 @@ function ncEdit(id){const T=ncTab(),x=id?{...NC.rows[id]}:{brand:T.filter&&ncF.s
    <label class="f" style="grid-column:1/-1">Remarks<input type="text" id="nc_rm" value="${v('remarks')}"></label>
    <label class="f" style="grid-column:1/-1">Manish remarks<input type="text" id="nc_mr" value="${v('remarks_manish')}"></label>
    <label class="f" style="grid-column:1/-1">Note<input type="text" id="nc_nt" value="${v('note')}"></label>
+   <label class="f">Follow-up – action on<select id="nc_fo">${['','Sanya','Wella'].map(o=>`<option value="${o}"${(x.fu_on||'')===o&&(x.fu_open||!o)?' selected':''}>${o||'— none —'}</option>`).join('')}</select></label>
+   <label class="f">Follow-up date<input type="date" id="nc_fd" value="${v('fu_date')}"></label>
+   <label class="f" style="grid-column:1/-1">Next step<input type="text" id="nc_fs" value="${v('fu_step')}"></label>
+   ${x.fu_open?'<label class="f" style="grid-column:1/-1;flex-direction:row;gap:8px;align-items:center"><input type="checkbox" id="nc_fc"> Mark follow-up as done</label>':''}${x.fu_closed_at?`<p class="note" style="grid-column:1/-1">Follow-up closed ${esc(ncDt(x.fu_closed_at))}${x.fu_closed_by?' by '+esc(x.fu_closed_by):''}</p>`:''}
   </div>${x.us?`<p class="note">Our ref (tracker): ${esc(x.us)}</p>`:''}
   <p class="note" id="nc_msg" aria-live="polite"></p>
   <div class="acts"><button class="btn" id="nc_save">Save</button>${id?'<button class="btn o" id="nc_del" style="color:var(--red)">Delete</button>':''}<button class="btn o" id="nc_cancel">Cancel</button></div>`;
@@ -1700,13 +1707,16 @@ function ncEdit(id){const T=ncTab(),x=id?{...NC.rows[id]}:{brand:T.filter&&ncF.s
       remarks:$('#nc_rm').value.trim()||null,remarks_manish:$('#nc_mr').value.trim()||null,note:$('#nc_nt').value.trim()||null,by:signName(),at:Date.now()};
     if($('#nc_br'))r.brand=$('#nc_br').value;
     if(id&&ncMon(x.month)===r.month)r.month=x.month;
+    {const fo=$('#nc_fo').value;r.fu_on=fo||x.fu_on||null;r.fu_date=$('#nc_fd').value||null;r.fu_step=$('#nc_fs').value.trim()||null;
+     if($('#nc_fc')&&$('#nc_fc').checked){r.fu_open=false;r.fu_closed_at=todayISO();r.fu_closed_by=signName()}else r.fu_open=!!fo}
     if(!r.details&&!r.total){$('#nc_msg').textContent='Enter claim details or an amount.';return}
-    r.pending=ncPend(r);r.status=ncStat(r);delete r.id;
+    if(!id&&!r.total&&r.fu_open)r.fu_only=true;
+    r.pending=ncPend(r);r.status=r.fu_only?'Follow-up':ncStat(r);delete r.id;
     for(const k of Object.keys(r))if(r[k]===undefined)r[k]=null;
     if(!ncRef){toast('Not connected – not saved');return}
     const key=id||('n'+Date.now().toString(36));
     try{await ncRef.child('claims/'+key).set(r);closeSheet();toast(id?'Claim updated':'Claim added')}catch(err){toast('Could not save: '+(err.message||err))}}}
-function ncCSV(){const rows=ncRows(),C=['brand','noc','sno','month','details','taxable','tax','total','received','pending','status','cn','cn_date','us','remarks','remarks_manish','noc_rem','note','src_row'];
+function ncCSV(){const rows=ncRows(),C=['brand','noc','sno','month','details','taxable','tax','total','received','pending','status','cn','cn_date','us','remarks','remarks_manish','noc_rem','note','fu_on','fu_date','fu_step','fu_open','src_row'];
   const q=v=>{const s=v==null?'':String(v);return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
   const out='\ufeff'+C.join(',')+'\r\n'+rows.map(r=>C.map(c=>q(c==='pending'?ncPend(r):c==='status'?ncStat(r):r[c])).join(',')).join('\r\n');
   const T=ncTab(),sub=(T.filter&&ncF.sub!=='all'?'_'+T.filter[ncF.sub].replace(/ /g,''):'')+(T.key==='WELLA'&&ncF.noc!=='all'?'_'+(ncF.noc==='Jun26'?'NOC-Jun26':'NotInNOC'):'');
