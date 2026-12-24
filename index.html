@@ -95,6 +95,7 @@ body.fieldmode nav,body.fieldmode #kpis,body.fieldmode #ubar{display:none!import
   <button role="tab" data-v="bk" aria-selected="false">Bulk download</button>
   <button role="tab" data-v="fs" aria-selected="false">Full OS statement</button>
   <button role="tab" data-v="up" aria-selected="false">Update data &amp; settings</button>
+  <button role="tab" data-v="nc" aria-selected="false">NOC Claims</button>
   <button role="tab" data-v="mb" data-s="Budget" data-f="Marico budget" aria-selected="false" hidden>Marico budget</button>
   <button role="tab" data-v="nb" data-s="Budget" data-f="Natures budget" aria-selected="false" hidden>Natures budget</button>
   <button role="tab" data-v="noc" data-s="Claims (NCC)" data-f="Marico Claims (NCC)" aria-selected="false" hidden>Marico Claims (NCC)</button>
@@ -104,6 +105,12 @@ body.fieldmode nav,body.fieldmode #kpis,body.fieldmode #ubar{display:none!import
   <button role="tab" data-v="es" data-s="Claims" data-f="Esskay claims" aria-selected="false" hidden>Esskay claims</button>
   <button role="tab" data-v="be" data-s="Claims" data-f="BE claims" aria-selected="false" hidden>BE claims</button>
   <button role="tab" data-v="gp" data-s="Claims" data-f="Godrej Prof claims" aria-selected="false" hidden>Godrej Prof claims</button>
+  <button role="tab" data-v="esn" data-s="ESME claims (NPC)" data-f="ESME claims (NPC)" aria-selected="false" hidden>ESME claims (NPC)</button>
+  <button role="tab" data-v="rbmt" data-s="RB MT claims" data-f="Reckitt MT claims" aria-selected="false" hidden>RB MT claims</button>
+  <button role="tab" data-v="rbeh" data-s="RB ECOM Health" data-f="Reckitt ECOM Health claims" aria-selected="false" hidden>RB ECOM Health</button>
+  <button role="tab" data-v="rbem" data-s="RB ECOM Home" data-f="Reckitt ECOM Home claims" aria-selected="false" hidden>RB ECOM Home</button>
+  <button role="tab" data-v="dab" data-s="Claims (NDC)" data-f="Dabur claims (NDC)" aria-selected="false" hidden>Dabur claims (NDC)</button>
+  <button role="tab" data-v="ws" data-s="Claims (NCC)" data-f="McNroe (WS) claims (NCC)" aria-selected="false" hidden>McNroe (WS) claims</button>
   <button role="tab" data-v="mi" data-s="Misc ledger" data-f="Misc ledger" aria-selected="false" hidden>Misc ledger</button>
   <button role="tab" data-v="gm" aria-selected="false" hidden>Mail follow-ups</button>
 </nav>
@@ -174,13 +181,13 @@ const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearT
 
 const OFFLINE=false,WEB=true;
 const FB_CONFIG={apiKey:"AIzaSyBJcohYrAYOMn-C_qdbPXMwOeMyGy8Sw1M",authDomain:"fintech-nd.firebaseapp.com",databaseURL:"https://fintech-nd-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"fintech-nd",storageBucket:"fintech-nd.firebasestorage.app",messagingSenderId:"577595905463",appId:"1:577595905463:web:69beb0a824b0d972560432"};
-const APP_VER='v1.28 · 23 Dec 2026';
+const APP_VER='v1.29 · 24 Dec 2026';
 const FB_PATH='salonos/v1',APP_PIN='sanya',USERS=['Nihit Dalmia','Manish Kumar','Rahul Raj','Ved Prakash','Pintu Singh','Nitish'];
 // per-user password (falls back to APP_PIN) and the tabs each user sees
 const USER_PIN={},pinOf=u=>USER_PIN[u]||APP_PIN;
-const BGRP=[['Salon OS',['rem','gl','bk','fs','up']],['Marico',['mb','noc','mi']],['Natures',['nb']],['Forever52',['fp','fr']],['Kanpeki',['kp']],['Esskay',['es']],['BE',['be']],['Godrej Prof',['gp']],['Common',['gm']]],brandOf=v=>(BGRP.find(b=>b[1].includes(v))||BRANDS[0])[0],brLast={};
-const SALON_TABS=['rem','gl','bk','fs','up'],ROLES={'Nihit Dalmia':[...SALON_TABS,'mb','nb','noc','fp','fr','kp','es','be','gp','mi','gm'],'Manish Kumar':SALON_TABS,'Rahul Raj':['mb','noc','fp'],'Ved Prakash':['nb'],'Pintu Singh':['fr'],'Nitish':['kp','es','be','gp']};
-const whoNow=()=>localStorage.getItem('salonos_who')||'',tabsOf=()=>ROLES[whoNow()]||SALON_TABS,canSalon=()=>tabsOf().includes('rem'),MBV=v=>v==='mb'||v==='nb'||v==='noc'||v==='fp'||v==='fr'||v==='kp'||v==='es'||v==='be'||v==='gp'||v==='mi',NOCV=v=>['noc','fp','fr','kp','es','be','gp'].includes(v);
+const BGRP=[['Salon OS',['rem','gl','bk','fs','up','nc']],['Marico',['mb','noc','mi']],['Natures',['nb','esn']],['Reckitt',['rbmt','rbeh','rbem']],['Dabur',['dab']],['McNroe',['ws']],['Forever52',['fp','fr']],['Kanpeki',['kp']],['Esskay',['es']],['BE',['be']],['Godrej Prof',['gp']],['Common',['gm']]],brandOf=v=>(BGRP.find(b=>b[1].includes(v))||BRANDS[0])[0],brLast={};
+const VEDV=['rbmt','rbeh','rbem','dab','ws','esn'],SALON_TABS=['rem','gl','bk','fs','up','nc'],ROLES={'Nihit Dalmia':[...SALON_TABS,'mb','nb','noc','fp','fr','kp','es','be','gp','rbmt','rbeh','rbem','dab','ws','esn','mi','gm'],'Manish Kumar':SALON_TABS,'Rahul Raj':['mb','noc','fp'],'Ved Prakash':['nb','rbmt','rbeh','rbem','dab','ws','esn'],'Pintu Singh':['fr'],'Nitish':['kp','es','be','gp']};
+const whoNow=()=>localStorage.getItem('salonos_who')||'',tabsOf=()=>ROLES[whoNow()]||SALON_TABS,canSalon=()=>tabsOf().includes('rem'),MBV=v=>v==='mb'||v==='nb'||v==='noc'||v==='fp'||v==='fr'||v==='kp'||v==='es'||v==='be'||v==='gp'||v==='mi'||VEDV.includes(v),NOCV=v=>['noc','fp','fr','kp','es','be','gp',...VEDV].includes(v);
 const signName=()=>{if(WEB){const w=localStorage.getItem('salonos_who');if(USERS.includes(w))return w}return S.settings.sign};
 let fbRef=null;
 const daysSince=iso=>{if(!iso)return 0;const a=new Date(iso+'T00:00:00'),t=new Date();t.setHours(0,0,0,0);return Math.max(0,Math.round((t-a)/864e5))};
@@ -271,6 +278,7 @@ function header(){
   if(WEB&&localStorage.getItem('salonos_ok')){const u=$('#ubar');u.hidden=false;u.innerHTML=`<span class="note" style="margin:0">Signed in as</span><b>${esc(signName())}</b><button class="btn o" id="u_ref" title="Reload latest data">⟳ Refresh</button><button class="btn o" id="u_out">Log out</button><span class="note" style="margin:0 0 0 auto">${APP_VER}</span>`;
     $('#u_ref').onclick=()=>{try{sessionStorage.setItem('salonos_view',view)}catch(e){}location.reload()};$('#u_out').onclick=()=>{localStorage.removeItem('salonos_ok');location.reload()}}
   if(view==='gm'){headerGM();return}
+  if(view==='nc'){headerNC();return}
   if(MBV(view)){headerMB();return}
   $('#ttl').textContent='Salon overdue reminders';
   if(!S.reports.length){$('#asof').textContent=WEB&&!fbRef?'Connecting…':'No reports yet – upload the ageing PDFs to begin.';$('#kpis').innerHTML='';return}
@@ -950,10 +958,10 @@ async function startField(){
 
 let autoUp=false;
 function render(){if(FIELD){renderField();return}try{if(!autoUp)sessionStorage.setItem('salonos_view',view)}catch(e){}const tabs=WEB?tabsOf():SALON_TABS;if(!tabs.includes(view))view=tabs[0];if(view==='nb')useBook('nb');else if(MBV(view))useBook('mb');if(NOCV(view))useNoc(view);
-  if(!S.reports.length&&!MBV(view)&&view!=='gm'&&canSalon()){view='up';autoUp=true}header();const cb=brandOf(view),vb=BGRP.filter(b=>b[1].some(t=>tabs.includes(t))),multi=vb.length>1;brLast[cb]=view;
+  if(!S.reports.length&&!MBV(view)&&view!=='gm'&&view!=='nc'&&canSalon()){view='up';autoUp=true}header();const cb=brandOf(view),vb=BGRP.filter(b=>b[1].some(t=>tabs.includes(t))),multi=vb.length>1;brLast[cb]=view;
   const bb=$('#brandbar');bb.hidden=!multi;bb.innerHTML=multi?vb.map(b=>`<button type="button" data-b="${b[0]}" aria-pressed="${b[0]===cb}">${b[0]}</button>`).join(''):'';
   document.querySelectorAll('nav button').forEach(b=>{b.hidden=!tabs.includes(b.dataset.v)||(multi&&brandOf(b.dataset.v)!==cb);if(b.dataset.s)b.textContent=multi?b.dataset.s:b.dataset.f;b.setAttribute('aria-selected',b.dataset.v===view)});
-  if(view==='gm')renderGM();else if(view==='mb'||view==='nb')renderMB();else if(NOCV(view))renderNOC();else if(view==='mi')renderMI();else if(view==='rem')renderRem();else if(view==='gl')renderGl();else if(view==='bk'||view==='fs')renderBulk();else renderUp()}
+  if(view==='gm')renderGM();else if(view==='nc')renderNC();else if(view==='mb'||view==='nb')renderMB();else if(NOCV(view))renderNOC();else if(view==='mi')renderMI();else if(view==='rem')renderRem();else if(view==='gl')renderGl();else if(view==='bk'||view==='fs')renderBulk();else renderUp()}
 document.querySelector('#brandbar').onclick=e=>{const b=e.target.closest('button');if(!b)return;const tabs=WEB?tabsOf():SALON_TABS,g=BGRP.find(x=>x[0]===b.dataset.b);if(!g)return;const t=brLast[g[0]]&&tabs.includes(brLast[g[0]])?brLast[g[0]]:g[1].find(x=>tabs.includes(x));if(t&&t!==view){bkSel=null;bkDone=null;view=t;render()}};
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b&&(!WEB||tabsOf().includes(b.dataset.v))){if(view!==b.dataset.v){bkSel=null;bkDone=null}view=b.dataset.v;render()}};
 $('#main').addEventListener('click',e=>{if(e.target.matches('input[type=checkbox]'))return;const tf=e.target.closest('[data-tf],[data-sf]');if(tf){if(tf.dataset.tf)typeF=tf.dataset.tf;else sentF=tf.dataset.sf;renderRem();return}const t=e.target.closest('[data-g],[data-b],[data-gb],[data-gt]');if(!t)return;
@@ -1217,7 +1225,7 @@ async function nbLedgerRead(f){if(!f)return;try{await mbXLSX();const wb=XLSX.rea
   if($('#nl_inc'))$('#nl_inc').onclick=()=>go(false);if($('#nl_memo'))$('#nl_memo').onclick=()=>go(true);
 }catch(err){toast('Could not read the ledger: '+(err.message||err))}}
 // ---- NOC tracker: CFA shortage / damage / return / L&D claims vs Marico credits (Firebase marico/v1/noc) ----
-const NOCS={noc:{items:{},loaded:false,ref:null},fp:{items:{},loaded:false,ref:null},fr:{items:{},loaded:false,ref:null},kp:{items:{},loaded:false,ref:null},es:{items:{},loaded:false,ref:null},be:{items:{},loaded:false,ref:null},gp:{items:{},loaded:false,ref:null}};let NK='noc',NOC=NOCS.noc,nocR=null,nocF={st:'open',q:''};
+const NOCS={rbmt:{items:{},loaded:false,ref:null},rbeh:{items:{},loaded:false,ref:null},rbem:{items:{},loaded:false,ref:null},dab:{items:{},loaded:false,ref:null},ws:{items:{},loaded:false,ref:null},esn:{items:{},loaded:false,ref:null},noc:{items:{},loaded:false,ref:null},fp:{items:{},loaded:false,ref:null},fr:{items:{},loaded:false,ref:null},kp:{items:{},loaded:false,ref:null},es:{items:{},loaded:false,ref:null},be:{items:{},loaded:false,ref:null},gp:{items:{},loaded:false,ref:null}};let NK='noc',NOC=NOCS.noc,nocR=null,nocF={st:'open',q:''};
 const NOC_TYPES=['Budget claim','Shortage','Damage','Saleable return','Low shelf life return','Wrong MRP return','Non-moving return','Invoice cancellation','L&D','Other'];
 const NOC_ST=['CN pending','Replacement pending','Approval pending','Partly settled','To verify','CN received','Replacement received','Resolved'];
 const F52_TYPES=['Short credit (PDN vs CN)','Shortage dispute','Scheme / tester claim','Display claim','CD reversal','Expiry / damage return','Recall return','Other'];
@@ -1236,6 +1244,18 @@ const NBK={noc:{title:'Marico Claims (NCC)',cn:'Marico CN',refL:'Marico invoice 
  be:{path:'bemi/claims',title:'BE claims',cn:'BE CN no. (BCN / sales credit)',refL:'Bill / DN / claim ref',types:BE_TYPES,sts:CL_ST,file:'BE_claims',dn:true,sub:' · Sanya Pharma vs Beauty Essentials (BEMI) · operator Nitish',note:'Beauty Essentials claims – transit damage / returns (our PDN 2xA..), 2% CD and incentives (BE CN → our DN). Mark CN received with BE CN / sales credit no.'},
  gp:{path:'godrejprof/claims',title:'Godrej Prof claims',cn:'Godrej CN / SRN no.',refL:'Bill / claim ref',types:GP_TYPES,sts:CL_ST,file:'GodrejProf_claims',sub:' · Shivit Corporation vs Godrej Professional (GCPL) · operator Nitish',note:'Godrej Professional claims (Shivit Corporation) – near expiry / short delivery (CFA SRN), Bizom damage-audit claims, shortages, and F&F settlement items. Mark CN received with SRN / CN no.'},
  kp:{path:'kanpeki/claims',title:'Kanpeki claims',cn:'Kanpeki CN / FOC ref',refL:'Invoice / claim ref',types:KP_TYPES,sts:KP_ST,file:'Kanpeki_claims',cos:['Pro Kart Enterprises','Packmen Exim'],dn:true,sub:' · Sanya Pharma vs Pro Kart / Packmen (Kanpeki) · operator Nitish',note:'Kanpeki claims, by company (Pro Kart / Packmen) – pick a company and Open, then Download PDF or Excel for that company\'s pending claims. 2% MRP CNs on kit-range invoices once paid, advance-payment margin, and FOC due (Pedipie, scheme, short FOC). Mark CN received / FOC received with the CN or invoice ref.'}};
+
+const RB_TYPES=['Secondary scheme','Freight claim','Disposal / damage','Margin claim (Harpic 1%)','Margin difference','DB incentive','Combi / packaging','Sales discount','B2B sales discount','Price difference','Shortage','On-invoice promo','KSR payroll','Other'];
+const DAB_TYPES=['Shortage','Damage','Leakage','Low shelf life','Near expiry','Wrong item / MRP','Non-moving return','Freight claim','Scheme / discount','Other'];
+const ESN_TYPES=['FOC','Damage','Near Expiry','Short/Excess','Shortage','Scheme','Other'];
+const VEDN=' Amount shown = balance pending for open claims (claim value for settled ones); claimed / received / difference are in the details. First build from Ved\'s trackers (09-12-26) – to be reviewed brand by brand.';
+Object.assign(NBK,{
+ rbmt:{path:'ved/rbmt',title:'Reckitt MT claims (Health-Home visibility)',cn:'Reckitt CN',refL:'Activity / claim ref',types:RB_TYPES,sts:CL_ST,file:'Reckitt_MT_claims',sub:' · DB 1000024332 · operator Ved',note:'Reckitt MT (VMM / V-Mart) claims – secondary scheme, VMM freight, disposal, Harpic 1% margin, DB incentive. Exact duplicate claims in the tracker are counted once.'+VEDN},
+ rbeh:{path:'ved/rbeh',title:'Reckitt ECOM Health claims',cn:'Reckitt CN',refL:'Activity / claim ref',types:RB_TYPES,sts:CL_ST,file:'Reckitt_ECOM_Health_claims',sub:' · DB 1000036470 / 5000000660 · operator Ved',note:'Reckitt ECOM Health – Flipkart sales discount, combi, secondary claims, B2B (Granary).'+VEDN},
+ rbem:{path:'ved/rbem',title:'Reckitt ECOM Home claims',cn:'Reckitt CN',refL:'Activity / claim ref',types:RB_TYPES,sts:CL_ST,file:'Reckitt_ECOM_Home_claims',sub:' · DB 1000034469 / 1000073459 · operator Ved',note:'Reckitt ECOM Home – Flipkart margin difference, combi, secondary margin claims.'+VEDN},
+ dab:{path:'ved/dabur',title:'Dabur claims (NDC)',cn:'Dabur CN / SRN',refL:'Invoice / MCS / claim ref',types:DAB_TYPES,sts:CL_ST,file:'Dabur_claims',cos:['CFA claims','Corporate claims'],coL:'Claim type',sub:' · Stockist 0022025392 · site 1121 Patna · operator Ved',note:'Dabur claims – CFA claims (shortage, damage, low shelf life, leakage – CFA CN / purchase return) and Corporate claims (freight, scheme). Pick CFA or Corporate to filter and download. Freight claims stay open until credited in the Dabur ledger.'+VEDN},
+ ws:{path:'ved/mcnroe',title:'McNroe (WS) claims (NCC)',cn:'McNroe CN',refL:'Activity / claim ref',types:RB_TYPES,sts:CL_ST,file:'McNroe_claims',sub:' · Sanya Pharma vs McNroe Consumer Products · operator Ved',note:'McNroe (Wild Stone) MT claims – on-invoice promo, VMM secondary scheme, VMM / V-Mart freight, margin DN, damage. NCC for Q2 (as on 30-09-26) due 05-01-27.'+VEDN},
+ esn:{path:'ved/esme',title:'ESME claims (NPC)',cn:'ESME CN',refL:'Claim description',types:ESN_TYPES,sts:CL_ST,file:'ESME_claims',sub:' · Natures Essence / ESME Consumer · operator Ved',note:'ESME (Natures) NPC claims – FOC, damage & expiry, near expiry, short / excess, conference and DB incentive.'+VEDN}});
 function useNoc(k){NK=k;NOC=NOCS[k];nocR=NOCS[k].ref}
 function f52Connect(k){if(NOCS[k].ref||!window.firebase)return;const r=firebase.app().database().ref(NBK[k].path);NOCS[k].ref=r;if(NK===k)nocR=r;
   r.child('noc').on('value',s=>{NOCS[k].items=s.val()||{};NOCS[k].loaded=true;if(view===k){if(!$('#sheet').classList.contains('on'))render();else headerMB()}},err=>{if(view===k)$('#asof').textContent='Could not read claims data: '+err.message})}
@@ -1321,7 +1341,7 @@ function renderNOC(){
   $('#main').innerHTML=`<div class="acts" style="margin-top:0"><button class="btn" id="n_add">+ New claim</button><button class="btn o" id="n_xl">Download Excel</button><button class="btn o" id="n_pdf">Download PDF</button>${NBK[NK].ncc?'<button class="btn o" id="n_ncc">Marico NOC / NCC</button>':''}</div>
   <div class="filters"><div class="frow"><span class="fl">Show</span><div class="chips">${chip('open','Open')}${chip('done','Settled')}${chip('all','All')}</div></div>
    ${NBK[NK].dn?`<div class="frow"><span class="fl">CN / DN</span><div class="chips">${[['all','All'],['cn','CN claims'],['dn','DN payable']].map(([v,l])=>`<button class="chip" data-nkd="${v}" aria-pressed="${(nocF.kind||'all')===v}">${l}</button>`).join('')}</div></div>`:''}
-   ${NBK[NK].cos?`<div class="frow"><span class="fl">Company</span><div class="chips">${['all',...NBK[NK].cos].map(c=>`<button class="chip" data-nco="${esc(c)}" aria-pressed="${(nocF.co||'all')===c}">${c==='all'?'All':esc(c)}</button>`).join('')}</div></div>`:''}
+   ${NBK[NK].cos?`<div class="frow"><span class="fl">${NBK[NK].coL||'Company'}</span><div class="chips">${['all',...NBK[NK].cos].map(c=>`<button class="chip" data-nco="${esc(c)}" aria-pressed="${(nocF.co||'all')===c}">${c==='all'?'All':esc(c)}</button>`).join('')}</div></div>`:''}
    <div class="frow"><span class="fl">Search</span><div class="srch"><input type="search" id="n_q" placeholder="Invoice, PRN, item, CN no…" value="${esc(nocF.q)}"></div></div></div>
   ${rows.length?`<div class="wo" style="overflow-x:auto"><table><thead><tr><th>No.</th><th>Date</th><th>Claim</th><th>Items</th><th class="r">Value</th><th>Status</th><th>${NBK[NK].cn}</th><th>Remarks</th><th>Documents</th></tr></thead><tbody>${rows.map(x=>`<tr data-nc="${esc(x.id)}" style="cursor:pointer"><td style="white-space:nowrap"><b style="font-weight:700">${esc(nocNo(x))}</b></td><td style="white-space:nowrap">${dmy(x.d)}</td><td><b style="font-weight:700">${esc(x.ty)}</b>${x.docs&&Object.keys(x.docs).length?' 📎':''}<div class="note">${NBK[NK].cos?esc(x.co||NBK[NK].cos[0])+' · ':''}${esc(x.ref||'')}</div></td><td style="font-size:13px;min-width:140px">${esc(x.items||'')}</td><td class="r" style="white-space:nowrap">${+x.amt?inr(x.amt):'—'}</td><td><span class="tag ${nocOpen(x)?'d':'s'}">${esc(x.st)}</span></td><td style="font-size:13px">${esc(x.cn||'')}${x.cnd?'<div class="note">dt '+dmy(x.cnd)+'</div>':''}</td><td class="rm">${esc(x.rem||'')}</td><td class="dc">${docCell(x.docs)}</td></tr>`).join('')}</tbody></table></div><div class="list po">${rows.map(x=>`<button class="row" data-nc="${esc(x.id)}"><span><span class="n">${esc(nocNo(x))} · ${esc(x.ty)} · ${NBK[NK].cos?esc(x.co||NBK[NK].cos[0])+' · ':''}${esc(x.ref||'')}</span>${x.docs&&Object.keys(x.docs).length?' 📎':''}<div class="m">${dmy(x.d)} · ${esc(x.items||'')}</div><div class="m"><span class="tag ${nocOpen(x)?'d':'s'}">${esc(x.st)}</span>${x.cn?'CN '+esc(x.cn)+(x.cnd?' dt '+dmy(x.cnd):'')+' · ':''}${esc(x.rem||'')}</div></span><span class="a">${+x.amt?inr(x.amt):'—'}</span></button>${x.docs&&Object.keys(x.docs).length?`<div class="dc dp">${docCell(x.docs)}</div>`:''}`).join('')}</div>`:'<p class="empty">No claims match.</p>'}
   <p class="note">${esc(NBK[NK].note)}</p>`;
@@ -1599,6 +1619,97 @@ async function gmPNG(){const R=gmRows().filter(r=>r.st==='open').sort((a,b)=>(b.
   const blob=await new Promise(res=>c.toBlob(res,'image/png'));
   try{await dl.save({filename:'Mail_followups_'+todayISO()+'.png',data:blob})}catch(e){}try{await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);toast('Image downloaded & copied – paste in WhatsApp')}catch(e){toast('Image downloaded')}}
 
+// ===== Salon NOC Claims (Wella / O3+ / BE + Shivit) — Firebase path salonnoc/claims =====
+// Source: Consol Claims Tracker - Cosmetics as on 17.07.2026 (sheet "claim from apr2019"), cleaned 23.12.2026. Pending = total − received > ₹1.
+const NC_PATH='salonnoc',NC_TABS=[{key:'WELLA',label:'Wella',docs:['WELLA','WI_BRANDING']},{key:'VB',label:'O3+',docs:['VB']},{key:'BESH',label:'BE + Shivit',docs:['BE','SHVT'],filter:{BE:'Beauty Essentials',SHVT:'Shivit'}}];
+const NC_BN={WELLA:'Wella',WI_BRANDING:'Wella – Branding',VB:'O3+ (Visage)',BE:'Beauty Essentials',SHVT:'Shivit'};
+let ncRef=null,NC={rows:{},loaded:false},ncF={tab:'WELLA',st:'Pending',q:'',sub:'all'},ncDelArm=null;
+const ncN=v=>(v===''||v==null||isNaN(+v))?0:+v;
+const ncPend=r=>{const t=ncN(r.total);return t&&t-ncN(r.received)>1?Math.round((t-ncN(r.received))*100)/100:0};
+const ncStat=r=>ncPend(r)>0?'Pending':'Settled';
+const MON3=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const ncMon=m=>{const s=String(m??'').trim();const x=/^(\d{4})-(\d{2})-\d{2}$/.exec(s);return x?MON3[+x[2]-1]+'-'+x[1].slice(2):s};
+const ncDt=s=>{const x=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s||''));return x?x[3]+'-'+x[2]+'-'+x[1].slice(2):String(s||'')};
+const ncTab=()=>NC_TABS.find(t=>t.key===ncF.tab)||NC_TABS[0];
+const ncList=()=>Object.keys(NC.rows).map(k=>({...NC.rows[k],id:k})).filter(r=>r&&r.brand);
+function ncBase(){const T=ncTab();return ncList().filter(r=>T.docs.includes(r.brand)&&(!T.filter||ncF.sub==='all'||r.brand===ncF.sub))}
+function ncRows(){const qq=ncF.q.trim().toLowerCase();
+  return ncBase().filter(r=>(ncF.st==='All'||ncStat(r)===ncF.st)&&(!qq||[r.details,r.cn,r.us,r.remarks,r.remarks_manish,r.note,ncMon(r.month),r.sno].join(' ').toLowerCase().includes(qq)))
+    .sort((a,b)=>(a.src_row??1e9)-(b.src_row??1e9)||(a.at||0)-(b.at||0))}
+function ncTot(L){let c=0,r=0,pn=0,pv=0;for(const x of L){c+=ncN(x.total);r+=ncN(x.received);const p=ncPend(x);if(p){pn++;pv+=p}}return{n:L.length,c,r,pn,pv}}
+function headerNC(){$('#ttl').textContent='NOC Claims – '+ncTab().label;
+  if(!NC.loaded){$('#asof').textContent=ncRef?'Loading…':'Connecting…';$('#kpis').innerHTML='';return}
+  const T=ncTot(ncBase()),sl=ncTab().filter&&ncF.sub!=='all'?' · '+ncTab().filter[ncF.sub]:'';
+  $('#asof').textContent=T.n+' claims'+sl+' · Consol claims tracker as on 17.07.2026, reviewed 23.12.2026 · pending = total − received above ₹1';
+  $('#kpis').innerHTML=`<div class="k"><span>Claims</span><b>${T.n}</b></div><div class="k"><span>Claimed</span><b>${inr(T.c)}</b></div><div class="k"><span>Received (CN / AV)</span><b>${inr(T.r)}</b></div><div class="k hl"><span>Pending · ${T.pn} claims</span><b>${inr(T.pv)}</b></div>`}
+function ncConnect(){if(ncRef||!window.firebase)return;ncRef=firebase.app().database().ref(NC_PATH);
+  ncRef.child('claims').on('value',s=>{NC.rows=s.val()||{};NC.loaded=true;if(view==='nc'){if(!$('#sheet').classList.contains('on'))render();else headerNC()}},err=>{if(view==='nc')$('#asof').textContent='Could not read claims: '+err.message})}
+function renderNC(){
+  if(!NC.loaded){$('#main').innerHTML='<p class="empty">Loading NOC claims…</p>';return}
+  const T=ncTab(),rows=ncRows(),ch=(a,v,l,on)=>`<button class="chip" data-${a}="${esc(v)}" aria-pressed="${on}">${esc(l)}</button>`;
+  const brTag=r=>r.brand==='WI_BRANDING'?'<span class="tag">Branding</span>':T.filter?`<span class="tag">${r.brand==='SHVT'?'Shivit':'BE'}</span>`:'';
+  const rem=r=>[r.remarks,r.remarks_manish?'Manish: '+r.remarks_manish:'',r.note?'Note: '+r.note:''].filter(Boolean).map(esc).join('<br>');
+  const cnx=r=>esc(r.cn||'')+(r.cn_date?'<div class="note">dt '+esc(ncDt(r.cn_date))+'</div>':'')+(r.us?'<div class="note">Ours: '+esc(r.us)+'</div>':'');
+  const amt=v=>v==null||v===''?'—':inr(v);
+  const ft=ncTot(rows);
+  $('#main').innerHTML=`<div class="filters"><div class="frow"><span class="fl">Brand</span><div class="chips">${NC_TABS.map(t=>ch('ncb',t.key,t.label,t.key===ncF.tab)).join('')}</div></div>
+   ${T.filter?`<div class="frow"><span class="fl">Party</span><div class="chips">${ch('ncs','all','Both',ncF.sub==='all')}${Object.entries(T.filter).map(([k,l])=>ch('ncs',k,l,ncF.sub===k)).join('')}</div></div>`:''}
+   <div class="frow"><span class="fl">Show</span><div class="chips">${['Pending','Settled','All'].map(s=>ch('ncf',s,s,ncF.st===s)).join('')}</div></div>
+   <div class="frow"><span class="fl">Search</span><div class="srch"><input type="search" id="nc_q" placeholder="Details, CN no., remarks…" value="${esc(ncF.q)}"></div></div></div>
+  <div class="acts" style="margin-top:0"><button class="btn" id="nc_add">+ Add claim</button><button class="btn o" id="nc_csv">Download CSV</button></div>
+  <p class="note">${rows.length} shown · claimed ${inr(ft.c)} · received ${inr(ft.r)} · pending ${inr(ft.pv)} · tap a claim to edit</p>
+  ${rows.length?`<div class="wo" style="overflow-x:auto"><table><thead><tr><th>S.No</th><th>Month</th><th>Claim details</th><th class="r">Claimed</th><th class="r">Received</th><th class="r">Pending</th><th>CN / ref</th><th>Remarks</th></tr></thead><tbody>${rows.map(r=>`<tr data-nce="${esc(r.id)}" style="cursor:pointer"><td>${esc(r.sno??'')}</td><td style="white-space:nowrap">${esc(ncMon(r.month))}</td><td style="min-width:200px">${brTag(r)}${esc(r.details||'')}</td><td class="r" style="white-space:nowrap">${amt(r.total)}</td><td class="r" style="white-space:nowrap">${amt(r.received)}</td><td class="r" style="white-space:nowrap">${ncPend(r)?'<b style="color:var(--red)">'+inr(ncPend(r))+'</b>':'<span class="note">Settled</span>'}</td><td style="font-size:13px;min-width:120px">${cnx(r)}</td><td style="font-size:13px;min-width:180px">${rem(r)}</td></tr>`).join('')}</tbody></table></div>
+  <div class="po">${rows.map(r=>`<div class="card" data-nce="${esc(r.id)}" style="border:1px solid var(--ln);border-radius:12px;padding:10px 12px;margin:8px 0;cursor:pointer">
+    <div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(ncMon(r.month))}${r.sno!=null&&r.sno!==''?' · #'+esc(r.sno):''}</b>${ncPend(r)?'<b style="color:var(--red)">'+inr(ncPend(r))+'</b>':'<span class="tag">Settled</span>'}</div>
+    <div style="margin:4px 0">${brTag(r)}${esc(r.details||'')}</div>
+    <div class="note" style="margin:0">Claimed ${amt(r.total)} · Received ${amt(r.received)}${r.cn?' · CN '+esc(r.cn):''}</div>${rem(r)?`<div class="note" style="margin:4px 0 0">${rem(r)}</div>`:''}</div>`).join('')}</div>`:'<p class="empty">No claims match.</p>'}`;
+  $('#nc_add').onclick=()=>ncEdit(null);$('#nc_csv').onclick=ncCSV;
+  $('#nc_q').oninput=e=>{ncF.q=e.target.value;const p=e.target.selectionStart;renderNC();const n=$('#nc_q');n.focus();n.setSelectionRange(p,p)}}
+$('#main').addEventListener('click',e=>{if(view!=='nc')return;const b=e.target.closest('[data-ncb]');if(b){ncF.tab=b.dataset.ncb;ncF.sub='all';headerNC();renderNC();return}
+  const s=e.target.closest('[data-ncs]');if(s){ncF.sub=s.dataset.ncs;headerNC();renderNC();return}const f=e.target.closest('[data-ncf]');if(f){ncF.st=f.dataset.ncf;renderNC();return}
+  const r=e.target.closest('[data-nce]');if(r)ncEdit(r.dataset.nce)});
+function ncEdit(id){const T=ncTab(),x=id?{...NC.rows[id]}:{brand:T.filter&&ncF.sub!=='all'?ncF.sub:T.docs[0],month:'',details:'',taxable:'',tax:'',total:'',received:'',cn:'',cn_date:'',remarks:'',remarks_manish:'',note:''};
+  const v=k=>esc(x[k]??''),isoD=/^\d{4}-\d{2}-\d{2}$/.test(String(x.cn_date||''));ncDelArm=null;
+  $('#panel').innerHTML=`<button class="x" id="close" aria-label="Close">×</button><h2>${id?'Edit claim'+(x.sno!=null&&x.sno!==''?' – S.No '+esc(x.sno):''):'Add claim – '+esc(T.label)}</h2>
+  <p class="note">${esc(NC_BN[x.brand]||x.brand)}${x.src_row?' · tracker row '+esc(x.src_row):''}${x.by?' · last saved by '+esc(x.by):''}</p>
+  <div class="grid2" style="margin-top:12px">
+   ${T.docs.length>1?`<label class="f">Brand<select id="nc_br">${T.docs.map(d=>`<option value="${d}"${d===x.brand?' selected':''}>${esc(NC_BN[d])}</option>`).join('')}</select></label>`:''}
+   <label class="f">Claim month<input type="text" id="nc_m" placeholder="e.g. Nov-26 or AMJ-26" value="${esc(ncMon(x.month))}"></label>
+   <label class="f" style="grid-column:1/-1">Claim details<input type="text" id="nc_d" value="${v('details')}"></label>
+   <label class="f">Taxable (₹)<input type="number" step="0.01" id="nc_tx" value="${v('taxable')}"></label>
+   <label class="f">Tax (₹)<input type="number" step="0.01" id="nc_tax" value="${v('tax')}"></label>
+   <label class="f">Total claim (₹)<input type="number" step="0.01" id="nc_t" value="${v('total')}"></label>
+   <label class="f">Received – CN / AV (₹)<input type="number" step="0.01" id="nc_r" value="${v('received')}"></label>
+   <label class="f">Company CN / ref no.<input type="text" id="nc_cn" value="${v('cn')}"></label>
+   <label class="f">CN date${isoD||!x.cn_date?`<input type="date" id="nc_cd" value="${v('cn_date')}">`:`<input type="text" id="nc_cd" value="${v('cn_date')}">`}</label>
+   <label class="f" style="grid-column:1/-1">Remarks<input type="text" id="nc_rm" value="${v('remarks')}"></label>
+   <label class="f" style="grid-column:1/-1">Manish remarks<input type="text" id="nc_mr" value="${v('remarks_manish')}"></label>
+   <label class="f" style="grid-column:1/-1">Note<input type="text" id="nc_nt" value="${v('note')}"></label>
+  </div>${x.us?`<p class="note">Our ref (tracker): ${esc(x.us)}</p>`:''}
+  <p class="note" id="nc_msg" aria-live="polite"></p>
+  <div class="acts"><button class="btn" id="nc_save">Save</button>${id?'<button class="btn o" id="nc_del" style="color:var(--red)">Delete</button>':''}<button class="btn o" id="nc_cancel">Cancel</button></div>`;
+  $('#sheet').classList.add('on');$('#close').onclick=$('#nc_cancel').onclick=closeSheet;
+  const live=()=>{const t=parseFloat($('#nc_t').value),r=parseFloat($('#nc_r').value)||0;$('#nc_msg').textContent=isNaN(t)?'':(t-r>1?'Pending '+inr(t-r):'Settled')};
+  ['nc_t','nc_r'].forEach(k=>$('#'+k).oninput=live);['nc_tx','nc_tax'].forEach(k=>$('#'+k).oninput=()=>{if(!id||!$('#nc_t').value){const a=parseFloat($('#nc_tx').value)||0,b=parseFloat($('#nc_tax').value)||0;if(a||b){$('#nc_t').value=Math.round((a+b)*100)/100;live()}}});live();
+  if(id)$('#nc_del').onclick=async()=>{const b=$('#nc_del');if(ncDelArm!==id){ncDelArm=id;b.textContent='Tap again to delete';setTimeout(()=>{if(ncDelArm===id&&document.body.contains(b)){ncDelArm=null;b.textContent='Delete'}},4000);return}
+    if(!ncRef){toast('Not connected – not deleted');return}try{await ncRef.child('claims/'+id).remove();closeSheet();toast('Claim deleted')}catch(err){toast('Could not delete: '+(err.message||err))}};
+  $('#nc_save').onclick=async()=>{const n=k=>{const s=$('#'+k).value.trim();return s===''?null:Math.round(parseFloat(s)*100)/100};
+    const r={...x,month:$('#nc_m').value.trim(),details:$('#nc_d').value.trim(),taxable:n('nc_tx'),tax:n('nc_tax'),total:n('nc_t'),received:n('nc_r'),cn:$('#nc_cn').value.trim()||null,cn_date:$('#nc_cd').value.trim()||null,
+      remarks:$('#nc_rm').value.trim()||null,remarks_manish:$('#nc_mr').value.trim()||null,note:$('#nc_nt').value.trim()||null,by:signName(),at:Date.now()};
+    if($('#nc_br'))r.brand=$('#nc_br').value;
+    if(id&&ncMon(x.month)===r.month)r.month=x.month;
+    if(!r.details&&!r.total){$('#nc_msg').textContent='Enter claim details or an amount.';return}
+    r.pending=ncPend(r);r.status=ncStat(r);delete r.id;
+    for(const k of Object.keys(r))if(r[k]===undefined)r[k]=null;
+    if(!ncRef){toast('Not connected – not saved');return}
+    const key=id||('n'+Date.now().toString(36));
+    try{await ncRef.child('claims/'+key).set(r);closeSheet();toast(id?'Claim updated':'Claim added')}catch(err){toast('Could not save: '+(err.message||err))}}}
+function ncCSV(){const rows=ncRows(),C=['brand','sno','month','details','taxable','tax','total','received','pending','status','cn','cn_date','us','remarks','remarks_manish','note','src_row'];
+  const q=v=>{const s=v==null?'':String(v);return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+  const out='\ufeff'+C.join(',')+'\r\n'+rows.map(r=>C.map(c=>q(c==='pending'?ncPend(r):c==='status'?ncStat(r):r[c])).join(',')).join('\r\n');
+  const T=ncTab(),sub=T.filter&&ncF.sub!=='all'?'_'+T.filter[ncF.sub].replace(/ /g,''):'';
+  dl.save({filename:'NOC_Claims_'+T.label.replace(/[^A-Za-z0-9]+/g,'')+sub+'_'+ncF.st+'_'+todayISO()+'.csv',data:new Blob([out],{type:'text/csv'})});toast('CSV downloaded')}
+
 build();render();
 
 (async()=>{
@@ -1613,8 +1724,8 @@ build();render();
       await loadScript('https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js');
       await loadScript('https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js');
       const app=firebase.apps.length?firebase.app():firebase.initializeApp(FB_CONFIG);
-      if(tabsOf().includes('mb'))mbConnect();if(tabsOf().includes('nb'))nbConnect();for(const k of ['fp','fr','kp','es','be','gp'])if(tabsOf().includes(k))f52Connect(k);
-      if(tabsOf().includes('gm'))gmConnect();
+      if(tabsOf().includes('mb'))mbConnect();if(tabsOf().includes('nb'))nbConnect();for(const k of ['fp','fr','kp','es','be','gp',...VEDV])if(tabsOf().includes(k))f52Connect(k);
+      if(tabsOf().includes('gm'))gmConnect();if(tabsOf().includes('nc'))ncConnect();
       if(!canSalon()){fbRef=app.database().ref(FB_PATH);render();return}
       fbRef=app.database().ref(FB_PATH);
       fbRef.on('value',snap=>{const v=snap.val()||{};const P=k=>{try{return v[k]&&v[k].json?JSON.parse(v[k].json):null}catch(e){return null}};
