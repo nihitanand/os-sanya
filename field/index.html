@@ -102,6 +102,7 @@ body.fieldmode nav,body.fieldmode #kpis,body.fieldmode #ubar{display:none!import
 .ap-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}@media(max-width:600px){.ap-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .ap-kv{border:1px solid var(--ln);border-radius:8px;padding:6px 8px}.ap-kv span{display:block;font-size:11px;color:var(--sl);font-weight:700;text-transform:uppercase}.ap-kv b{font-size:13.5px}
 .ap-h{font-size:14px;margin:14px 0 6px}.ap-mini td{font-size:12.5px;padding:4px 6px}.ap-add{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.ap-add input,.ap-add select{min-height:36px;border:1px solid var(--ln);border-radius:8px;padding:0 8px;font:500 13px Manrope,sans-serif;background:var(--bg);color:var(--ink)}.ap-add .btn{min-height:36px;padding:4px 12px;font-size:13px}
+#nc_ev:not(.mng) [data-evx]{display:none}
 </style></head><body>
 <header class="band">
   <h1 id="ttl">Salon overdue reminders</h1>
@@ -204,7 +205,7 @@ const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearT
 
 const OFFLINE=false,WEB=true;
 const FB_CONFIG={apiKey:"AIzaSyBJcohYrAYOMn-C_qdbPXMwOeMyGy8Sw1M",authDomain:"fintech-nd.firebaseapp.com",databaseURL:"https://fintech-nd-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"fintech-nd",storageBucket:"fintech-nd.firebasestorage.app",messagingSenderId:"577595905463",appId:"1:577595905463:web:69beb0a824b0d972560432"};
-const APP_VER='v1.36 · 25 Dec 2026';
+const APP_VER='v1.37 · 25 Dec 2026';
 const FB_PATH='salonos/v1',APP_PIN='sanya',USERS=['Nihit Dalmia','Manish Kumar','Rahul Raj','Ved Prakash','Pintu Singh','Nitish'];
 // per-user password (falls back to APP_PIN) and the tabs each user sees
 const USER_PIN={},pinOf=u=>USER_PIN[u]||APP_PIN;
@@ -603,9 +604,11 @@ function glance(bc){
     if(!rows.length)continue;
     const gkey=gk(ls[0].code);rows.forEach((x,i)=>{x.gkey=gkey;x.sub=i>0;x.loc=rows.length>1?locOf(ls.find(p=>p.code===x.code),ls):'';x.name=stripLoc(x.name,x.loc)});
     out[band].push({rows,tot:rows.reduce((a,x)=>a+x.amt,0)});
+    if(band!=='0'){const nr=ls.map(p=>{const b=p.bills.filter(x=>x.days<30);const amt=b.reduce((a,x)=>a+x.os,0);return{name:p.name.replace(/[,.\s]+$/,''),code:p.code,amt,avg:amt?b.reduce((a,x)=>a+x.days*x.os,0)/amt:0}}).filter(x=>x.amt>0).sort((a,b)=>b.amt-a.amt);
+      if(nr.length){nr.forEach((x,i)=>{x.gkey=gkey+'#nd';x.gk0=gkey;x.nd=true;x.sub=i>0;x.loc=nr.length>1?locOf(ls.find(p=>p.code===x.code),ls):'';x.name=stripLoc(x.name,x.loc)+' (new bills)'});out['0'].push({rows:nr,tot:nr.reduce((a,x)=>a+x.amt,0)})}}
   }
   return {r,buckets:BK.map(k=>{const gs=out[k.id].sort((a,b)=>b.tot-a.tot);const rows=gs.flatMap(g=>g.rows);
-    return{...k,rows,n:gs.length,tot:rows.reduce((a,x)=>a+x.amt,0)}})};
+    return{...k,rows,n:new Set(rows.filter(x=>!x.nd).map(x=>x.gkey)).size,tot:rows.reduce((a,x)=>a+x.amt,0)}})};
 }
 let glTabs=new Set(['50']),glSel=new Set(),glCrit=false,glSp='ALL',glQ='';
 const spOf=(br,g)=>{const r=repsOf(br);return (g&&assignOf(br,g))||r[0]||''};
@@ -616,22 +619,22 @@ function renderGl(){
   const allRows=G.buckets.flatMap(b=>b.rows.map(x=>({...x,band:b.id})));
   const codesOf=k=>allRows.filter(x=>x.gkey===k).map(x=>x.code);
   const isCrit=k=>{const c=codesOf(k);return c.length&&c.every(x=>CS.has(x))};
-  const critKeys=[...new Set(allRows.map(x=>x.gkey))].filter(isCrit);
+  const critKeys=[...new Set(allRows.filter(x=>!x.nd).map(x=>x.gkey))].filter(isCrit);
   const reps=repsOf(glBrand);if(glSp!=='ALL'&&!reps.includes(glSp))glSp='ALL';
   const qHit=new Set(glQ?allRows.filter(x=>(x.name+' '+(x.loc||'')+' '+x.code).toLowerCase().includes(glQ)).map(x=>x.gkey):[]);
-  const spK=k=>spOf(glBrand,groups.find(g=>g.key===k));const spOk=k=>(glSp==='ALL'||spK(k)===glSp)&&(!glQ||qHit.has(k));
+  const spK=k=>{k=String(k).replace(/#nd$/,'');return spOf(glBrand,groups.find(g=>g.key===k))};const spOk=k=>(glSp==='ALL'||spK(k)===glSp)&&(!glQ||qHit.has(k));
   const spCnt=n=>new Set(allRows.filter(x=>(n==='ALL'||spK(x.gkey)===n)&&(!glCrit||isCrit(x.gkey))).map(x=>x.gkey)).size;
-  const cards=G.buckets.map(b=>{const rows=b.rows.filter(x=>spOk(x.gkey)&&(!glCrit||isCrit(x.gkey)));return{...b,n:new Set(rows.map(x=>x.gkey)).size,tot:rows.reduce((a,x)=>a+x.amt,0)}});
-  let sel=G.buckets.filter(b=>glTabs.has(b.id)).map(b=>{const rows=b.rows.filter(x=>(!glCrit||isCrit(x.gkey))&&spOk(x.gkey));const n=new Set(rows.map(x=>x.gkey)).size;return{...b,rows,n,tot:rows.reduce((a,x)=>a+x.amt,0)}});
+  const cards=G.buckets.map(b=>{const rows=b.rows.filter(x=>spOk(x.gkey)&&(!glCrit||isCrit(x.gkey)));return{...b,n:new Set(rows.filter(x=>!x.nd).map(x=>x.gkey)).size,tot:rows.reduce((a,x)=>a+x.amt,0)}});
+  let sel=G.buckets.filter(b=>glTabs.has(b.id)).map(b=>{const rows=b.rows.filter(x=>(!glCrit||isCrit(x.gkey))&&spOk(x.gkey));const n=new Set(rows.filter(x=>!x.nd).map(x=>x.gkey)).size;return{...b,rows,n,tot:rows.reduce((a,x)=>a+x.amt,0)}});
   if(glCrit)sel.splice(0,sel.length,...sel.filter(b=>b.rows.length));
-  const rcG={};for(const b of sel)for(const x of b.rows)if(!(x.gkey in rcG)){const gg=groups.find(z=>z.key===x.gkey);rcG[x.gkey]=gg?recvOf(gg,glBrand):0}
+  const rcG={};for(const b of sel)for(const x of b.rows)if(!x.nd&&!(x.gkey in rcG)){const gg=groups.find(z=>z.key===x.gkey);rcG[x.gkey]=gg?recvOf(gg,glBrand):0}
   const anyRc0=Object.values(rcG).some(v=>v>0);
   const rmG={};if(anyRc0)for(const k in rcG)if(rcG[k]>0){const gg=groups.find(z=>z.key===k);rmG[k]=gg?payLines(gg,glBrand):[]}
   const acG={};for(const k in rcG){const gg=groups.find(z=>z.key===k);const a=gg?actOf(gg,glBrand):null;if(a)acG[k]=a}
   const anyRc=anyRc0||Object.keys(acG).length>0;
-  const rmOf=x=>x.sub?[]:[...(acG[x.gkey]?[actLine(acG[x.gkey])]:[]),...(rmG[x.gkey]||[])];
-  for(const b of sel){const left={};for(const x of b.rows){if(!(x.gkey in left))left[x.gkey]=rcG[x.gkey]||0;const use=Math.min(left[x.gkey],x.amt);x.rc=use;x.net=x.amt-use;left[x.gkey]-=use}b.rc=b.rows.reduce((a,x)=>a+x.rc,0);b.net=b.tot-b.rc}
-  const shown=sel.flatMap(b=>b.rows.map(x=>({...x,band:b.id})));const keys=[...new Set(shown.map(x=>x.gkey))];
+  const rmOf=x=>x.sub||x.nd?[]:[...(acG[x.gkey]?[actLine(acG[x.gkey])]:[]),...(rmG[x.gkey]||[])];
+  {const left={};for(const b of sel){for(const x of b.rows){const k=x.gk0||x.gkey;if(!(k in left))left[k]=rcG[k]||0;const use=Math.min(left[k],x.amt);x.rc=use;x.net=x.amt-use;left[k]-=use}b.rc=b.rows.reduce((a,x)=>a+x.rc,0);b.net=b.tot-b.rc}}
+  const shown=sel.flatMap(b=>b.rows.map(x=>({...x,band:b.id})));const keys=[...new Set(shown.filter(x=>!x.nd).map(x=>x.gkey))];
   const gTot=sel.reduce((a,b)=>a+b.tot,0),gN=keys.length,gRc=sel.reduce((a,b)=>a+b.rc,0),gNet=gTot-gRc;
   const rcH=anyRc?'<th class="r">Recd</th><th class="r">Net</th><th>Remarks</th>':'',nc=anyRc?8:5;
   const bandLbl=sel.map(b=>b.lbl).join(' + ');
@@ -643,10 +646,10 @@ function renderGl(){
   </div>
   <p class="note" style="margin:0 0 6px">Ageing – tap to select one or more:</p>
   <div class="grid2" style="margin-bottom:14px">${cards.map(b=>{const on=glTabs.has(b.id);return `<button class="row" aria-pressed="${on}" style="border:1px solid ${on?'var(--ink)':'var(--ln)'};border-radius:10px;padding:12px;${on?'outline:2px solid var(--ink);':'opacity:.75;'}" data-gt="${b.id}"><span><span class="n">${on?'☑':'☐'} ${b.lbl}</span><br><span class="m">${b.n} salons</span></span><span class="a" ${b.id==='50'?'style="background:var(--y);color:#101418;padding:2px 6px;border-radius:4px;align-self:start"':''}>${inr(b.tot)}</span></button>`}).join('')}</div>
-  <p class="note">${esc(FIRMNAME(G.r.firm))} · ${esc(bn(glBrand))} · as on ${esc(longDate(G.r.asOf))}. Each salon sits in the band of its weighted average days (by amount, ignoring small residuals and on-account); branches move with it (↳). Tap ⚑ to mark a salon critical for ${esc(bn(glBrand))}.${reps.length>1?' Unassigned salons count under '+esc(reps[0])+'; assign on the field page.':''}${(()=>{const n=G.r.parties.filter(ledExcl).length;return n?' Excluded parties left out ('+n+').':''})()}</p>
+  <p class="note">${esc(FIRMNAME(G.r.firm))} · ${esc(bn(glBrand))} · as on ${esc(longDate(G.r.asOf))}. Each salon sits in the band of its weighted average days (by amount, ignoring small residuals and on-account); branches move with it (↳). Bills under 30 days of salons in the 30+ bands show in Under 30 days as "(new bills)". Tap ⚑ to mark a salon critical for ${esc(bn(glBrand))}.${reps.length>1?' Unassigned salons count under '+esc(reps[0])+'; assign on the field page.':''}${(()=>{const n=G.r.parties.filter(ledExcl).length;return n?' Excluded parties left out ('+n+').':''})()}</p>
   <div class="bar"><button class="btn o" id="selall">Select all</button><button class="btn o" id="selnone">Clear</button>${dl?`<button class="btn" id="bulkgl">Download selected slips (${keys.filter(k=>glSel.has(k)).length}) – ZIP</button>`:''}</div><p class="note" id="bulkmsg" aria-live="polite"></p>
   <div class="scroll"><table><thead><tr><th style="width:36px"></th><th style="width:40px"></th><th>Salon</th><th class="r">Avg days</th><th class="r">Overdue</th>${rcH}</tr></thead><tbody>
-  ${sel.map(b=>`<tr><td colspan="${nc}" style="background:var(--pn);font-weight:800">${b.lbl}<span class="m" style="font-weight:600;color:var(--sl)"> · ${b.n} salons</span></td></tr>`+(b.rows.map(x=>`<tr data-g="${esc(x.code)}" style="cursor:pointer"><td>${x.sub?'':`<input type="checkbox" class="gsel" data-k="${esc(x.gkey)}" ${glSel.has(x.gkey)?'checked':''} aria-label="Select ${esc(x.name)}" style="width:20px;height:20px">`}</td><td>${x.sub?'':`<button class="crit" data-crit="${esc(x.gkey)}" aria-pressed="${isCrit(x.gkey)}" aria-label="Mark ${esc(x.name)} critical" style="border:1px solid ${isCrit(x.gkey)?'#b3261e':'var(--ln)'};background:${isCrit(x.gkey)?'#b3261e':'var(--bg)'};color:${isCrit(x.gkey)?'#fff':'var(--sl)'};border-radius:6px;width:34px;height:34px;cursor:pointer;font-size:15px">⚑</button>${WEB&&canSalon()?`<button data-xexcl="${esc(x.gkey)}" title="Exclude ${esc(x.name)}" aria-label="Exclude ${esc(x.name)}" style="border:1px solid var(--ln);background:var(--bg);color:var(--sl);border-radius:6px;width:34px;height:34px;cursor:pointer;font-size:15px;margin-left:4px">✕</button>`:''}`}</td><td>${x.sub?'↳ ':''}${esc(x.name)}${x.loc?' <span class="m" style="color:var(--sl);font-size:13px">· '+esc(x.loc)+'</span>':''}</td><td class="r">${Math.round(x.avg)}</td><td class="r">${inr(x.amt)}</td>${anyRc?`<td class="r" style="color:#1d6b3a">${x.rc?inr(x.rc):''}</td><td class="r" style="font-weight:700">${inr(x.net)}</td><td style="color:#1d6b3a;font-size:13px;min-width:220px;max-width:420px">${rmOf(x).map(esc).join('<br>')}</td>`:''}</tr>`).join('')||`<tr><td colspan="${nc}" class="empty">None</td></tr>`)+(sel.length>1?`<tr><td></td><td></td><td style="font-weight:700">Subtotal · ${b.lbl}</td><td></td><td class="r" style="font-weight:700">${inr(b.tot)}</td>${anyRc?`<td class="r" style="color:#1d6b3a;font-weight:700">${b.rc?inr(b.rc):''}</td><td class="r" style="font-weight:700">${inr(b.net)}</td><td></td>`:''}</tr>`:'')).join('')}</tbody>
+  ${sel.map(b=>`<tr><td colspan="${nc}" style="background:var(--pn);font-weight:800">${b.lbl}<span class="m" style="font-weight:600;color:var(--sl)"> · ${b.n} salons</span></td></tr>`+(b.rows.map(x=>`<tr data-g="${esc(x.code)}" style="cursor:pointer"><td>${x.sub||x.nd?'':`<input type="checkbox" class="gsel" data-k="${esc(x.gkey)}" ${glSel.has(x.gkey)?'checked':''} aria-label="Select ${esc(x.name)}" style="width:20px;height:20px">`}</td><td>${x.sub||x.nd?'':`<button class="crit" data-crit="${esc(x.gkey)}" aria-pressed="${isCrit(x.gkey)}" aria-label="Mark ${esc(x.name)} critical" style="border:1px solid ${isCrit(x.gkey)?'#b3261e':'var(--ln)'};background:${isCrit(x.gkey)?'#b3261e':'var(--bg)'};color:${isCrit(x.gkey)?'#fff':'var(--sl)'};border-radius:6px;width:34px;height:34px;cursor:pointer;font-size:15px">⚑</button>${WEB&&canSalon()?`<button data-xexcl="${esc(x.gkey)}" title="Exclude ${esc(x.name)}" aria-label="Exclude ${esc(x.name)}" style="border:1px solid var(--ln);background:var(--bg);color:var(--sl);border-radius:6px;width:34px;height:34px;cursor:pointer;font-size:15px;margin-left:4px">✕</button>`:''}`}</td><td>${x.sub?'↳ ':''}${esc(x.name)}${x.loc?' <span class="m" style="color:var(--sl);font-size:13px">· '+esc(x.loc)+'</span>':''}</td><td class="r">${Math.round(x.avg)}</td><td class="r">${inr(x.amt)}</td>${anyRc?`<td class="r" style="color:#1d6b3a">${x.rc?inr(x.rc):''}</td><td class="r" style="font-weight:700">${inr(x.net)}</td><td style="color:#1d6b3a;font-size:13px;min-width:220px;max-width:420px">${rmOf(x).map(esc).join('<br>')}</td>`:''}</tr>`).join('')||`<tr><td colspan="${nc}" class="empty">None</td></tr>`)+(sel.length>1?`<tr><td></td><td></td><td style="font-weight:700">Subtotal · ${b.lbl}</td><td></td><td class="r" style="font-weight:700">${inr(b.tot)}</td>${anyRc?`<td class="r" style="color:#1d6b3a;font-weight:700">${b.rc?inr(b.rc):''}</td><td class="r" style="font-weight:700">${inr(b.net)}</td><td></td>`:''}</tr>`:'')).join('')}</tbody>
   <tfoot><tr><td></td><td></td><td>${sel.length>1?'Grand total':'Total'} (${gN} salons)</td><td></td><td class="r">${inr(gTot)}</td>${anyRc?`<td class="r" style="color:#1d6b3a">${gRc?inr(gRc):''}</td><td class="r">${inr(gNet)}</td><td></td>`:''}</tr></tfoot></table></div>
   <img class="slip" id="slipimg" alt="Brand glance list">
   <div class="acts"><button class="btn" id="cpimg">Copy image</button>${dl?'<button class="btn o" id="dlimg">Download PNG</button>':''}<button class="btn" id="cptxt">Copy text</button></div>
@@ -666,7 +669,7 @@ function renderGl(){
   $('#cpimg').onclick=copyImg;if($('#dlimg'))$('#dlimg').onclick=dlImg;
   const P=56,W=1080,WR=anyRc?(Object.keys(acG).length?1800:1440):1080;
   const wrap2=(t,n)=>{if(t.length<=n)return[t];let i=t.lastIndexOf(' ',n);if(i<n*0.6)i=n;const a=t.slice(0,i).trim();let b=t.slice(i).trim();if(b.length>n)b=b.slice(0,n-1)+'…';return[a,b]};
-  const rmSlip=x=>x.sub?[]:[...(acG[x.gkey]?wrap2(actLine(acG[x.gkey]),Object.keys(acG).length?58:26):[]),...(rmG[x.gkey]||[])];
+  const rmSlip=x=>x.sub||x.nd?[]:[...(acG[x.gkey]?wrap2(actLine(acG[x.gkey]),Object.keys(acG).length?58:26):[]),...(rmG[x.gkey]||[])];
   slipCanvas((glCrit?'Critical salons – ':'')+bn(glBrand)+(glSp!=='ALL'?' – '+glSp:(glCrit?'':' – salon overdues')),(glCrit?'CRITICAL OVERDUES · ':'OVERDUE LIST · ')+FIRMNAME(G.r.firm).toUpperCase()+' · OS as on '+longDate(G.r.asOf)+(daysSince(G.r.asOf)?' · days to '+longDate(todayISO()):''),
     sel.map(b=>({head:b.lbl,cols:anyRc?[{h:'Salon',x:P},{h:'Avg days',x:P+560,r:1,hl:1},{h:'Overdue',x:P+730,r:1},{h:'Recd',x:P+880,r:1},{h:'Net',x:P+1040,r:1},{h:'Remarks / action',x:P+1080,w:WR-P-1080-P}]:[{h:'Salon',x:P},{h:'Avg days',x:P+700,r:1,hl:1},{h:'Overdue',x:W-P,r:1}],
       rows:b.rows.map(x=>{let n=x.name;const lc=x.loc?' – '+x.loc:'';const mx=(anyRc?32:40)-lc.length-(x.sub?2:0);if(n.length>mx)n=n.slice(0,Math.max(4,mx-1))+'…';n=(x.sub?'↳ ':'')+n+lc;return Object.assign(anyRc?[n,Math.round(x.avg),inr(x.amt),x.rc?inr(x.rc):'',inr(x.net),rmSlip(x)]:[n,Math.round(x.avg),inr(x.amt)],{hot:x.avg>=50})}),subLbl:b.n+' salons'+(anyRc&&b.rc?' · overdue '+inr(b.tot)+' − recd '+inr(b.rc)+' · net':''),sub:(sel.length>1||(anyRc&&b.rc))?inr(anyRc?b.net:b.tot):''})),
@@ -1676,7 +1679,7 @@ function renderNC(){
   if(!NC.loaded){$('#main').innerHTML='<p class="empty">Loading NOC claims…</p>';return}
   const T=ncTab(),rows=ncRows(),ch=(a,v,l,on)=>`<button class="chip" data-${a}="${esc(v)}" aria-pressed="${on}">${esc(l)}</button>`;
   const fuTag=r=>ncFu(r)?`<span class="tag" style="${ncFuOver(r)?'background:var(--red);color:#fff':''}">Follow-up · ${esc(r.fu_on||'')}${r.fu_date?' · '+esc(ncDt(r.fu_date)):''}</span>`:'';
-  const brTag=r=>(r.ev&&r.ev.length?`<span class="tag">📎 ${r.ev.length}</span>`:'')+fuTag(r)+(r.noc==='Jun26'?'<span class="tag">NOC-Jun26</span>':'')+(r.brand==='WI_BRANDING'?'<span class="tag">Branding</span>':T.filter?`<span class="tag">${r.brand==='SHVT'?'Shivit':'BE'}</span>`:'');
+  const brTag=r=>{const n=(r.ev||[]).filter(e=>!e.c).length;return (n?`<span class="tag">📎 ${n}</span>`:'')+fuTag(r)+(r.noc==='Jun26'?'<span class="tag">NOC-Jun26</span>':'')+(r.brand==='WI_BRANDING'?'<span class="tag">Branding</span>':T.filter?`<span class="tag">${r.brand==='SHVT'?'Shivit':'BE'}</span>`:'')};
   const rem=r=>[ncFu(r)&&r.fu_step?'Next step: '+r.fu_step:'',r.remarks,r.remarks_manish?'Manish: '+r.remarks_manish:'',r.noc_rem?'NOC remarks – '+r.noc_rem:'',r.note?'Note: '+r.note:''].filter(Boolean).map(esc).join('<br>');
   const cnx=r=>esc(r.cn||'')+(r.cn_date?'<div class="note">dt '+esc(ncDt(r.cn_date))+'</div>':'')+(r.us?'<div class="note">Ours: '+esc(r.us)+'</div>':'');
   const amt=v=>v==null||v===''?'—':inr(v);
@@ -1700,7 +1703,15 @@ $('#main').addEventListener('click',e=>{if(view!=='nc')return;{const ef=e.target
   const r=e.target.closest('[data-nce]');if(r)ncEdit(r.dataset.nce)});
 const ncEvB=b=>b==='W'?'wella@':b==='S'?'sanya.pharma':(b||'');
 function ncEvHtml(ev,edit){if(!ev||!ev.length)return '<p class="note" style="margin:0">No evidence attached yet.</p>';
-  return ev.map((e,i)=>`<div class="bar" style="margin:4px 0;flex-wrap:wrap">${e.t==='f'?`<button class="btn o" data-evf="${esc(e.k)}">📎 ${esc(e.n)}</button>`:e.t==='m'?`<a class="btn o" href="${esc(e.u)}" target="_blank" rel="noopener">✉ ${esc(e.n)}</a>`:`<a class="btn o" href="${esc(e.u)}" target="_blank" rel="noopener">📎 ${esc(e.n)} <span class="note">(open in mail)</span></a>`}<span class="note">${esc([e.d?ncDt(e.d):'',ncEvB(e.b)].filter(Boolean).join(' · '))}</span>${edit?`<button class="chip" data-evx="${i}">Remove</button>`:''}</div>`).join('')}
+  const meta=e=>[e.d?ncDt(e.d):'',ncEvB(e.b)].filter(Boolean).join(' · ');
+  const rm=i=>edit?` <button class="chip" data-evx="${i}" title="Remove">×</button>`:'';
+  const fl=(e,i)=>e.t==='f'?`<button class="chip" data-evf="${esc(e.k)}" style="margin:3px 4px 0 0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">📎 ${esc(e.n)}</button>${rm(i)}`
+    :`<a class="chip" href="${esc(e.u)}" target="_blank" rel="noopener" style="margin:3px 4px 0 0">📎 ${esc(e.n)} (in mail)</a>${rm(i)}`;
+  const grp=L=>{const G=[];L.forEach(([e,i])=>{if(e.t==='m'||!G.length)G.push({m:e.t==='m'?[e,i]:null,f:[]});if(e.t!=='m')G[G.length-1].f.push([e,i])});
+    return G.map(g=>`<div style="margin:0 0 8px;padding:6px 8px;border:1px solid var(--line,#e3e3e3);border-radius:8px">${g.m?`<div><a href="${esc(g.m[0].u)}" target="_blank" rel="noopener" style="font-weight:600">✉ ${esc(g.m[0].n)}</a>${rm(g.m[1])}<div class="note">${esc(meta(g.m[0]))}${g.m[0].x?' · +'+g.m[0].x+' more in mail':''}</div></div>`:'<div class="note">Uploaded files</div>'}${g.f.length?`<div style="display:flex;flex-wrap:wrap">${g.f.map(([e,i])=>fl(e,i)).join('')}</div>`:''}</div>`).join('')};
+  const A=ev.map((e,i)=>[e,i]),S=A.filter(([e])=>!e.c),C=A.filter(([e])=>e.c);
+  return (S.length?grp(S):'<p class="note" style="margin:0 0 8px">No claim-specific mail found – see common papers.</p>')
+   +(C.length?`<details style="margin-top:4px"><summary class="note" style="cursor:pointer">Common papers – GST escalation, accounts reco, console tracker (${C.filter(([e])=>e.t==='m').length} mails, ${C.filter(([e])=>e.t==='f').length} files)</summary><div style="margin-top:6px">${grp(C)}</div></details>`:'')}
 async function ncOpenDoc(k){try{const s=await ncRef.child('evdocs/'+k).once('value');const v=s.val();if(!v){toast('Document not found');return}
   const b=await (await fetch(v.data)).blob();const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.target='_blank';
   if(!/^image\/|pdf/.test(v.mime))a.download=v.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}catch(err){toast('Could not open: '+(err.message||err))}}
@@ -1726,12 +1737,12 @@ function ncEdit(id){const T=ncTab(),x=id?{...NC.rows[id]}:{brand:T.filter&&ncF.s
    <label class="f" style="grid-column:1/-1">Next step<input type="text" id="nc_fs" value="${v('fu_step')}"></label>
    ${x.fu_open?'<label class="f" style="grid-column:1/-1;flex-direction:row;gap:8px;align-items:center"><input type="checkbox" id="nc_fc"> Mark follow-up as done</label>':''}${x.fu_closed_at?`<p class="note" style="grid-column:1/-1">Follow-up closed ${esc(ncDt(x.fu_closed_at))}${x.fu_closed_by?' by '+esc(x.fu_closed_by):''}</p>`:''}
   </div>${x.us?`<p class="note">Our ref (tracker): ${esc(x.us)}</p>`:''}
-  <div style="margin-top:12px"><b>Evidence (${(x.ev||[]).length})</b><div id="nc_ev">${ncEvHtml(x.ev,true)}</div>
+  <div style="margin-top:12px"><b>Evidence</b> <button class="chip" id="nc_evm" type="button" style="margin-left:6px">Remove items</button><div id="nc_ev">${ncEvHtml(x.ev,true)}</div>
    <label class="f" style="margin-top:6px">Attach file (PDF / photo / Excel, up to 500 KB)<input type="file" id="nc_file"></label></div>
   <p class="note" id="nc_msg" aria-live="polite"></p>
   <div class="acts"><button class="btn" id="nc_save">Save</button>${id?'<button class="btn o" id="nc_del" style="color:var(--red)">Delete</button>':''}<button class="btn o" id="nc_cancel">Cancel</button></div>`;
   $('#sheet').classList.add('on');$('#close').onclick=$('#nc_cancel').onclick=closeSheet;
-  x.ev=(x.ev||[]).slice();const evPend={};const evDraw=()=>{$('#nc_ev').innerHTML=ncEvHtml(x.ev,true)};
+  x.ev=(x.ev||[]).slice();const evPend={};const evDraw=()=>{$('#nc_ev').innerHTML=ncEvHtml(x.ev,true)};$('#nc_evm').onclick=()=>{const m=$('#nc_ev').classList.toggle('mng');$('#nc_evm').textContent=m?'Done':'Remove items'};
   $('#nc_ev').onclick=ev=>{const o=ev.target.closest('[data-evf]'),d=ev.target.closest('[data-evx]');if(o){ev.preventDefault();if(evPend[o.dataset.evf])toast('Will upload on save');else ncOpenDoc(o.dataset.evf)}
     if(d&&confirm('Remove this evidence from the claim?')){x.ev.splice(+d.dataset.evx,1);evDraw()}};
   $('#nc_file').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;$('#nc_msg').textContent='Reading '+f.name+'…';
