@@ -33,3 +33,9 @@ Live at https://os.sanyapharma.com
 - GE keyed with a wrong invoice no. is re-linked by PO (GRC) or invoice amount and flagged.
 - **✉ Scan mail** (devices with the rb@ bridge set up) reads rb@sanyapharma.com from 01-Apr-2024 through `mail-bridge/Code.gs` actions `apList` / `apGet` (bridge v2 – redeploy needed) and parses the PDFs in the browser; evidence PDFs of open items are saved (≤500 KB). System OS (Excel/CSV) upload and Excel download.
 - v1.35: CN asked = latest Kumud ask per invoice (repeat reminders flagged, not added).
+
+## v1.38 (26 Dec 2026) – Airplaza register: delivery confirmations, FY split, brands
+- Reads Vishal "Confirmation on delivery of goods" mails (doc type `gec`) as gate entries; GE records merged per gate entry (confirmation + discrepancy note).
+- Invoice series that restart each FY (GSS…, WS…) are split per FY; payments go to the latest instance dated on/before the payment.
+- Brand from invoice prefix (HELIN Reckitt, GSS/WS McNroe, EJWA Colgate, DIBL Dabur, MLB Marico); Paypro "B.N-" wrapped invoice numbers fixed; flag "Paid more than invoice amount".
+- mail-bridge v3: apGet uses the Gmail advanced API (higher limits); manifest adds script.send_mail.

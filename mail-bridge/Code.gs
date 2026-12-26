@@ -24,7 +24,7 @@ var CFG = {
   AUTO_PER_RUN: 10,
   AI_PER_RUN: 6,
   MAX_ATTACH_BYTES: 15 * 1024 * 1024,
-  VER: 'bridge v2 · 24 Dec 2026 (Airplaza scan)'
+  VER: 'bridge v3 · 25 Dec 2026 (Airplaza scan, Gmail API)'
 };
 var DAY = 86400000;
 
@@ -430,21 +430,34 @@ function apList_(query, pageToken) {
   return { ids: (r.messages || []).map(function (m) { return m.id; }), next: r.nextPageToken || '', est: r.resultSizeEstimate || 0 };
 }
 function apGet_(ids) {
+  // Gmail advanced API (Gmail.Users.*) – much higher limits than GmailApp
   if (ids.length > 15) throw new Error('Max 15 ids per call');
   var out = [];
+  var pad = function (d) { d = String(d).replace(/-/g, '+').replace(/_/g, '/'); while (d.length % 4) d += '='; return d; };
+  var dec = function (d) { return typeof d === 'string' ? Utilities.newBlob(Utilities.base64Decode(pad(d))).getDataAsString() : Utilities.newBlob(d).getDataAsString(); };
+  var std = function (d) { return typeof d === 'string' ? pad(d) : Utilities.base64Encode(d); };
   ids.forEach(function (id) {
     try {
-      var m = GmailApp.getMessageById(id);
-      var atts = [];
-      m.getAttachments({ includeInlineImages: false }).forEach(function (a) {
-        var n = a.getName() || '', t = a.getContentType() || '';
-        if (!/pdf/i.test(t) && !/\.pdf$/i.test(n)) return;
-        var b = a.copyBlob();
-        if (b.getBytes().length > 3 * 1024 * 1024) { atts.push({ name: n, big: true }); return; }
-        atts.push({ name: n, b64: Utilities.base64Encode(b.getBytes()) });
-      });
-      out.push({ id: id, t: m.getDate().getTime(), sub: m.getSubject(), from: m.getFrom(), to: m.getTo() + ',' + m.getCc(),
-                 body: String(m.getPlainBody() || '').slice(0, 4000), atts: atts });
+      var m = Gmail.Users.Messages.get('me', id, { format: 'full' });
+      var h = {}; ((m.payload && m.payload.headers) || []).forEach(function (x) { h[x.name.toLowerCase()] = x.value; });
+      var plain = '', html = '', atts = [];
+      var walk = function (p) {
+        if (!p) return;
+        var mt = p.mimeType || '', fn = p.filename || '';
+        if (fn && p.body && (/pdf/i.test(mt) || /\.pdf$/i.test(fn))) {
+          if ((p.body.size || 0) > 3 * 1024 * 1024) atts.push({ name: fn, big: true });
+          else {
+            var d = p.body.data || (p.body.attachmentId ? Gmail.Users.Messages.Attachments.get('me', id, p.body.attachmentId).data : '');
+            if (d) atts.push({ name: fn, b64: std(d) });
+          }
+        } else if (!fn && mt === 'text/plain' && p.body && p.body.data && !plain) plain = dec(p.body.data);
+        else if (!fn && mt === 'text/html' && p.body && p.body.data && !html) html = dec(p.body.data);
+        (p.parts || []).forEach(walk);
+      };
+      walk(m.payload);
+      var body = plain || html.replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
+      out.push({ id: id, t: +m.internalDate, sub: h.subject || '', from: h.from || '', to: (h.to || '') + ',' + (h.cc || ''),
+                 body: String(body || '').slice(0, 4000), atts: atts });
     } catch (e) { out.push({ id: id, err: String(e && e.message || e) }); }
   });
   return { msgs: out };

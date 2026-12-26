@@ -205,7 +205,7 @@ const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearT
 
 const OFFLINE=false,WEB=true;
 const FB_CONFIG={apiKey:"AIzaSyBJcohYrAYOMn-C_qdbPXMwOeMyGy8Sw1M",authDomain:"fintech-nd.firebaseapp.com",databaseURL:"https://fintech-nd-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"fintech-nd",storageBucket:"fintech-nd.firebasestorage.app",messagingSenderId:"577595905463",appId:"1:577595905463:web:69beb0a824b0d972560432"};
-const APP_VER='v1.37 · 25 Dec 2026';
+const APP_VER='v1.38 · 26 Dec 2026';
 const FB_PATH='salonos/v1',APP_PIN='sanya',USERS=['Nihit Dalmia','Manish Kumar','Rahul Raj','Ved Prakash','Pintu Singh','Nitish'];
 // per-user password (falls back to APP_PIN) and the tabs each user sees
 const USER_PIN={},pinOf=u=>USER_PIN[u]||APP_PIN;
@@ -1828,10 +1828,10 @@ function apParsePay(items){const T=apLines(items).join('\n');if(!/Payment Advice
   const below=items.filter(i=>i.p===hd.p&&i.y<hd.y-2&&!/system generated/i.test(i.s));
   const dates=below.filter(i=>/^\d{1,2}-[A-Za-z]{3}-\d{4}$/.test(i.s.trim()));if(!dates.length)return r;const dx=Math.min(...dates.map(d=>d.x));
   const rows=dates.map(d=>({y:d.y,dt:apD(d.s),frag:[],nums:[]}));
-  for(const it of below){const near=rows.reduce((a,b)=>Math.abs(b.y-it.y)<Math.abs(a.y-it.y)?b:a);if(Math.abs(near.y-it.y)>16)continue;
+  for(const it of below){const near=rows.reduce((a,b)=>Math.abs(b.y-it.y)<Math.abs(a.y-it.y)?b:a);if(Math.abs(near.y-it.y)>30)continue;
     if(it.x<dx-2)near.frag.push(it);else if(Math.abs(near.y-it.y)<2.5&&/^-?[\d,]+\.\d{2}$/.test(it.s.trim()))near.nums.push(it)}
   for(const w of rows){w.frag.sort((a,b)=>b.y-a.y||a.x-b.x);w.nums.sort((a,b)=>a.x-b.x);const n=w.nums.map(x=>apNum(x.s));
-    r.rows.push({inv:apInv(w.frag.map(f=>f.s).join('')),invDt:w.dt,invAmt:n[0]||0,ded:n.length>2?n[1]:0,net:n.length?n[n.length-1]:0})}
+    r.rows.push({inv:apInv(w.frag.map(f=>f.s.trim()).filter(t=>!/^B\.?N?\.?-?$/i.test(t)).join('').replace(/^B\.?N?\.?-/i,'')),invDt:w.dt,invAmt:n[0]||0,ded:n.length>2?n[1]:0,net:n.length?n[n.length-1]:0})}
   return r}
 function apParseCNR(body){const m=String(body).match(/Credit Note for Rs\.?\s*([\d,.]+)\s*against invoice No\.?\s*([A-Z0-9\/-]+)\s*,?\s*at Vishal Mega Mart store\s*\(\s*([A-Z]{2}\d{2})\s*-\s*(.+?)\s*\)\s*\.\s/i);
   return m?{t:'cnr',amt:apNum(m[1]),inv:apInv(m[2]),site:m[3],store:m[4].trim()}:null}
@@ -1856,26 +1856,39 @@ async function apParseMail(m){const sub=m.sub||'',doc={ts:m.t||0,sub:sub.slice(0
 function apBuild(){const U=apUnit(),I={},docs=AP.docs||{},inv=AP.inv||{},PFX={};
   const get=k=>I[k]||(I[k]={inv:k,ge:[],wm:[],grc:[],pay:[],cnr:[],vend:{}});
   const ids=Object.keys(docs);
-  for(const id of ids){const d=docs[id];if(!d||!d.recs)continue;
+  for(const id of ids){const d=docs[id];if(d&&d.t==='gec'&&d.gec&&d.gec.inv){const g=d.gec,x=get(g.inv);x.ge.push({t:'ge',conf:1,ge:g.ge,geDt:g.geDt,po:g.po,poDt:g.poDt,inv:g.inv,invDt:g.invDt,vendor:g.vendor,site:g.site,_id:id,_ts:d.ts});if(g.vendor)x.vend[g.vendor]=1;continue}
+    if(!d||!d.recs)continue;
     for(const r of apToArr(d.recs)){r._id=id;r._ts=d.ts;
       if(r.t==='pay'){for(const w of apToArr(r.rows)){if(!w.inv)continue;get(w.inv).pay.push({...w,payDt:r.payDt,utr:r.utr,_id:id})}continue}
       if(!r.inv&&r.t!=='geb')continue;
       if(r.t==='geb'){(I._geb=I._geb||[]).push(r);continue}
       const x=get(r.inv);x[r.t==='ge'?'ge':r.t].push(r);if(r.vendor)x.vend[r.vendor]=1;if(r.t==='wm'&&r.brand)PFX[r.inv.replace(/\d+$/,'').slice(0,5)]=r.brand}}
-  delete I._geb;
+  delete I._geb;AP_SITE={};for(const k of Object.keys(I))for(const c of I[k].cnr)if(c.site&&c.store)AP_SITE[c.site]=c.store;
   // GE keyed with a wrong invoice no.: re-link by PO (GRC) or by amount + store
   const known=k=>{const x=I[k];return x&&(x.grc.length||x.pay.length||x.wm.length||x.cnr.length||(inv[k]&&inv[k].sys))};
   for(const k of Object.keys(I)){const x=I[k];if(known(k)||!x.ge.length)continue;const g=x.ge[0];
-    let to=Object.keys(I).find(j=>j!==k&&I[j].grc.some(r=>r.po&&r.po===g.po));
+    let to=Object.keys(I).find(j=>j!==k&&!I[j].ge.length&&I[j].grc.some(r=>r.po&&r.po===g.po));
     if(!to&&g.invAmt)to=Object.keys(I).find(j=>j!==k&&known(j)&&!I[j].ge.length&&Math.abs(apInvAmt(I[j],inv[j])-g.invAmt)<1);
     if(to){I[to].ge.push(...x.ge.map(r=>({...r,keyed:k})));I[to].geMis=k;Object.assign(I[to].vend,x.vend);delete I[k]}}
   for(const k of Object.keys(inv))if(inv[k]&&inv[k].sys&&!I[k])get(k);
   const rows=[];
-  for(const k of Object.keys(I)){const x=I[k],m=inv[k]||{};const vs=Object.keys(x.vend);const unit=m.unit||(vs.includes('221499')?'CG':vs.length?'BH':'BH');if(unit!==U.u)continue;rows.push(apRow(x,m,PFX))}
+  for(const k0 of Object.keys(I))for(const x of apSplitFY(I[k0])){const k=x.key,m=inv[apInv(k)]||(x.key===x.inv?inv[k0]:null)||{};const vs=Object.keys(x.vend);const unit=m.unit||(vs.includes('221499')?'CG':vs.length?'BH':'BH');if(unit!==U.u)continue;const r=apRow(x,m,PFX);r.k=k;if(x.fy)r.inv=x.inv+' ('+x.fy+')';rows.push(r)}
   apRows=rows;apRowsAt=Date.now();return rows}
 function apInvAmt(x,m){m=m||{};const g=x.ge[0],w=x.wm[0],p=x.pay[0];return (m.sys&&m.sys.amt)||(g&&g.invAmt)||(w&&w.invAmt)||(p&&p.invAmt)||0}
+// Invoice series like GSS000414 restart every FY: split one invoice no. into FY instances; payments go to the latest instance dated on/before payment
+const apFY=d=>{if(!d)return '';const y=+d.slice(0,4),m=+d.slice(5,7);const a=m>=4?y:y-1;return String(a).slice(2)+'-'+String(a+1).slice(2)};
+function apSplitFY(x){const dOf=(r,t)=>t==='ge'?(r.invDt||r.geDt):t==='wm'?(r.invDt||r.geDt):t==='grc'?(r.inwDt||r.poDt):t==='cnr'?apDt0(r):'';
+  const G={};const add=(fy,t,r)=>{const g=G[fy]||(G[fy]={inv:x.inv,ge:[],wm:[],grc:[],pay:[],cnr:[],vend:x.vend,geMis:x.geMis});g[t].push(r)};
+  for(const t of ['ge','wm','grc','cnr'])for(const r of x[t]){add(apFY(dOf(r,t))||'?',t,r)}
+  const fys=Object.keys(G).filter(f=>f!=='?').sort();
+  for(const p of x.pay){const pf=apFY(p.payDt);let f=fys.filter(z=>z<=pf).pop()||fys[0]||pf||'?';add(f,'pay',p)}
+  if(G['?']&&fys.length){const g=G['?'];delete G['?'];const tgt=G[fys[fys.length-1]];for(const t of ['ge','wm','grc','cnr','pay'])tgt[t].push(...g[t])}
+  const keys=Object.keys(G);if(keys.length<=1){x.key=x.inv;return [x]}
+  return keys.sort().map(f=>{const g=G[f];g.key=x.inv+'_'+f.replace('-','');g.fy=f;return g})}
+let AP_SITE={};
 const apUniq=(a,key)=>{const s=new Set();return a.filter(r=>{const k=key(r);if(s.has(k))return false;s.add(k);return true})};
-function apRow(x,m,PFX){const ge=apUniq(x.ge.filter(r=>r.ge),r=>r.ge),grc=apUniq(x.grc,r=>r.grc||r._id),wm=apUniq(x.wm,r=>r.dn+'|'+r.diff),pay=apUniq(x.pay,r=>r.utr+'|'+r.net+'|'+r.payDt),cnr=apUniq(x.cnr,r=>r._id);
+function apMergeGE(list){const M={};for(const r of list){if(!r.ge)continue;const o=M[r.ge]||(M[r.ge]={});for(const k in r){const v=r[k];if(v!==''&&v!==undefined&&v!==null&&(o[k]===undefined||o[k]===''||k==='dnAmt'||k==='lines'||k==='invAmt'||k==='store'))o[k]=v}if(!r.conf)o.dn=1;else o.cf=1;if(!r.conf&&r._id)o._dnId=r._id;if(r.conf&&r._id)o._cfId=r._id}return Object.values(M)}
+function apRow(x,m,PFX){const ge=apMergeGE(x.ge),grc=apUniq(x.grc,r=>r.grc||r._id),wm=apUniq(x.wm,r=>r.dn+'|'+r.diff),pay=apUniq(x.pay,r=>r.utr+'|'+r.net+'|'+r.payDt),cnr=apUniq(x.cnr,r=>r._id);
   const g=ge[0]||{},gr=grc[0]||{},w=wm[0]||{};
   let invAmt=apInvAmt(x,m);const invFromGRC=!invAmt&&grc.length>0;if(invFromGRC)invAmt=apR2(grc.reduce((a,r)=>a+(r.amt||0),0));const invDt=(m.sys&&m.sys.dt)||g.invDt||w.invDt||(pay[0]&&pay[0].invDt)||'';
   const hasGE=ge.length>0||wm.length>0;const dnAmt=apR2(ge.reduce((a,r)=>a+(r.dnAmt||0),0)),grcAmt=apR2(grc.reduce((a,r)=>a+(r.amt||0),0));
@@ -1886,8 +1899,8 @@ function apRow(x,m,PFX){const ge=apUniq(x.ge.filter(r=>r.ge),r=>r.ge),grc=apUniq
   const scn=apToArr(m.cns),sanyaCN=apR2(scn.reduce((a,c)=>a+(+c.amt||0),0));
   const paid=apR2(pay.reduce((a,r)=>a+(r.net||0),0)),ded=apR2(pay.reduce((a,r)=>a+(r.ded||0),0)),cnAsk=cnr.length?apR2(cnr.slice().sort((a,b)=>(b._ts||0)-(a._ts||0))[0].amt||0):0;
   const finalDiff=apR2(Math.max(apCN,cnAsk)-sanyaCN),open=apR2(invAmt-paid-sanyaCN);
-  const pfx=x.inv.replace(/\d+$/,'').slice(0,5),brand=m.brand||w.brand&&apBrandShort(w.brand)||apBrandShort(PFX[pfx]||'')||apGuessBrand(x.inv,ge);
-  const store=g.store||(cnr[0]&&cnr[0].site+' '+cnr[0].store)||(w.site||'');
+  const pfx=x.inv.replace(/\d+$/,'').slice(0,5),brand=m.brand||w.brand&&apBrandShort(w.brand)||apGuessBrand(x.inv,ge)||apBrandShort(PFX[pfx]||'');
+  const store=g.store||(cnr[0]&&cnr[0].site+' '+cnr[0].store)||(g.site&&AP_SITE[g.site]?g.site+' '+AP_SITE[g.site]:g.site||'')||(w.site||'');
   const docs=apToArr(m.docs);
   let b;
   if(m.st==='closed')b='closed';
@@ -1899,15 +1912,16 @@ function apRow(x,m,PFX){const ge=apUniq(x.ge.filter(r=>r.ge),r=>r.ge),grc=apUniq
   else if(!hasGE&&!grc.length&&!pay.length)b='pod';
   else if(pay.length&&open>1)b='short';
   else b='closed';
-  const flags=[];if(cnr.length>1)flags.push('CN asked '+cnr.length+' times');if(x.geMis)flags.push('GE keyed as '+x.geMis);if(rdSrc==='calc')flags.push('Rate diff not in wrong-margin note');if(ge.some(r=>r.noPdf))flags.push('GE PDF missing');if(invFromGRC)flags.push('Invoice amount taken from GRC – upload system OS');if(!invAmt)flags.push('Invoice amount not on mail – upload system OS');
+  const flags=[];if(cnr.length>1)flags.push('CN asked '+cnr.length+' times');if(x.geMis)flags.push('GE keyed as '+x.geMis);if(rdSrc==='calc')flags.push('Rate diff not in wrong-margin note');if(ge.some(r=>r.noPdf))flags.push('GE PDF missing');if(ge.length&&ge.every(r=>!r.dn))flags.push('GE without discrepancy');if(invFromGRC)flags.push('Invoice amount taken from GRC – upload system OS');if(!invAmt)flags.push('Invoice amount not on mail – upload system OS');if(open<-1)flags.push('Paid more than invoice amount – check');
   if(b==='pod'&&docs.some(d=>d.k==='POD'))flags.push('POD attached');
   const base=b==='pod'?invDt:b==='gng'?(g.geDt||invDt):b==='gnp'?(gr.inwDt||invDt):b==='cnr'?apDt0(cnr[cnr.length-1]):(pay.length?pay[pay.length-1].payDt:invDt);
   return {k:x.inv,inv:x.inv,invDt,invAmt,store,brand,po:gr.po||g.po||'',poDt:gr.poDt||g.poDt||'',ge:g.ge||w.ge||'',geDt:g.geDt||w.geDt||'',nGE:ge.length,dnAmt,grc:gr.grc||'',grcDt:gr.inwDt||'',nGRC:grc.length,grcAmt,
     rd,rdSrc,rdTo:m.rdTo||(rdSrc==='wm'?'Brand':rd?'Airplaza':''),apCN,cnAsk,sanyaCN,scn,finalDiff,paid,ded,payDt:pay.length?pay.map(p=>p.payDt).sort().pop():'',open,b,age:base?daysSince(base):0,
     flags,rem:m.rem||'',fu:m.fu||'',pi:!!m.pi,st:m.st||'',docs,src:{ge,grc,wm,pay,cnr},by:m.by||'',sys:m.sys||null}}
 const apDt0=r=>r&&r._ts?new Date(r._ts).toISOString().slice(0,10):'';
-function apBrandShort(s){s=String(s||'').toUpperCase();if(!s)return '';const M=[['DABUR','Dabur'],['MARICO','Marico'],['COLGATE','Colgate'],['RECKITT','Reckitt'],['GODREJ','Godrej'],['MCNROE','McNroe'],['WILD STONE','Wild Stone'],['MCNR','McNroe']];const f=M.find(z=>s.includes(z[0]));return f?f[1]:s.split(/\s+/)[0].replace(/\b\w+/g,w=>w[0]+w.slice(1).toLowerCase())}
-function apGuessBrand(inv,ge){const d=ge.flatMap(r=>apToArr(r.lines).map(l=>l.d)).join(' ').toUpperCase();const b=apBrandShort(d);if(b&&!/^\d/.test(b)&&b.length>2&&/COLGATE|DABUR|MARICO|RECKITT|GODREJ|MCNROE|WILD/.test(d))return b;
+function apBrandShort(s){s=String(s||'').toUpperCase();if(!s)return '';const M=[['DABUR','Dabur'],['MARICO','Marico'],['COLGATE','Colgate'],['RECKITT','Reckitt'],['GODREJ','Godrej'],['MCNROE','McNroe'],['WILD STONE','McNroe'],['WILDSTONE','McNroe'],['MCNR','McNroe']];const f=M.find(z=>s.includes(z[0]));return f?f[1]:s.split(/\s+/)[0].replace(/\b\w+/g,w=>w[0]+w.slice(1).toLowerCase())}
+const AP_PFX=[[/^HE.?IN|^HELN|^HELI/,'Reckitt'],[/^DIBL/,'Dabur'],[/^M[IL]?L?B|^MBL/,'Marico'],[/^EJW/,'Colgate'],[/^GSS|^WSS?\d|^WS\d/,'McNroe']];
+function apGuessBrand(inv,ge){const pf=AP_PFX.find(z=>z[0].test(inv));if(pf)return pf[1];const d=ge.flatMap(r=>apToArr(r.lines).map(l=>l.d)).join(' ').toUpperCase();const b=apBrandShort(d);if(b&&!/^\d/.test(b)&&b.length>2&&/COLGATE|DABUR|MARICO|RECKITT|GODREJ|MCNROE|WILD/.test(d))return b;
   return {DIBL:'Dabur',MLB:'Marico'}[inv.replace(/\d+$/,'').slice(0,4)]||{MLB1:'Marico'}[inv.slice(0,4)]||''}
 // ---------- firebase ----------
 function apConnect(){if(apRef||!window.firebase)return;apRef=firebase.app().database().ref(AP_PATH);let n=0;const done=()=>{if(++n>=3){AP.loaded=true}if(APV(view)){if(!$('#sheet').classList.contains('on'))render();else headerAP()}};
@@ -1960,7 +1974,7 @@ function renderAP(){const m=$('#main'),U=apUnit();
 function apOpen(k){const r=apRows.find(x=>x.k===k)||apBuild().find(x=>x.k===k);if(!r)return;const S2=r.src;
   const line=(l,v)=>`<div class="ap-kv"><span>${l}</span><b>${v}</b></div>`;
   const docBtn=(id,lab)=>`<button class="chip" data-apd="${esc(id)}">${esc(lab)}</button>`;
-  const ev=[...S2.ge.map(g=>['GE '+g.ge+' · '+apDt(g.geDt)+(g.keyed?' (keyed '+g.keyed+')':''),g._id]),...S2.wm.map(w=>['Wrong margin '+w.dn+' · ₹'+apInr(w.diff),w._id]),...S2.grc.map(g=>['GRC '+g.grc+' · ₹'+apInr(g.amt),g._id]),...S2.pay.map(p=>['Paid '+apDt(p.payDt)+' · ₹'+apInr(p.net)+(p.ded?' (ded '+apInr(p.ded)+')':''),p._id]),...S2.cnr.map(c=>['CN asked ₹'+apInr(c.amt)+' · '+apDt(apDt0(c)),c._id])];
+  const ev=[...S2.ge.flatMap(g=>[g._cfId?['GE '+g.ge+' · '+apDt(g.geDt)+(g.keyed?' (keyed '+g.keyed+')':''),g._cfId]:null,g._dnId?['DN '+g.ge+' · ₹'+apInr(g.dnAmt),g._dnId]:null].filter(Boolean)),...S2.wm.map(w=>['Wrong margin '+w.dn+' · ₹'+apInr(w.diff),w._id]),...S2.grc.map(g=>['GRC '+g.grc+' · ₹'+apInr(g.amt),g._id]),...S2.pay.map(p=>['Paid '+apDt(p.payDt)+' · ₹'+apInr(p.net)+(p.ded?' (ded '+apInr(p.ded)+')':''),p._id]),...S2.cnr.map(c=>['CN asked ₹'+apInr(c.amt)+' · '+apDt(apDt0(c)),c._id])];
   const dnl=S2.ge.flatMap(g=>apToArr(g.lines).map(l=>`<tr><td>${esc(l.d)}</td><td class="r">${l.q}</td><td class="r">${apInr(l.a)}</td><td>${esc(l.ty)}</td></tr>`)).join('');
   $('#panel').innerHTML=`<button class="btn o x" id="ap_x" style="float:right">✕</button><h2 style="margin:0">${esc(r.inv)}</h2><p class="note" style="margin:2px 0 10px">${esc(r.brand)} · ${esc(r.store)} · <span class="ap-pill p-${r.b}">${esc(apBK(r.b)[1])}</span>${r.flags.map(f=>' <span class="tag xr">⚑ '+esc(f)+'</span>').join('')}</p>
   <div class="ap-grid">${line('Invoice',apDt(r.invDt)+' · ₹'+apInr(r.invAmt))}${line('PO',esc(r.po)+(r.poDt?' · '+apDt(r.poDt):''))}${line('Gate entry',r.ge?esc(r.ge)+' · '+apDt(r.geDt):'—')}${line('Qty DN',apInr(r.dnAmt))}
