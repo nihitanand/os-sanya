@@ -46,3 +46,6 @@ Live at https://os.sanyapharma.com
 - Claim route tag on each margin-DN invoice: B (brand claim), A (Airplaza reversal), BA, I (ignored/settled), P (CG pending), N (margin DN mail, no claim yet), G (GRC gap, no margin DN). Filter + Excel columns + Summary sheet section.
 - Kumud's 18-Dec CN list stored as `inv/{key}/ask` (counts as CN asked); Manish's 24-Dec CN copies loaded as Sanya CNs with the PDF attached (compressed). "CN vs Kumud ask" status: matches / short / more.
 - FY split fixed: only series that restart every FY (GSS, WS, HELIN) split by GRC date; DIBL/MLB invoices are no longer split when the GRC or payment falls in the next FY.
+
+## v1.40 · 26 Dec 2026
+- Airplaza reversal asked (from the margin DN Invoice Map) is treated as disputed: excluded from Airplaza CN / Final diff / CN to issue, shown as "reversal pending" (KPI, detail sheet, Excel column).
