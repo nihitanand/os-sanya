@@ -39,3 +39,10 @@ Live at https://os.sanyapharma.com
 - Invoice series that restart each FY (GSS…, WS…) are split per FY; payments go to the latest instance dated on/before the payment.
 - Brand from invoice prefix (HELIN Reckitt, GSS/WS McNroe, EJWA Colgate, DIBL Dabur, MLB Marico); Paypro "B.N-" wrapped invoice numbers fixed; flag "Paid more than invoice amount".
 - mail-bridge v3: apGet uses the Gmail advanced API (higher limits); manifest adds script.send_mail.
+
+## v1.39 · 26 Dec 2026 – Airplaza margin DN & claim route
+- New Firebase node `airplaza/v1/mmap`: one row per Vishal "Wrong Margin by Vendor" DN line from Nihit's Invoice Map (Consol Margin Issue tracker, DNs up to 03.11.2026). Matched on gate entry first, then invoice no.
+- Rate diff now comes only from the margin DN (rate part = DN − Qty CN) and shows the DN no. The computed Inv − GRC − DN is shown greyed as "GRC gap (check)" and no longer adds to Airplaza CN / CN to issue.
+- Claim route tag on each margin-DN invoice: B (brand claim), A (Airplaza reversal), BA, I (ignored/settled), P (CG pending), N (margin DN mail, no claim yet), G (GRC gap, no margin DN). Filter + Excel columns + Summary sheet section.
+- Kumud's 18-Dec CN list stored as `inv/{key}/ask` (counts as CN asked); Manish's 24-Dec CN copies loaded as Sanya CNs with the PDF attached (compressed). "CN vs Kumud ask" status: matches / short / more.
+- FY split fixed: only series that restart every FY (GSS, WS, HELIN) split by GRC date; DIBL/MLB invoices are no longer split when the GRC or payment falls in the next FY.
