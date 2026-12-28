@@ -55,12 +55,12 @@ tr.pick{cursor:pointer}
 <div id="modal"></div><div class="toast" id="toast"></div>
 <script>
 'use strict';
-const SEED=/*SEED*/null/*END*/,PREVIEW=!!SEED,PATH='bemargin/v1',EDITORS=['Nihit Dalmia'];
+const SEED=/*SEED*/null/*END*/,PREVIEW=!!SEED,PATH='bemargin/v1',EDITORS=['Nihit Dalmia','Manish Kumar','Nitish'];
 const FB_CONFIG={apiKey:"AIzaSyBJcohYrAYOMn-C_qdbPXMwOeMyGy8Sw1M",authDomain:"fintech-nd.firebaseapp.com",databaseURL:"https://fintech-nd-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"fintech-nd",storageBucket:"fintech-nd.firebasestorage.app",messagingSenderId:"577595905463",appId:"1:577595905463:web:69beb0a824b0d972560432"};
 const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const inr=n=>{const v=Math.round(n);return(v<0?'−':'')+Math.abs(v).toLocaleString('en-IN')},pc=n=>{const v=Math.round(n*1000)/10;return(v<0?'−':'')+Math.abs(v).toFixed(1)+'%'};
 const num=(id,d)=>{const v=parseFloat($(id).value);return isFinite(v)?v:d},rs=n=>inr(n).replace(/^(−?)/,'$1₹'),toast=t=>{const e=$('#toast');e.textContent=t;e.style.opacity=1;setTimeout(()=>{e.style.opacity=0},2200)};
-let rows=[],cfg={},cur=null,ref=null;
+let canDel=PREVIEW,who='',rows=[],cfg={},cur=null,ref=null;
 /* ---- engine (V2 method: buy all pcs, sell all pcs, get FOC / CN back from BE) ---- */
 function calc(r,x,cfg){ // x: d,q,mrp,std,db,sp,cd,ap
   const kit=r.t==='KIT'||r.l>0,base=kit?r.l*(1+cfg.db)*x.mrp/r.m:x.mrp*(1-x.std),list=base/(1+x.db),sup=list/(1+x.sp),pp=sup*(1-x.cd);
@@ -116,16 +116,16 @@ function draw(){const x=inputs(),R=calc(cur,x,cfg),T=tables(R),W=900,P=36,rh=38,
 async function png(){if(document.fonts&&document.fonts.ready)await document.fonts.ready;draw().toBlob(async b=>{const n='BE margin '+cur.c.replace(/[^A-Za-z0-9]+/g,' ').trim()+'.png',f=new File([b],n,{type:'image/png'});
   try{if(navigator.canShare&&navigator.canShare({files:[f]})&&/Mobi|Android|iPhone/i.test(navigator.userAgent)){await navigator.share({files:[f]});return}}catch(e){if(e.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click();toast('Image saved')})}
-/* ---- scheme editor (editors only) ---- */
+/* ---- scheme editor: anyone with the link can edit / add, only EDITORS logins can delete; old versions go to log ---- */
 const F=[['c','Brand category'],['s','Scheme name'],['t','Type',['FOC','FLAT','KIT','NONE']],['m','MRP','n'],['d','Normal discount %','p'],['l','Kit: cost before super margin','n'],['b','Billed pcs','n'],['f','Free pcs','n'],['rec','BE recovery on billed pcs?',['No','Yes']],['cp','Free COPA pcs','n'],['ap','BE approved discount %','p'],['mg','Margin % BE adds in CN','p'],['q','Scheme minimum'],['src','Source']];
 function editor(r){const isNew=!r;r=r||Object.assign({},cur,{id:'n'+Date.now().toString(36),s:'',src:''});const val=f=>{const v=r[f[0]];return f[0]==='rec'?(v?'Yes':'No'):f[2]==='p'?(typeof v==='number'?+(v*100).toFixed(2):''):v==null?'':v};
-  $('#modal').innerHTML=`<div class="sheet"><form class="panel"><h2 style="margin:0">${isNew?'Add scheme':'Edit scheme'}</h2><div class="g2">${F.map(f=>`<label class="f">${f[1]}${Array.isArray(f[2])?`<select name="${f[0]}">${opt(f[2].map(o=>[o,o]),val(f))}</select>`:`<input name="${f[0]}" ${f[2]?'type="number" step="any"':''} value="${esc(val(f))}">`}</label>`).join('')}</div>${r.ap==='OTHER'?'<p class="note">Leave BE approved % blank to keep it as an input on the calculator.</p>':''}<div class="acts" style="margin:0"><button class="btn">Save</button><button type="button" class="btn o" data-a="x">Cancel</button>${isNew?'':'<button type="button" class="btn o" data-a="new">Add another scheme</button><button type="button" class="btn o neg" data-a="del">Delete</button>'}</div></form></div>`;
+  $('#modal').innerHTML=`<div class="sheet"><form class="panel"><h2 style="margin:0">${isNew?'Add scheme':'Edit scheme'}</h2><div class="g2">${F.map(f=>`<label class="f">${f[1]}${Array.isArray(f[2])?`<select name="${f[0]}">${opt(f[2].map(o=>[o,o]),val(f))}</select>`:`<input name="${f[0]}" ${f[2]?'type="number" step="any"':''} value="${esc(val(f))}">`}</label>`).join('')}</div>${r.ap==='OTHER'?'<p class="note">Leave BE approved % blank to keep it as an input on the calculator.</p>':''}<div class="acts" style="margin:0"><button class="btn">Save</button><button type="button" class="btn o" data-a="x">Cancel</button>${isNew?'':'<button type="button" class="btn o" data-a="new">Add another scheme</button>'+(canDel?'<button type="button" class="btn o neg" data-a="del">Delete</button>':'')}</div></form></div>`;
   const fm=$('#modal form'),close=()=>{$('#modal').innerHTML=''};let sure=false;
   fm.onclick=e=>{const a=e.target.dataset.a;if(a==='x')close();if(a==='new')editor(null);if(a==='del'){if(!sure){sure=true;e.target.textContent='Tap again to delete';return}save(r.id,null);close()}};
-  fm.onsubmit=e=>{e.preventDefault();const o={id:r.id,o:isNew?Math.max(...rows.map(z=>z.o))+1:r.o};F.forEach(f=>{const v=fm.elements[f[0]].value.trim();o[f[0]]=f[0]==='rec'?v==='Yes':f[2]==='n'?(parseFloat(v)||0):f[2]==='p'?(v===''?null:parseFloat(v)/100):v});
+  fm.onsubmit=e=>{e.preventDefault();const o={id:r.id,o:isNew?Math.max(...rows.map(z=>z.o))+1:r.o};F.forEach(f=>{const v=fm.elements[f[0]].value.trim();o[f[0]]=!isNew&&v===String(val(f))&&r[f[0]]!==undefined?r[f[0]]:f[0]==='rec'?v==='Yes':f[2]==='n'?(parseFloat(v)||0):f[2]==='p'?(v===''?null:parseFloat(v)/100):v});
     if(o.ap===null&&(o.t==='FLAT'||o.t==='KIT'))o.ap='OTHER';if(o.mg===null)o.mg=.1;if(o.d===null)o.d=0;if(!o.c||!o.s||!(o.m>0)||!(o.b>0))return toast('Fill category, scheme name, MRP and billed pcs');if(o.t==='KIT'&&!(o.l>0))return toast('Fill the kit cost');save(o.id,o);close()}}
 function save(id,o){if(!o&&rows.length<2)return toast('At least one scheme is needed');const done=()=>{if(o&&rows.some(r=>r.id===id))rows=rows.map(r=>r.id===id?o:r);else if(o)rows.push(o);else rows=rows.filter(r=>r.id!==id);const c=o?o.c:$('#cat').value;start(cats().includes(c)?c:null,o?id:null);toast(PREVIEW?'Changed in this preview only':'Saved')};
-  if(PREVIEW)return done();ref.child('schemes').update({[id]:o}).then(done).catch(e=>toast('Not saved: '+e.message))}
+  if(PREVIEW)return done();const old=rows.find(z=>z.id===id)||null,lk=ref.child('log').push().key;ref.update({['schemes/'+id]:o,['log/'+lk]:{at:new Date().toISOString(),by:who||'Link user',act:o?(old?'edit':'add'):'delete',id,old,now:o}}).then(done).catch(e=>toast('Not saved: '+e.message))}
 $('#edit').onclick=()=>editor(cur);
 /* ---- start ---- */
 function start(c,id){rows.sort((a,b)=>a.o-b.o);const k=c||cats()[0];$('#cat').innerHTML=opt(cats().map(z=>[z,z]),k);fillSch(id)}
@@ -133,7 +133,7 @@ function load(v){cfg=v.cfg;rows=Object.keys(v.schemes||{}).map(k=>Object.assign(
 const lib=s=>new Promise((a,b)=>{const e=document.createElement('script');e.src=s;e.onload=a;e.onerror=()=>b(new Error('no connection'));document.head.appendChild(e)});
 const stop=t=>{$('.wrap').innerHTML=`<p>${esc(t)}</p>`};
 (async()=>{if(PREVIEW){$('#pv').hidden=false;$('#edit').hidden=false;$('#back').hidden=true;load(SEED);return}
-  let who='',ok='';try{who=localStorage.getItem('salonos_who')||'';ok=localStorage.getItem('salonos_ok')||''}catch(e){}
-  $('#back').hidden=!ok;$('#edit').hidden=!(ok&&EDITORS.includes(who));
+  let ok='';try{who=localStorage.getItem('salonos_who')||'';ok=localStorage.getItem('salonos_ok')||''}catch(e){}
+  $('#back').hidden=!ok;$('#edit').hidden=false;canDel=!!ok&&EDITORS.includes(who);if(!ok)who='';
   try{await lib('https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js');await lib('https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js');firebase.initializeApp(FB_CONFIG);ref=firebase.database().ref(PATH);const v=(await ref.once('value')).val();if(!v||!v.schemes||!v.cfg)return stop('The scheme list is not loaded yet.');load(v)}catch(e){stop('Could not load the schemes: '+e.message)}})();
 </script></body></html>
