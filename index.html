@@ -207,7 +207,7 @@ const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearT
 
 const OFFLINE=false,WEB=true;
 const FB_CONFIG={apiKey:"AIzaSyBJcohYrAYOMn-C_qdbPXMwOeMyGy8Sw1M",authDomain:"fintech-nd.firebaseapp.com",databaseURL:"https://fintech-nd-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"fintech-nd",storageBucket:"fintech-nd.firebasestorage.app",messagingSenderId:"577595905463",appId:"1:577595905463:web:69beb0a824b0d972560432"};
-const APP_VER='v1.42 · 28 Dec 2026';
+const APP_VER='v1.43 · 30 Dec 2026';
 const FB_PATH='salonos/v1',APP_PIN='sanya',USERS=['Nihit Dalmia','Manish Kumar','Rahul Raj','Ved Prakash','Pintu Singh','Nitish'];
 // per-user password (falls back to APP_PIN) and the tabs each user sees
 const USER_PIN={},pinOf=u=>USER_PIN[u]||APP_PIN;
@@ -1650,14 +1650,18 @@ async function gmPNG(){const R=gmRows().filter(r=>r.st==='open').sort((a,b)=>(b.
 
 // ===== Salon NOC Claims (Wella / O3+ / BE + Shivit) — Firebase path salonnoc/claims =====
 // Source: Consol Claims Tracker - Cosmetics as on 17.07.2026 (sheet "claim from apr2019"), cleaned 23.12.2026. Pending = total − received > ₹1.
-const NC_PATH='salonnoc',NC_TABS=[{key:'WELLA',label:'Wella',docs:['WELLA','WI_BRANDING']},{key:'VB',label:'O3+',docs:['VB']},{key:'BESH',label:'BE + Shivit',docs:['BE','SHVT'],filter:{BE:'Beauty Essentials',SHVT:'Shivit'}}];
+const NC_PATH='salonnoc',NC_TABS=[{key:'WELLA',label:'Wella',docs:['WELLA','WI_BRANDING']},{key:'VB',label:'O3+',docs:['VB']},{key:'BE',label:'BE (Super – Sanya)',docs:['BE']},{key:'SHVT',label:'Shivit (DB)',docs:['SHVT'],shv:true}];
+// Shivit (DB) claim status, BE side first: S settled · SP settled with BE, pending with Sanya · RA closed – recovery adjusted (no pendency) · NA rejected – no approval (priority) · PB pending with BE
+const SHV_ST={S:'Settled',SP:'Settled with BE, pending with Sanya',RA:'Closed – recovery adjusted',NA:'No approval',PB:'Pending with BE'},SHV_ORD={NA:0,PB:1,SP:2,S:3,RA:4},SHV_CH=['Pending','No approval','Pending with BE','Pending with Sanya','Settled','Recovery adjusted','All'];
+const shvOn=r=>r&&r.brand==='SHVT'&&!!r.shst,shvOpen=r=>['NA','PB','SP'].includes(r.shst);
+const shvChip=(r,c)=>c==='Pending'?shvOpen(r):c==='No approval'?r.shst==='NA':c==='Pending with BE'?r.shst==='PB':c==='Pending with Sanya'?r.shst==='SP':c==='Settled'?r.shst==='S':c==='Recovery adjusted'?r.shst==='RA':true;
 const NC_BN={WELLA:'Wella',WI_BRANDING:'Wella – Branding',VB:'O3+ (Visage)',BE:'Beauty Essentials',SHVT:'Shivit'};
 let ncRef=null,NC={rows:{},loaded:false,pack:{}},ncF={tab:'WELLA',st:'Pending',q:'',sub:'all',noc:'all'},ncDelArm=null;
 const ncN=v=>(v===''||v==null||isNaN(+v))?0:+v;
-const ncPend=r=>{const t=ncN(r.total);return t&&t-ncN(r.received)>1?Math.round((t-ncN(r.received))*100)/100:0};
+const ncPend=r=>{if(shvOn(r))return shvOpen(r)?Math.round(ncN(r.pend)*100)/100:0;const t=ncN(r.total);return t&&t-ncN(r.received)>1?Math.round((t-ncN(r.received))*100)/100:0};
 const ncFu=r=>!!r.fu_open,ncFuOver=r=>ncFu(r)&&r.fu_date&&r.fu_date<=todayISO();
 const ncOpen=r=>!!r.open&&!(ncN(r.total)>0);
-const ncStat=r=>ncPend(r)>0||ncOpen(r)?'Pending':'Settled';
+const ncStat=r=>shvOn(r)?SHV_ST[r.shst]||r.shst:ncPend(r)>0||ncOpen(r)?'Pending':'Settled';
 const MON3=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const ncMon=m=>{const s=String(m??'').trim();const x=/^(\d{4})-(\d{2})-\d{2}$/.exec(s);return x?MON3[+x[2]-1]+'-'+x[1].slice(2):s};
 const ncDt=s=>{const x=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s||''));return x?x[3]+'-'+x[2]+'-'+x[1].slice(2):String(s||'')};
@@ -1665,14 +1669,16 @@ const ncTab=()=>NC_TABS.find(t=>t.key===ncF.tab)||NC_TABS[0];
 const ncList=()=>Object.keys(NC.rows).map(k=>({...NC.rows[k],id:k})).filter(r=>r&&r.brand);
 function ncBase(){const T=ncTab();return ncList().filter(r=>T.docs.includes(r.brand)&&(!T.filter||ncF.sub==='all'||r.brand===ncF.sub)&&(ncF.noc==='fu'?ncFu(r):!r.fu_only&&(T.key!=='WELLA'||ncF.noc==='all'||(ncF.noc==='Jun26'?r.noc==='Jun26':r.noc!=='Jun26'))))}
 function ncRows(){const qq=ncF.q.trim().toLowerCase();
-  return ncBase().filter(r=>(ncF.noc==='fu'||ncF.st==='All'||ncStat(r)===ncF.st)&&(!qq||[r.details,r.cn,r.us,r.remarks,r.remarks_manish,r.noc_rem,r.note,r.fu_step,r.fu_on,ncMon(r.month),r.sno].join(' ').toLowerCase().includes(qq)))
-    .sort(ncF.noc==='fu'?((a,b)=>String(a.fu_date||'9').localeCompare(String(b.fu_date||'9'))):((a,b)=>(a.src_row??1e9)-(b.src_row??1e9)||(a.at||0)-(b.at||0)))}
+  const SV=ncTab().shv;return ncBase().filter(r=>(ncF.noc==='fu'||ncF.st==='All'||(SV&&shvOn(r)?shvChip(r,ncF.st):ncStat(r)===ncF.st))&&(!qq||[r.details,r.cn,r.us,r.remarks,r.remarks_manish,r.noc_rem,r.note,r.fu_step,r.fu_on,ncMon(r.month),r.sno].join(' ').toLowerCase().includes(qq)))
+    .sort(ncF.noc==='fu'?((a,b)=>String(a.fu_date||'9').localeCompare(String(b.fu_date||'9'))):SV?((a,b)=>(SHV_ORD[a.shst]??9)-(SHV_ORD[b.shst]??9)||String(a.month).localeCompare(String(b.month))||String(a.details).localeCompare(String(b.details))):((a,b)=>(a.src_row??1e9)-(b.src_row??1e9)||(a.at||0)-(b.at||0)))}
 function ncTot(L){let c=0,r=0,pn=0,pv=0;for(const x of L){c+=ncN(x.total);r+=ncN(x.received);const p=ncPend(x);if(p||ncOpen(x)){pn++;pv+=p}}return{n:L.length,c,r,pn,pv}}
 function headerNC(){$('#ttl').textContent='NOC Claims – '+ncTab().label;
   if(!NC.loaded){$('#asof').textContent=ncRef?'Loading…':'Connecting…';$('#kpis').innerHTML='';return}
   const T=ncTot(ncBase()),sl=(ncTab().filter&&ncF.sub!=='all'?' · '+ncTab().filter[ncF.sub]:'')+(ncTab().key==='WELLA'&&ncF.noc!=='all'&&ncF.noc!=='fu'?' · '+(ncF.noc==='Jun26'?'NOC-Jun26 items':'Not in NOC'):'');
   const FU=ncList().filter(r=>ncTab().docs.includes(r.brand)&&ncFu(r)),FO=FU.filter(ncFuOver).length;
-  $('#asof').textContent=(ncF.noc==='fu'?FU.length+' follow-ups'+(FO?' ('+FO+' overdue)':''):T.n+' claims'+(FU.length?' · '+FU.length+' follow-ups'+(FO?', '+FO+' overdue':''):''))+sl+(ncTab().label.startsWith('Wella')?' · open = final NOC as on 30.06.2026 + claims after Jun-26':ncTab().key==='BESH'&&ncF.sub==='SHVT'?' · Shivit rebuilt 24.12.2026 from BE CN mails (Aug-24 to Nov-26) + Manish FOC working':' · Consol claims tracker as on 17.07.2026, reviewed 23.12.2026')+' · pending = total − received above ₹1';
+  $('#asof').textContent=(ncF.noc==='fu'?FU.length+' follow-ups'+(FO?' ('+FO+' overdue)':''):T.n+' claims'+(FU.length?' · '+FU.length+' follow-ups'+(FO?', '+FO+' overdue':''):''))+sl+(ncTab().label.startsWith('Wella')?' · open = final NOC as on 30.06.2026 + claims after Jun-26':ncTab().shv?' · Shivit (DB) claims Aug-24 to Nov-26 · BE status from BE CN mails + BE CN & FOC statement 29.12.2026 · Sanya side from Manish FOC working':' · Consol claims tracker as on 17.07.2026, reviewed 23.12.2026')+' · pending = total − received above ₹1';
+  if(ncTab().shv){const B=ncBase(),g=k=>B.filter(r=>r.shst===k),sm=L=>L.reduce((a,r)=>a+ncPend(r),0);const na=g('NA'),pb=g('PB'),sp=g('SP');
+   $('#kpis').innerHTML=`<div class="k hl" style="background:#fdecea"><span>🔴 No approval · ${na.length}</span><b style="color:var(--red)">${inr(sm(na))}</b></div><div class="k"><span>Pending with BE · ${pb.length}</span><b>${inr(sm(pb))}</b></div><div class="k"><span>Settled with BE, pending with Sanya · ${sp.length}</span><b>${inr(sm(sp))}</b></div><div class="k"><span>Settled · recovery adjusted</span><b>${g('S').length} · ${g('RA').length}</b></div>`;return}
   $('#kpis').innerHTML=`<div class="k"><span>Claims</span><b>${T.n}</b></div><div class="k"><span>Claimed</span><b>${inr(T.c)}</b></div><div class="k"><span>Received (CN / AV)</span><b>${inr(T.r)}</b></div><div class="k hl"><span>Pending · ${T.pn} claims</span><b>${inr(T.pv)}</b></div>`}
 function ncConnect(){if(ncRef||!window.firebase)return;ncRef=firebase.app().database().ref(NC_PATH);
   ncRef.child('evpack').on('value',s=>{NC.pack=s.val()||{};if(view==='nc'&&!$('#sheet').classList.contains('on'))render()},()=>{});
@@ -1681,26 +1687,26 @@ function renderNC(){
   if(!NC.loaded){$('#main').innerHTML='<p class="empty">Loading NOC claims…</p>';return}
   const T=ncTab(),rows=ncRows(),ch=(a,v,l,on)=>`<button class="chip" data-${a}="${esc(v)}" aria-pressed="${on}">${esc(l)}</button>`;
   const fuTag=r=>ncFu(r)?`<span class="tag" style="${ncFuOver(r)?'background:var(--red);color:#fff':''}">Follow-up · ${esc(r.fu_on||'')}${r.fu_date?' · '+esc(ncDt(r.fu_date)):''}</span>`:'';
-  const brTag=r=>{const n=(r.ev||[]).filter(e=>!e.c).length;return (n?`<span class="tag">📎 ${n}</span>`:'')+fuTag(r)+(r.noc==='Jun26'?'<span class="tag">NOC-Jun26</span>':'')+(r.brand==='WI_BRANDING'?'<span class="tag">Branding</span>':T.filter?`<span class="tag">${r.brand==='SHVT'?'Shivit':'BE'}</span>`:'')};
-  const rem=r=>[ncFu(r)&&r.fu_step?'Next step: '+r.fu_step:'',r.remarks,r.remarks_manish?'Manish: '+r.remarks_manish:'',r.noc_rem?'NOC remarks – '+r.noc_rem:'',r.note?'Note: '+r.note:''].filter(Boolean).map(esc).join('<br>');
+  const brTag=r=>{const n=(r.ev||[]).filter(e=>!e.c).length;return (n?`<span class="tag">📎 ${n}</span>`:'')+fuTag(r)+(r.noc==='Jun26'?'<span class="tag">NOC-Jun26</span>':'')+(r.brand==='WI_BRANDING'?'<span class="tag">Branding</span>':shvOn(r)?`<span class="tag" style="${r.shst==='NA'?'background:var(--red);color:#fff':r.shst==='PB'?'background:#f6c343':''}">${esc(SHV_ST[r.shst]||'')}</span>`:'')};
+  const rem=r=>[ncFu(r)&&r.fu_step?'Next step: '+r.fu_step:'',r.be_ref?'BE: '+r.be_ref:'',r.sanya_ref?'Sanya: '+r.sanya_ref:'',r.remarks,r.remarks_manish?'Manish: '+r.remarks_manish:'',r.noc_rem?'NOC remarks – '+r.noc_rem:'',r.note?'Note: '+r.note:''].filter(Boolean).map(esc).join('<br>');
   const cnx=r=>esc(r.cn||'')+(r.cn_date?'<div class="note">dt '+esc(ncDt(r.cn_date))+'</div>':'')+(r.us?'<div class="note">Ours: '+esc(r.us)+'</div>':'');
   const amt=v=>v==null||v===''?'—':inr(v);
   const ft=ncTot(rows);
   $('#main').innerHTML=`<div class="filters"><div class="frow"><span class="fl">Brand</span><div class="chips">${NC_TABS.map(t=>ch('ncb',t.key,t.label,t.key===ncF.tab)).join('')}</div></div>
    ${T.filter?`<div class="frow"><span class="fl">Party</span><div class="chips">${ch('ncs','all','Both',ncF.sub==='all')}${Object.entries(T.filter).map(([k,l])=>ch('ncs',k,l,ncF.sub===k)).join('')}</div></div>`:''}
    ${(()=>{const L=ncList().filter(r=>T.docs.includes(r.brand)&&(!T.filter||ncF.sub==='all'||r.brand===ncF.sub)&&ncFu(r)),o=L.filter(ncFuOver).length,fc=ch('ncn','fu','Follow-ups ('+L.length+(o?', '+o+' overdue':'')+')',ncF.noc==='fu');return T.key==='WELLA'?`<div class="frow"><span class="fl">NOC</span><div class="chips">${ch('ncn','all','All',ncF.noc==='all')}${ch('ncn','Jun26','NOC-Jun26',ncF.noc==='Jun26')}${ch('ncn','other','Not in NOC',ncF.noc==='other')}${fc}</div></div>`:L.length||ncF.noc==='fu'?`<div class="frow"><span class="fl">View</span><div class="chips">${ch('ncn','all','All claims',ncF.noc!=='fu')}${fc}</div></div>`:''})()}${(()=>{const P=NC.pack&&NC.pack[T.key];if(!P||!P.ev)return '';return `<div class="frow"><span class="fl">${esc(P.label||'Evidence pack')}</span><div class="chips" style="flex-wrap:wrap">${P.ev.map(e=>e.t==='f'?`<button class="chip" data-evf="${esc(e.k)}">📎 ${esc(e.n)}</button>`:`<a class="chip" href="${esc(e.u)}" target="_blank" rel="noopener">${e.t==='m'?'✉':'📎'} ${esc(e.n)}</a>`).join('')}</div></div>`})()}
-   ${ncF.noc==='fu'?'':`<div class="frow"><span class="fl">Show</span><div class="chips">${['Pending','Settled','All'].map(s=>ch('ncf',s,s,ncF.st===s)).join('')}</div></div>`}
+   ${ncF.noc==='fu'?'':`<div class="frow"><span class="fl">Show</span><div class="chips">${(T.shv?SHV_CH:['Pending','Settled','All']).map(s=>ch('ncf',s,s,ncF.st===s)).join('')}</div></div>`}
    <div class="frow"><span class="fl">Search</span><div class="srch"><input type="search" id="nc_q" placeholder="Details, CN no., remarks…" value="${esc(ncF.q)}"></div></div></div>
   <div class="acts" style="margin-top:0"><button class="btn" id="nc_add">+ Add claim</button><button class="btn o" id="nc_csv">Download CSV</button></div>
   <p class="note">${rows.length} shown · claimed ${inr(ft.c)} · received ${inr(ft.r)} · pending ${inr(ft.pv)} · tap a claim to edit</p>
-  ${rows.length?`<div class="wo" style="overflow-x:auto"><table><thead><tr><th>S.No</th><th>Month</th><th>Claim details</th><th class="r">Claimed</th><th class="r">Received</th><th class="r">Pending</th><th>CN / ref</th><th>Remarks</th></tr></thead><tbody>${rows.map(r=>`<tr data-nce="${esc(r.id)}" style="cursor:pointer"><td>${esc(r.sno??'')}</td><td style="white-space:nowrap">${esc(ncMon(r.month))}</td><td style="min-width:200px">${brTag(r)}${esc(r.details||'')}</td><td class="r" style="white-space:nowrap">${amt(r.total)}</td><td class="r" style="white-space:nowrap">${amt(r.received)}</td><td class="r" style="white-space:nowrap">${ncPend(r)?'<b style="color:var(--red)">'+inr(ncPend(r))+'</b>':(r.fu_only?'<span class="note">Follow-up</span>':'<span class="note">Settled</span>')}</td><td style="font-size:13px;min-width:120px">${cnx(r)}</td><td style="font-size:13px;min-width:180px">${rem(r)}</td></tr>`).join('')}</tbody></table></div>
-  <div class="po">${rows.map(r=>`<div class="card" data-nce="${esc(r.id)}" style="border:1px solid var(--ln);border-radius:12px;padding:10px 12px;margin:8px 0;cursor:pointer">
+  ${rows.length?`<div class="wo" style="overflow-x:auto"><table><thead><tr><th>S.No</th><th>Month</th><th>Claim details</th><th class="r">Claimed</th><th class="r">Received</th><th class="r">Pending</th><th>CN / ref</th><th>Remarks</th></tr></thead><tbody>${rows.map(r=>`<tr data-nce="${esc(r.id)}" style="cursor:pointer${r.shst==='NA'?';background:#fdecea':''}"><td>${esc(r.sno??'')}</td><td style="white-space:nowrap">${esc(ncMon(r.month))}</td><td style="min-width:200px">${brTag(r)}${esc(r.details||'')}</td><td class="r" style="white-space:nowrap">${amt(r.total)}</td><td class="r" style="white-space:nowrap">${amt(r.received)}</td><td class="r" style="white-space:nowrap">${ncPend(r)?'<b style="color:var(--red)">'+inr(ncPend(r))+'</b>':(r.fu_only?'<span class="note">Follow-up</span>':'<span class="note">Settled</span>')}</td><td style="font-size:13px;min-width:120px">${cnx(r)}</td><td style="font-size:13px;min-width:180px">${rem(r)}</td></tr>`).join('')}</tbody></table></div>
+  <div class="po">${rows.map(r=>`<div class="card" data-nce="${esc(r.id)}" style="${r.shst==='NA'?'background:#fdecea;border-color:var(--red)!important;':''}border:1px solid var(--ln);border-radius:12px;padding:10px 12px;margin:8px 0;cursor:pointer">
     <div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(ncMon(r.month))}${r.sno!=null&&r.sno!==''?' · #'+esc(r.sno):''}</b>${ncPend(r)?'<b style="color:var(--red)">'+inr(ncPend(r))+'</b>':(r.fu_only?'<span class="tag">Follow-up</span>':'<span class="tag">Settled</span>')}</div>
     <div style="margin:4px 0">${brTag(r)}${esc(r.details||'')}</div>
     <div class="note" style="margin:0">Claimed ${amt(r.total)} · Received ${amt(r.received)}${r.cn?' · CN '+esc(r.cn):''}</div>${rem(r)?`<div class="note" style="margin:4px 0 0">${rem(r)}</div>`:''}</div>`).join('')}</div>`:'<p class="empty">No claims match.</p>'}`;
   $('#nc_add').onclick=()=>ncEdit(null);$('#nc_csv').onclick=ncCSV;
   $('#nc_q').oninput=e=>{ncF.q=e.target.value;const p=e.target.selectionStart;renderNC();const n=$('#nc_q');n.focus();n.setSelectionRange(p,p)}}
-$('#main').addEventListener('click',e=>{if(view!=='nc')return;{const ef=e.target.closest('[data-evf]');if(ef){ncOpenDoc(ef.dataset.evf);return}}const b=e.target.closest('[data-ncb]');if(b){ncF.tab=b.dataset.ncb;ncF.sub='all';headerNC();renderNC();return}
+$('#main').addEventListener('click',e=>{if(view!=='nc')return;{const ef=e.target.closest('[data-evf]');if(ef){ncOpenDoc(ef.dataset.evf);return}}const b=e.target.closest('[data-ncb]');if(b){ncF.tab=b.dataset.ncb;ncF.sub='all';if(!(ncTab().shv?SHV_CH:['Pending','Settled','All']).includes(ncF.st))ncF.st='Pending';headerNC();renderNC();return}
   const s=e.target.closest('[data-ncs]');if(s){ncF.sub=s.dataset.ncs;headerNC();renderNC();return}const f=e.target.closest('[data-ncf]');if(f){ncF.st=f.dataset.ncf;renderNC();return}const nn=e.target.closest('[data-ncn]');if(nn){ncF.noc=nn.dataset.ncn;headerNC();renderNC();return}
   const r=e.target.closest('[data-nce]');if(r)ncEdit(r.dataset.nce)});
 const ncEvB=b=>b==='W'?'wella@':b==='S'?'sanya.pharma':(b||'');
@@ -1731,10 +1737,14 @@ function ncEdit(id){const T=ncTab(),x=id?{...NC.rows[id]}:{brand:T.filter&&ncF.s
    <label class="f">Received – CN / AV (₹)<input type="number" step="0.01" id="nc_r" value="${v('received')}"></label>
    <label class="f">Company CN / ref no.<input type="text" id="nc_cn" value="${v('cn')}"></label>
    <label class="f">CN date${isoD||!x.cn_date?`<input type="date" id="nc_cd" value="${v('cn_date')}">`:`<input type="text" id="nc_cd" value="${v('cn_date')}">`}</label>
+   ${x.brand==='SHVT'?`<label class="f">Shivit status<select id="nc_ss">${Object.entries(SHV_ST).map(([k,l])=>`<option value="${k}"${x.shst===k?' selected':''}>${esc(l)}</option>`).join('')}</select></label>
+   <label class="f">Pending ₹ (BE / Sanya / no-approval value)<input type="number" step="0.01" id="nc_pd" value="${v('pend')}"></label>
+   <label class="f" style="grid-column:1/-1">BE status – CN no. / FOC dispatch / rejection remark<input type="text" id="nc_be" value="${v('be_ref')}"></label>
+   <label class="f" style="grid-column:1/-1">Sanya status – CN / FOC memo to Shivit<input type="text" id="nc_sy" value="${v('sanya_ref')}"></label>`:''}
    <label class="f" style="grid-column:1/-1">Remarks<input type="text" id="nc_rm" value="${v('remarks')}"></label>
    <label class="f" style="grid-column:1/-1">Manish remarks<input type="text" id="nc_mr" value="${v('remarks_manish')}"></label>
    <label class="f" style="grid-column:1/-1">Note<input type="text" id="nc_nt" value="${v('note')}"></label>
-   <label class="f">Follow-up – action on<select id="nc_fo">${(T.key==='BESH'?['','Sanya','Shivit','BE']:T.key==='VB'?['','Sanya','O3+']:['','Sanya','Wella']).concat(x.fu_on&&!['Sanya','Wella','Shivit','BE','O3+'].includes(x.fu_on)?[x.fu_on]:[]).map(o=>`<option value="${o}"${(x.fu_on||'')===o&&(x.fu_open||!o)?' selected':''}>${o||'— none —'}</option>`).join('')}</select></label>
+   <label class="f">Follow-up – action on<select id="nc_fo">${(T.key==='SHVT'?['','Sanya','Shivit','BE']:T.key==='BE'?['','Sanya','BE']:T.key==='VB'?['','Sanya','O3+']:['','Sanya','Wella']).concat(x.fu_on&&!['Sanya','Wella','Shivit','BE','O3+'].includes(x.fu_on)?[x.fu_on]:[]).map(o=>`<option value="${o}"${(x.fu_on||'')===o&&(x.fu_open||!o)?' selected':''}>${o||'— none —'}</option>`).join('')}</select></label>
    <label class="f">Follow-up date<input type="date" id="nc_fd" value="${v('fu_date')}"></label>
    <label class="f" style="grid-column:1/-1">Next step<input type="text" id="nc_fs" value="${v('fu_step')}"></label>
    ${x.fu_open?'<label class="f" style="grid-column:1/-1;flex-direction:row;gap:8px;align-items:center"><input type="checkbox" id="nc_fc"> Mark follow-up as done</label>':''}${x.fu_closed_at?`<p class="note" style="grid-column:1/-1">Follow-up closed ${esc(ncDt(x.fu_closed_at))}${x.fu_closed_by?' by '+esc(x.fu_closed_by):''}</p>`:''}
@@ -1758,6 +1768,7 @@ function ncEdit(id){const T=ncTab(),x=id?{...NC.rows[id]}:{brand:T.filter&&ncF.s
     const r={...x,month:$('#nc_m').value.trim(),details:$('#nc_d').value.trim(),taxable:n('nc_tx'),tax:n('nc_tax'),total:n('nc_t'),received:n('nc_r'),cn:$('#nc_cn').value.trim()||null,cn_date:$('#nc_cd').value.trim()||null,
       remarks:$('#nc_rm').value.trim()||null,remarks_manish:$('#nc_mr').value.trim()||null,note:$('#nc_nt').value.trim()||null,by:signName(),at:Date.now()};
     if($('#nc_br'))r.brand=$('#nc_br').value;
+    if($('#nc_ss')){r.shst=$('#nc_ss').value;r.pend=n('nc_pd')||0;r.be_ref=$('#nc_be').value.trim()||null;r.sanya_ref=$('#nc_sy').value.trim()||null}
     if(id&&ncMon(x.month)===r.month)r.month=x.month;
     {const fo=$('#nc_fo').value;r.fu_on=fo||x.fu_on||null;r.fu_date=$('#nc_fd').value||null;r.fu_step=$('#nc_fs').value.trim()||null;
      if($('#nc_fc')&&$('#nc_fc').checked){r.fu_open=false;r.fu_closed_at=todayISO();r.fu_closed_by=signName()}else r.fu_open=!!fo}
