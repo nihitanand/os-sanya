@@ -57,3 +57,8 @@ Live at https://os.sanyapharma.com
 
 ## v1.46 · 02 Jan 2027 – BE margin calculator: Sanya and Shivit separately
 - `/margin/` now also shows Sanya (super), Shivit (DB) and total profit side by side, for the selected discount and for every discount. Sanya earns only on pcs billed to Shivit; the two always add up to the combined net result.
+
+## v1.47 · 02 Jan 2027 – BE margin calculator: working of CN and recovery, best scheme table
+- New table **Best scheme**: ranks all schemes of the selected category at the selected discount.
+- The working and Best scheme tables are collapsed by default; links in the net cost and sale tables open them. The saved image includes only open tables.
+- `/margin/` shows how the flat / kit CN or the BE recovery is worked out, only for the scheme types where it applies. Sections are numbered automatically, and the working is also in the saved image.
