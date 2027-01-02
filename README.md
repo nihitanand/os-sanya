@@ -54,3 +54,6 @@ Live at https://os.sanyapharma.com
 - New page `/margin/` (`margin/index.html`): brand category, scheme, customer discount and qty give the live margin on MRP, net result, maximum discount and working (buy all pcs, sell all pcs, FOC / CN back from BE).
 - Opens for anyone with the link (no login, not indexed by search engines). Linked from the BE group for Nihit, Manish and Nitish. v1.42: anyone with the link can edit / add schemes; delete only for the Nihit, Manish and Nitish logins. Every change keeps the old version in `bemargin/v1/log`.
 - Schemes and margin rates are in Firebase `bemargin/v1` (`cfg`, `schemes`), not in this repo.
+
+## v1.46 · 02 Jan 2027 – BE margin calculator: Sanya and Shivit separately
+- `/margin/` now also shows Sanya (super), Shivit (DB) and total profit side by side, for the selected discount and for every discount. Sanya earns only on pcs billed to Shivit; the two always add up to the combined net result.
