@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Wella – Indent &amp; ERP Punching</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#eef1f4);--sl:light-dark(#5b6672,#9aa6b2);--ln:light-dark(#e3e7eb,#25303a);--pn:light-dark(#f5f7f9,#17202a);--y:#ffd84a;--red:light-dark(#b3261e,#ff8a80);--ok:light-dark(#1d6b3a,#7fd49b);--am:light-dark(#8a5a00,#ffc46b)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Manrope,system-ui,sans-serif}
+header{padding:18px max(4vw,14px) 8px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+h1{font-size:clamp(22px,4vw,30px);line-height:1.1;margin:0}h2{font-size:16px;margin:18px 0 6px}
+.sub,.note{color:var(--sl);font-size:13px;margin:2px 0 0}
+main{padding:0 max(4vw,14px) 60px}
+.tabs{display:flex;gap:6px;border-bottom:1px solid var(--ln);margin:6px 0 14px}
+.tabs button{border:0;background:none;color:var(--sl);font:800 15px Manrope;padding:10px 12px;border-bottom:3px solid transparent;cursor:pointer;min-height:44px}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;border:1px solid var(--ln);border-radius:12px;padding:14px;background:var(--pn)}
+.f{display:grid;gap:5px;font-size:13.5px;font-weight:700}.f small{font-weight:500;color:var(--sl)}
+input,select{font:15px Manrope,sans-serif;padding:8px 10px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;width:100%}
+input[type=file]{padding:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--ln);background:var(--bg);color:var(--ink);border-radius:99px;padding:5px 12px;font:700 13.5px Manrope,sans-serif;min-height:36px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn{border:1px solid var(--ink);background:var(--ink);color:var(--bg);border-radius:8px;padding:8px 14px;font:700 14px Manrope,sans-serif;min-height:42px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn.o{background:var(--bg);color:var(--ink)}.btn:disabled{opacity:.45;cursor:default}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+:is(button,a,input,select):focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:12px 0}
+.k{border:1px solid var(--ln);border-radius:10px;padding:8px 12px}.k span{display:block;font-size:12.5px;color:var(--sl);font-weight:700}.k b{font-size:20px;font-weight:800}
+.tw{overflow:auto;max-height:70vh;border:1px solid var(--ln);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:6px 7px;border-bottom:1px solid var(--ln);text-align:right;font-size:13.5px;white-space:nowrap}
+th{position:sticky;top:0;background:var(--pn);font-size:12px;color:var(--sl);z-index:1}
+td.l,th.l{text-align:left}td.nm{white-space:normal;min-width:190px;text-align:left}
+td input{min-height:32px;padding:4px 6px;width:70px;text-align:right}td input.map{width:130px;text-align:left}
+.fl{display:inline-block;font-size:11.5px;font-weight:700;border-radius:6px;padding:1px 6px;margin:1px 2px;background:var(--pn);border:1px solid var(--ln);white-space:nowrap}
+.fl.r{background:#fdecea;color:#8c1d18;border-color:#f2b8b5}.fl.a{background:#fff4d6;color:#6b4500;border-color:#f3d27a}
+tr.ord td{background:light-dark(#f3fbf5,#12231a)}tr.t td{font-weight:800;border-top:2px solid var(--ink)}
+.opt{border:1px solid var(--ln);border-radius:10px;padding:8px 10px;background:var(--bg);font-size:13px}
+.opt b{font-size:14px}.opt.on{border:2px solid var(--ink)}
+.ok{color:var(--ok);font-weight:800}.bad{color:var(--red);font-weight:800}
+.msg{margin:10px 0;padding:10px 12px;border-radius:10px;background:var(--pn);font-size:14px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-weight:700;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.pv{background:var(--y);color:#101418;font-weight:700;font-size:14px;padding:8px max(4vw,14px)}
+</style></head><body>
+<div class="pv" id="pv" hidden>Test mode: nothing is saved to the portal</div>
+<header><div><h1>Wella – Indent &amp; ERP Punching</h1><p class="sub" id="who"></p></div><div class="chips"><a class="btn o" href="/">Back to Sanya OS</a></div></header>
+<main id="app">
+<div class="tabs" role="tablist"><button role="tab" data-t="ind" aria-selected="true">Indent</button><button role="tab" data-t="pwd" aria-selected="false">ERP Punching</button><button role="tab" data-t="mst" aria-selected="false">Code master</button></div>
+
+<section id="t-ind">
+ <div class="grid">
+  <label class="f">1. Unisolve SSS (3 or 6 months, with rates)<input type="file" id="f_sss" accept=".xls,.xlsx"><small id="i_sss">Sales &amp; Stock Statement batch-wise, Wella only</small></label>
+  <label class="f">2. Latest ERP stock (Navision)<input type="file" id="f_erp" accept=".xls,.xlsx"><small id="i_erp">Stock as on date; InTransit column is used if filled</small></label>
+  <label class="f">3. Wella invoices in transit <small>(optional, PDF)</small><input type="file" id="f_inv" accept=".pdf" multiple><small id="i_inv">Invoices billed by Wella but not yet in ERP stock</small></label>
+  <label class="f">4. Last month SSS <small>(optional, for Option C)</small><input type="file" id="f_lm" accept=".xls,.xlsx"><small id="i_lm"></small></label>
+  <label class="f">Months in SSS<input type="number" id="months" min="0.5" step="0.5"><small>Filled from the SSS dates – change if needed</small></label>
+  <label class="f">Cover months<input type="number" id="cover" min="0.5" step="0.5" value="1"><small>Stock to hold after this order</small></label>
+  <label class="f">Round up to MOQ when the remainder is at least<select id="th"><option value="0.5">50% of a MOQ</option><option value="0.3">30% of a MOQ</option><option value="0.7">70% of a MOQ</option><option value="0">always round up</option></select></label>
+  <label class="f">Option A "times"<input type="number" id="times" step="0.1" value="1.5"><small>Your current format: period sale × times</small></label>
+ </div>
+ <div class="acts" id="opts"></div>
+ <div class="acts"><button class="btn" id="go">Generate indent</button><button class="btn o" id="ld" hidden>Open last saved indent</button></div>
+ <div id="ind"></div>
+</section>
+
+<section id="t-pwd" hidden>
+ <div class="grid">
+  <label class="f">1. Unisolve PWD register<input type="file" id="p_reg" accept=".xls,.xlsx"><small id="i_reg">Customer-Product bill-wise sales</small></label>
+  <label class="f">2. Latest ERP stock<input type="file" id="p_erp" accept=".xls,.xlsx"><small id="i_perp">Stock as on date</small></label>
+  <label class="f">From<input type="date" id="p_from"></label>
+  <label class="f">To<input type="date" id="p_to"></label>
+ </div>
+ <div class="acts"><button class="btn" id="pgo">Generate ERP codes</button></div>
+ <div id="pwd"></div>
+</section>
+
+<section id="t-mst" hidden><div id="mst"></div></section>
+</main>
+<div class="toast" id="toast"></div>
+<script src="/wella/wcore.js"></script>
+<script>
+const W=window.WCORE,$=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)};
+const FB_CONFIG={apiKey:"AIzaSyBJcohYrAYOMn-C_qdbPXMwOeMyGy8Sw1M",authDomain:"fintech-nd.firebaseapp.com",databaseURL:"https://fintech-nd-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"fintech-nd",storageBucket:"fintech-nd.firebasestorage.app",messagingSenderId:"577595905463",appId:"1:577595905463:web:69beb0a824b0d972560432"};
+const PATH='wella/v1',USERS=['Nihit Dalmia','Manish Kumar'],LOCAL=/[?&]local=1/.test(location.search);
+const inr=n=>'₹'+Math.round(n||0).toLocaleString('en-IN'),num=n=>(+n||0).toLocaleString('en-IN',{maximumFractionDigits:2});
+const lib=s=>new Promise((a,b)=>{const e=document.createElement('script');e.src=s;e.onload=a;e.onerror=()=>b(new Error('no connection'));document.head.appendChild(e)});
+const xlsx=()=>window.XLSX?Promise.resolve():lib('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
+const pdfjs=async()=>{if(!window.pdfjsLib){const V='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';await lib(V+'pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc=V+'pdf.worker.min.js'}};
+async function sheet(f){await xlsx();const b=await f.arrayBuffer();let wb;try{wb=XLSX.read(b,{cellDates:true})}catch(e){wb=XLSX.read(new TextDecoder().decode(b),{type:'string',cellDates:true})}return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:'',raw:true})}
+async function pdfText(f){await pdfjs();const d=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;let t='';
+  for(let p=1;p<=d.numPages;p++){const c=await (await d.getPage(p)).getTextContent();const L={};for(const i of c.items){const y=Math.round(i.transform[5]);(L[y]=L[y]||[]).push(i)}
+    for(const y of Object.keys(L).sort((a,b)=>b-a))t+=L[y].sort((a,b)=>a.transform[4]-b.transform[4]).map(i=>i.str).join('   ')+'\n'}return t}
+
+let who='',ref=null,DB={master:{},umap:{},dcpiHead:[]},IND=null,PW=null,opt='B',filt='ord',q='';
+const save=(k,v)=>{if(LOCAL||!ref)return Promise.resolve();return k?ref.child(k).set(v):ref.update(v)};
+const fbKey=s=>String(s).replace(/[.#$\[\]\/]/g,'_');
+
+/* ---------- options ---------- */
+const OPTS={A:['Option A – current format','Period sale × times − closing − transit (higher of Unisolve / ERP). Ignores how many months the SSS covers.'],
+ B:['Option B – monthly average (suggested)','Average monthly sale × cover months − lower of Unisolve / ERP closing − transit.'],
+ C:['Option C – trend','Like B, but uses the higher of the average and last month\u2019s sale (upload last month SSS).']};
+function drawOpts(){$('#opts').innerHTML=Object.entries(OPTS).map(([k,[t,d]])=>`<button class="opt chip${opt===k?' on':''}" data-o="${k}" aria-pressed="${opt===k}" style="border-radius:10px;text-align:left;max-width:330px"><b>${t}</b><br><span class="note">${d}</span></button>`).join('')}
+$('#opts').onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;opt=b.dataset.o;drawOpts();if(IND){IND.rows.forEach(r=>{if(r.fin==null||r.fin===r.sug){const v=r[opt];r.sug=sugOf(r,v)}});drawInd()}};
+const sugOf=(r,raw)=>r.flags.some(f=>/POSM|No sale|Slow/.test(f))?0:W.roundMOQ(raw,r.moq,+$('#th').value,Math.min(r.ucl,r.ecl)+r.tr);
+
+/* ---------- inputs ---------- */
+const F={};
+$('#f_sss').onchange=async e=>{try{F.sss=W.parseSSS(await sheet(e.target.files[0]));$('#i_sss').textContent=`${F.sss.items.length} codes · ${F.sss.from} to ${F.sss.to}`;$('#months').value=F.sss.months||''}catch(x){$('#i_sss').innerHTML='<span class="bad">'+esc(x.message)+'</span>'}};
+$('#f_lm').onchange=async e=>{try{F.lm=W.parseSSS(await sheet(e.target.files[0]));$('#i_lm').textContent=`${F.lm.items.length} codes · ${F.lm.from} to ${F.lm.to}`}catch(x){$('#i_lm').innerHTML='<span class="bad">'+esc(x.message)+'</span>'}};
+$('#f_erp').onchange=async e=>{try{F.erp=W.parseERP(await sheet(e.target.files[0]));const tr=F.erp.reduce((a,r)=>a+r.tr,0);$('#i_erp').textContent=`${F.erp.length} lines · ${F.erp.reduce((a,r)=>a+r.qty,0)} pcs saleable · transit in file: ${tr||'none'}`}catch(x){$('#i_erp').innerHTML='<span class="bad">'+esc(x.message)+'</span>'}};
+$('#f_inv').onchange=async e=>{F.inv=[];const seen=new Set();for(const f of e.target.files){try{const v=W.parseInvoiceText(await pdfText(f));if(v.inv&&seen.has(v.inv))continue;seen.add(v.inv);F.inv.push(v)}catch(x){}}
+  $('#i_inv').textContent=F.inv.length?F.inv.map(v=>`${v.inv||'?'} (${v.lines.reduce((a,l)=>a+l.qty,0)} pcs)`).join(', '):'No lines read'};
+
+$('#go').onclick=()=>{if(!F.sss||!F.erp)return toast('Upload the SSS and the ERP stock first');
+  const add=W.updateMaster(DB.master,{erp:F.erp});
+  const transit={};(F.inv||[]).forEach(v=>v.lines.forEach(l=>transit[l.par]=(transit[l.par]||0)+l.qty));
+  const rows=W.buildIndent({sss:F.sss,erp:F.erp,master:DB.master,umap:DB.umap,transit,lastMonth:F.lm||null,opt,cover:+$('#cover').value||1,times:+$('#times').value||1.5,th:+$('#th').value,months:+$('#months').value||null});
+  IND={at:new Date().toISOString(),by:who,from:F.sss.from,to:F.sss.to,months:+$('#months').value||F.sss.months,cover:+$('#cover').value||1,opt,inv:(F.inv||[]).map(v=>v.inv),rows};
+  if(add.length){save('master',DB.master).catch(()=>{});toast(add.length+' new ERP codes added to the code master')}
+  filt='ord';drawInd()};
+$('#ld').onclick=async()=>{try{const v=(await ref.child('lastIndent').once('value')).val();if(!v)return toast('No saved indent');IND=v;IND.rows.forEach(r=>{r.flags=r.flags||[]});opt=IND.opt||'B';drawOpts();drawInd()}catch(e){toast(e.message)}};
+
+/* ---------- indent table ---------- */
+const finOf=r=>r.fin==null||r.fin===''?r.sug:+r.fin;
+function drawInd(){const R=IND.rows,qq=q.toLowerCase();
+  const show=R.filter(r=>(filt==='all'||(filt==='ord'&&finOf(r)>0)||(filt==='new'&&r.flags.includes('New code – map'))||(filt==='fl'&&r.flags.length)||(filt==='ns'&&r.flags.some(f=>/No sale|Slow|Near/.test(f))))&&(!qq||(r.name+' '+r.par+' '+r.ucode+' '+r.bf).toLowerCase().includes(qq)));
+  const ord=R.filter(r=>finOf(r)>0),tq=ord.reduce((a,r)=>a+finOf(r),0),tm=ord.reduce((a,r)=>a+finOf(r)*r.mrp,0),tr=ord.reduce((a,r)=>a+finOf(r)*(r.rlp||r.mrp/1.15),0);
+  const nw=R.filter(r=>r.flags.includes('New code – map')&&!r.flags.includes('POSM')).length;
+  const ch=(k,l)=>`<button class="chip" data-f="${k}" aria-pressed="${filt===k}">${l}</button>`;
+  $('#ind').innerHTML=`<div class="kp"><div class="k"><span>Order lines</span><b>${ord.length}</b></div><div class="k"><span>Order qty</span><b>${num(tq)}</b></div><div class="k"><span>Value at MRP</span><b>${inr(tm)}</b></div><div class="k"><span>Value at RLP</span><b>${inr(tr)}</b></div><div class="k"><span>SSS</span><b style="font-size:15px">${esc(IND.from)} → ${esc(IND.to)} · ${IND.months} m</b></div></div>
+  ${nw?`<div class="msg"><b>${nw} Unisolve code${nw>1?'s are':' is'} not in the ERP code master.</b> Type the ERP parent code in the row (filter "New codes"); it is saved and used automatically next time.</div>`:''}
+  <div class="acts"><div class="chips">${ch('ord','To order')}${ch('fl','Flagged')}${ch('ns','No sale / slow / near expiry')}${ch('new','New codes')}${ch('all','All')}</div><input id="q" placeholder="Search product / code" value="${esc(q)}" style="max-width:260px"></div>
+  <div class="acts"><button class="btn" id="dl_ind">Download indent (.xlsx)</button><button class="btn" id="dl_nav">Navision upload (.xlsx)</button><button class="btn o" id="dl_navt">Navision upload (tab .xls)</button><button class="btn o" id="sv">Save indent</button></div>
+  <div class="tw"><table><thead><tr><th class="l">Unisolve code</th><th class="l">ERP code</th><th class="l">Product</th><th class="l">Brand form</th><th>MOQ</th><th>MRP</th><th>Sale (period)</th><th>Avg / m</th><th>Last m</th><th>Unisolve cl.</th><th>ERP cl.</th><th>Transit</th><th>A</th><th>B</th><th>C</th><th>Suggested</th><th>Field force</th><th>Final order</th><th>Diff</th><th>Value (MRP)</th><th class="l">Flags</th></tr></thead><tbody>
+  ${show.map(r=>{const i=R.indexOf(r),f=finOf(r);return `<tr class="${f>0?'ord':''}"><td class="l">${esc(r.ucode)}</td><td class="l">${r.flags.includes('New code – map')&&!r.flags.includes('POSM')?`<input class="map" data-m="${i}" placeholder="ERP parent code">`:esc(r.pc)}</td><td class="nm">${esc(r.name)} <span class="note">${esc(r.pack)}</span></td><td class="l">${esc(r.bf)}</td><td>${r.moq}</td><td>${num(r.mrp)}</td><td>${num(r.sale)}</td><td>${num(r.avg)}</td><td>${r.lm==null?'':num(r.lm)}</td><td>${num(r.ucl)}</td><td>${num(r.ecl)}</td><td>${r.tr||''}</td><td>${r.A}</td><td>${r.B}</td><td>${r.C}</td><td><b>${r.sug}</b></td><td><input data-ff="${i}" value="${esc(r.ff??'')}" inputmode="numeric"></td><td><input data-fin="${i}" value="${r.fin==null?'':esc(r.fin)}" placeholder="${r.sug}" inputmode="numeric"></td><td>${r.ff!==''&&r.ff!=null?num(f-(+r.ff)):''}</td><td>${f?num(f*r.mrp):''}</td><td class="l">${r.flags.map(x=>`<span class="fl ${/New|Near|Not in/.test(x)?'r':/No sale|Slow|diff/.test(x)?'a':''}">${esc(x)}</span>`).join('')}</td></tr>`}).join('')}
+  </tbody></table></div><p class="note">Final order starts as the suggested qty; type to change it. Rows flagged POSM, no sale or slow mover are not ordered automatically.</p>`;
+  $('#ind .chips').onclick=e=>{const b=e.target.closest('[data-f]');if(b){filt=b.dataset.f;drawInd()}};
+  $('#q').oninput=e=>{q=e.target.value;clearTimeout(drawInd.t);drawInd.t=setTimeout(()=>{drawInd();const x=$('#q');x.focus();x.setSelectionRange(x.value.length,x.value.length)},350)};
+  $('#ind tbody').onchange=e=>{const t=e.target;if(t.dataset.ff!=null){R[t.dataset.ff].ff=t.value.trim()===''?'':+t.value;drawInd()}else if(t.dataset.fin!=null){const v=t.value.trim();R[t.dataset.fin].fin=v===''?null:+v;drawInd()}
+    else if(t.dataset.m!=null){const r=R[t.dataset.m],p=W.code(t.value);if(!p)return;if(!DB.master[p]){toast('Code '+p+' is not in the ERP master');return}DB.umap[fbKey(r.ucode)]=p;save('umap',DB.umap);toast('Saved: '+r.ucode+' → '+p+'. Click Generate again to recalculate.');}};
+  $('#dl_ind').onclick=dlInd;$('#dl_nav').onclick=()=>dlNav(false);$('#dl_navt').onclick=()=>dlNav(true);
+  $('#sv').onclick=()=>{save('lastIndent',JSON.parse(JSON.stringify(IND))).then(()=>toast(LOCAL?'Test mode – not saved':'Indent saved')).catch(e=>toast(e.message))}}
+
+function stamp(){const d=new Date();return d.toISOString().slice(0,10)}
+async function dlInd(){await xlsx();const R=IND.rows,H=['Unisolve Code','ERP Code','Parent Product Code','Product Name','Packing','Brand Form','MOQ','MRP','RLP','Total Sale Qty (Issue + Free)','Months','Avg Sale / Month','Last Month Sale','Unisolve Cl. Qty','ERP Cl. Qty','Transit Qty','Order – Option A','Order – Option B','Order – Option C','Suggested ('+IND.opt+')','Order by Field Force','Final Order Qty','Diff (Final − FF)','MRP Value','RLP Value','Flags'];
+  const A=[['SANYA PHARMA – WELLA INDENT'],['SSS period',IND.from+' to '+IND.to,'Months',IND.months,'Cover months',IND.cover,'Option',IND.opt],['Prepared',new Date().toLocaleString('en-IN'),'By',who],[],H];
+  R.forEach(r=>{const f=finOf(r);A.push([r.ucode,r.pc,r.par,r.name,r.pack,r.bf,r.moq,r.mrp,r.rlp,r.sale,IND.months,r.avg,r.lm??'',r.ucl,r.ecl,r.tr,r.A,r.B,r.C,r.sug,r.ff===''?'':r.ff,f,r.ff===''||r.ff==null?'':f-r.ff,f*r.mrp,f*(r.rlp||0),r.flags.join('; ')])});
+  const ws=XLSX.utils.aoa_to_sheet(A);ws['!cols']=H.map((h,i)=>({wch:i===3?42:i===25?34:12}));ws['!freeze']={xSplit:0,ySplit:5};ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:4,c:0},e:{r:A.length-1,c:H.length-1}})};
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Indent');XLSX.writeFile(wb,'Wella Indent '+stamp()+'.xlsx')}
+async function dlNav(tab){await xlsx();const H=DB.dcpiHead&&DB.dcpiHead.length?DB.dcpiHead:['PRODUCTCODE','PARENT_PRODUCT_CODE','PRODUCT NAME','HSNCODE','DFU','P_TYPE','CATEGORY','SUBBRANDFORM','MOQ','MRP','RLP','QTY'];
+  const A=[H];let miss=0;for(const r of IND.rows){const f=finOf(r);if(!(f>0))continue;const m=DB.master[r.par]||{};if(!m.dcpi)miss++;
+    const o={PRODUCTCODE:W.latestPC(m)||r.par,PARENT_PRODUCT_CODE:r.par,'PRODUCT NAME':r.name,HSNCODE:m.hsn||'',DFU:m.dfu||'',P_TYPE:'NORMAL',CATEGORY:m.cat||'',SUBBRANDFORM:r.bf,MOQ:r.moq,MRP:r.mrp,RLP:r.rlp,QTY:f};A.push(H.map(h=>o[h]??''))}
+  if(tab){const t=A.map(r=>r.join('\t')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/plain'}));a.download='DCPurchaseIndent.xls';a.click()}
+  else{const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(A),'DCPurchaseIndent');XLSX.writeFile(wb,'DCPurchaseIndent '+stamp()+'.xlsx')}
+  if(miss)toast(miss+' line(s) are not in the Navision template – check before upload')}
+
+/* ---------- ERP punching ---------- */
+const P={};
+$('#p_reg').onchange=async e=>{try{P.reg=W.parsePWD(await sheet(e.target.files[0]));const ds=P.reg.map(l=>l.date).filter(Boolean).sort();$('#i_reg').textContent=`${P.reg.length} lines · ${ds[0]} to ${ds[ds.length-1]}`;if(!$('#p_from').value){const t=ds[ds.length-1];$('#p_from').value=t.slice(0,8)+'01';$('#p_to').value=t}}catch(x){$('#i_reg').innerHTML='<span class="bad">'+esc(x.message)+'</span>'}};
+$('#p_erp').onchange=async e=>{try{P.erp=W.parseERP(await sheet(e.target.files[0]));$('#i_perp').textContent=`${P.erp.length} lines · ${P.erp.reduce((a,r)=>a+r.qty,0)} pcs saleable`}catch(x){$('#i_perp').innerHTML='<span class="bad">'+esc(x.message)+'</span>'}};
+$('#pgo').onclick=()=>{if(!P.reg||!P.erp)return toast('Upload the PWD register and the ERP stock first');const a=$('#p_from').value,b=$('#p_to').value;
+  const add=W.updateMaster(DB.master,{erp:P.erp});if(add.length)save('master',DB.master).catch(()=>{});
+  const L=P.reg.filter(l=>(!a||l.date>=a)&&(!b||l.date<=b));PW={a,b,rows:W.punchPWD(L,P.erp,DB.master,DB.umap)};drawPwd()};
+function drawPwd(){const R=PW.rows,y=R.filter(r=>r.avl==='Y').length,bl=R.filter(r=>!r.erp).length;
+  $('#pwd').innerHTML=`<div class="kp"><div class="k"><span>Lines</span><b>${R.length}</b></div><div class="k"><span>Stock available (Y)</span><b class="ok">${y}</b></div><div class="k"><span>Not available (N)</span><b class="bad">${R.length-y}</b></div><div class="k"><span>No ERP code at all</span><b>${bl}</b></div></div>
+  <div class="acts"><button class="btn" id="dl_pwd">Download PWD format (.xlsx)</button></div>
+  <div class="tw"><table><thead><tr><th class="l">Party</th><th class="l">Product code</th><th class="l">ERP stock code</th><th>Stock avl.</th><th class="l">Product</th><th class="l">Bill</th><th class="l">Date</th><th class="l">Batch</th><th>Qty</th><th>Free</th><th>Value</th><th class="l">Note</th></tr></thead><tbody>
+  ${R.map(r=>`<tr><td class="nm">${esc(r.party)}</td><td class="l">${esc(r.pc)}</td><td class="l">${esc(r.erp)}</td><td class="${r.avl==='Y'?'ok':'bad'}">${r.avl}</td><td class="nm">${esc(r.name)}</td><td class="l">${esc(r.bill)}</td><td class="l">${esc(r.date)}</td><td class="l">${esc(r.batch)}</td><td>${num(r.qty)}</td><td>${num(r.free)}</td><td>${num(r.val)}</td><td class="l">${esc(r.note)}</td></tr>`).join('')}</tbody></table></div>
+  <p class="note">ERP code is taken from the current ERP stock, oldest expiry first. Stock is used up line by line, so a batch is not given twice. Where no stock is left, the latest ERP code from the code master is given with status N.</p>`;
+  $('#dl_pwd').onclick=dlPwd}
+async function dlPwd(){await xlsx();const H=['PARTY','Product Code','ERP STOCK','STOCK AVL (Y/N)','Product Name','Packing','Bill No.','Date','Batch No. ','ExpDt','Qty.','Freeqty','Value','STATUS','REMARKS','SYSTEM NOTE'];
+  const A=[H];for(const r of PW.rows){const d=r.date?new Date(r.date+'T00:00:00'):'';A.push([r.party,r.pc,r.erp,r.avl,r.name,r.pack,r.bill,d,r.batch,r.exp,r.qty,r.val,'','','',r.note])}
+  const ws=XLSX.utils.aoa_to_sheet(A,{cellDates:true});ws['!cols']=H.map((h,i)=>({wch:[34,14,18,9,32,9,10,11,14,7,6,10,8,12,12,20][i]}));
+  for(let i=1;i<A.length;i++){const c=ws[XLSX.utils.encode_cell({r:i,c:7})];if(c&&c.t==='d')c.z='dd-mm-yyyy'}
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Sheet1');XLSX.writeFile(wb,'PWD '+(PW.a||'')+' to '+(PW.b||'')+'.xlsx')}
+
+/* ---------- code master ---------- */
+function drawMst(){const M=DB.master,k=Object.keys(M),nav=k.filter(p=>M[p].dcpi).length,um=Object.entries(DB.umap||{});
+  $('#mst').innerHTML=`<div class="kp"><div class="k"><span>ERP parent codes</span><b>${k.length}</b></div><div class="k"><span>In Navision template</span><b>${nav}</b></div><div class="k"><span>Manual Unisolve → ERP maps</span><b>${um.length}</b></div></div>
+  <div class="grid"><label class="f">Refresh Navision template (DCPurchaseIndent)<input type="file" id="m_dc" accept=".xls,.xlsx,.txt"><small>Updates MOQ, RLP and Navision product codes</small></label>
+  <label class="f">Add old / full ERP stock list<input type="file" id="m_erp" accept=".xls,.xlsx"><small>Adds ERP codes for SKUs with zero stock</small></label></div>
+  <p class="note">The master also updates by itself from every ERP stock you upload in Indent or ERP Punching: new parent codes and batch codes are added automatically.</p>
+  <h2>Manual maps</h2><div class="tw"><table><thead><tr><th class="l">Unisolve code</th><th class="l">ERP parent code</th><th class="l">ERP product</th></tr></thead><tbody>${um.map(([u,p])=>`<tr><td class="l">${esc(u)}</td><td class="l">${esc(p)}</td><td class="nm">${esc((M[p]||{}).name||'')}</td></tr>`).join('')||'<tr><td class="l" colspan="3">None yet</td></tr>'}</tbody></table></div>`;
+  $('#m_dc').onchange=async e=>{try{const d=W.parseDCPI(await sheet(e.target.files[0]));const a=W.updateMaster(M,{dcpi:d});DB.dcpiHead=d.head;await save('master',M);await save('dcpiHead',d.head);toast(d.rows.length+' template rows read, '+a.length+' new codes');drawMst()}catch(x){toast(x.message)}};
+  $('#m_erp').onchange=async e=>{try{const a=W.updateMaster(M,{old:W.parseERP(await sheet(e.target.files[0]))});await save('master',M);toast(a.length+' new codes added');drawMst()}catch(x){toast(x.message)}}}
+
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));['ind','pwd','mst'].forEach(t=>$('#t-'+t).hidden=t!==b.dataset.t);if(b.dataset.t==='mst')drawMst()};
+
+(async()=>{drawOpts();
+  let ok='';try{who=localStorage.getItem('salonos_who')||'';ok=localStorage.getItem('salonos_ok')||''}catch(e){}
+  if(LOCAL){$('#pv').hidden=false;who=who||'Test'}
+  else if(!ok||!USERS.includes(who)){$('#app').innerHTML='<p class="msg">Please log in to Sanya OS as Nihit or Manish, then open this page from the Wella tab.</p>';return}
+  $('#who').textContent='Logged in: '+who;
+  try{if(!LOCAL){await lib('https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js');await lib('https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js');firebase.initializeApp(FB_CONFIG);ref=firebase.database().ref(PATH);
+      const v=(await ref.once('value')).val()||{};if(v.master)DB.master=v.master;if(v.umap)DB.umap=v.umap;if(v.dcpiHead)DB.dcpiHead=v.dcpiHead;if(v.lastIndent)$('#ld').hidden=false}
+    if(!Object.keys(DB.master).length){const s=await (await fetch('/wella/seed.json')).json();DB.master=s.master;DB.umap=Object.assign({},s.umap,DB.umap);DB.dcpiHead=s.dcpiHead;if(!LOCAL)save('',{master:DB.master,umap:DB.umap,dcpiHead:DB.dcpiHead}).catch(()=>{})}
+    // Firebase keys: undo key-safe umap keys
+    const u={};for(const[k,v]of Object.entries(DB.umap||{}))u[k]=v;DB.umap=u}catch(e){toast('Could not load the code master: '+e.message)}})();
+</script></body></html>

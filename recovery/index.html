@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Old OS Recovery</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#eef1f4);--sl:light-dark(#5b6672,#9aa6b2);--ln:light-dark(#e3e7eb,#25303a);--pn:light-dark(#f5f7f9,#17202a);--y:#ffd84a;--red:light-dark(#b3261e,#ff8a80);--ok:light-dark(#1d6b3a,#7fd49b)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Manrope,system-ui,sans-serif}
+header{padding:18px max(4vw,14px) 8px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+h1{font-size:clamp(22px,4vw,30px);line-height:1.1;margin:0}.sub,.note{color:var(--sl);font-size:13px;margin:2px 0 0}
+main{padding:0 max(4vw,14px) 60px}
+.frow{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:6px 0}.frow>span{font-size:12.5px;font-weight:800;color:var(--sl);min-width:64px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--ln);background:var(--bg);color:var(--ink);border-radius:99px;padding:5px 12px;font:700 13.5px Manrope,sans-serif;min-height:36px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+input,select{font:15px Manrope,sans-serif;padding:7px 10px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--ink);min-height:38px}
+.btn{border:1px solid var(--ink);background:var(--ink);color:var(--bg);border-radius:8px;padding:8px 14px;font:700 14px Manrope,sans-serif;min-height:40px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.btn.o{background:var(--bg);color:var(--ink)}.acts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+:is(button,a,input,select):focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:12px 0}
+.k{border:1px solid var(--ln);border-radius:10px;padding:8px 12px}.k span{display:block;font-size:12.5px;color:var(--sl);font-weight:700}.k b{font-size:20px;font-weight:800}
+.k.r{background:#fdecea;border-color:#f2b8b5}.k.r *{color:#8c1d18}.k.a{background:#fff4d6;border-color:#f3d27a}.k.a *{color:#6b4500}
+.tw{overflow:auto;max-height:72vh;border:1px solid var(--ln);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:6px 7px;border-bottom:1px solid var(--ln);text-align:left;font-size:13.5px;vertical-align:top}
+th{position:sticky;top:0;background:var(--pn);font-size:12px;color:var(--sl);z-index:1;white-space:nowrap}
+td.n,th.n{text-align:right;white-space:nowrap}td.nm{min-width:200px}
+td input[type=text]{min-height:32px;padding:4px 6px;width:150px}td select{min-height:32px;padding:3px 6px}
+.b{display:inline-block;font-size:11.5px;font-weight:800;border-radius:6px;padding:1px 7px;white-space:nowrap}
+.bA{background:#b3261e;color:#fff}.bA2{background:#f3d27a;color:#4a3000}.bB{background:#ffd84a;color:#101418}.bC{background:var(--pn);border:1px solid var(--ln)}
+tr.cq td{background:light-dark(#eef6ff,#13202e)}
+.lk{font:700 13px Manrope;color:light-dark(#0b57a4,#8ec5ff);background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
+.msg{margin:10px 0;padding:10px 12px;border-radius:10px;background:var(--pn);font-size:14px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-weight:700;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none}.toast.on{opacity:1}
+.pv{background:var(--y);color:#101418;font-weight:700;font-size:14px;padding:8px max(4vw,14px)}
+</style></head><body>
+<div class="pv" id="pv" hidden>Test mode: nothing is saved to the portal</div>
+<header><div><h1>Old OS Recovery</h1><p class="sub" id="sub">Party ledgers FY 2021-22 to 2026-27 · all brands · Sanya &amp; Shivit</p></div><div class="chips"><a class="btn o" href="/">Back to Sanya OS</a></div></header>
+<main id="app"><p class="msg">Loading…</p></main>
+<div class="toast" id="toast"></div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)};
+const FB_CONFIG={apiKey:"AIzaSyBJcohYrAYOMn-C_qdbPXMwOeMyGy8Sw1M",authDomain:"fintech-nd.firebaseapp.com",databaseURL:"https://fintech-nd-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"fintech-nd",storageBucket:"fintech-nd.firebasestorage.app",messagingSenderId:"577595905463",appId:"1:577595905463:web:69beb0a824b0d972560432"};
+const PATH='osrec/v1',USERS=['Nihit Dalmia','Manish Kumar'],LOCAL=/[?&]local=1/.test(location.search);
+const inr=n=>'₹'+Math.round(n||0).toLocaleString('en-IN'),n2=n=>(+n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const lib=s=>new Promise((a,b)=>{const e=document.createElement('script');e.src=s;e.onload=a;e.onerror=()=>b(new Error('no connection'));document.head.appendChild(e)});
+const BK={A:['A','Written off ("payment not done")'],A2:['A2','Waived off'],B:['B','No movement > 6 months'],C:['C','Active – recent movement']};
+const dd=d=>d?d.split('-').reverse().join('-'):'';
+let who='',ref=null,R={},TX={},MK={},asOf='',F={bk:['A','A2','B'],br:[],ent:[],min:1000,idle:0,q:'',int:false,cq:'',grp:false};
+
+const rows=()=>Object.entries(R).map(([id,v])=>({id,...v,mk:MK[id]||{}}));
+function filt(){const q=F.q.toLowerCase();return rows().filter(r=>(F.int||!r.internal)&&(!F.bk.length||F.bk.includes(r.bk))&&(!F.br.length||F.br.includes(r.book))&&(!F.ent.length||F.ent.includes(r.ent))&&r.claim>=F.min&&r.idle>=F.idle&&(!F.cq||(F.cq==='y'?r.mk.cq:F.cq==='r'?r.mk.rev==='Confirm':!r.mk.cq))&&(!q||(r.name+' '+r.code+' '+r.city+' '+(r.kyc.gst||'')+' '+(r.kyc.mob||'')).toLowerCase().includes(q))).sort((a,b)=>({A:0,A2:1,B:2,C:3}[a.bk]-{A:0,A2:1,B:2,C:3}[b.bk])||b.claim-a.claim)}
+const pkey=r=>(r.kyc.pan||'').toUpperCase()||(r.kyc.gst||'').slice(2,12).toUpperCase()||r.name.toUpperCase().replace(/[^A-Z0-9]/g,'');
+function groups(L){const G={};for(const r of L){const k=pkey(r);(G[k]=G[k]||[]).push(r)}return Object.values(G).map(a=>({rs:a,claim:a.reduce((s,r)=>s+r.claim,0)})).sort((x,y)=>y.claim-x.claim)}
+
+function draw(){const L=filt(),all=rows().filter(r=>F.int||!r.internal),sum=k=>all.filter(r=>r.bk===k&&r.claim>=1000),ch=(k,v,l,a)=>`<button class="chip" data-k="${k}" data-v="${esc(v)}" aria-pressed="${a}">${esc(l)}</button>`;
+  const brs=[...new Set(all.map(r=>r.book))].sort(),cq=all.filter(r=>MK[r.id]&&MK[r.id].cq);
+  $('#app').innerHTML=`<div class="kp">${['A','A2','B','C'].map(k=>{const s=sum(k);return `<div class="k ${k==='A'?'r':k==='B'||k==='A2'?'a':''}"><span>${BK[k][0]} · ${esc(BK[k][1])} · ${s.length}</span><b>${inr(s.reduce((a,r)=>a+r.claim,0))}</b></div>`}).join('')}<div class="k"><span>Marked for CreditQ · ${cq.length}</span><b>${inr(cq.reduce((a,r)=>a+r.claim,0))}</b></div></div>
+  <p class="note">Claim = ledger from the first year till date with the write-off / waive-off entries taken out. Ledgers as on ${esc(asOf)}; idle days as on today.</p>
+  <div class="frow"><span>Bucket</span><div class="chips">${ch('bk','','All',!F.bk.length)}${Object.keys(BK).map(k=>ch('bk',k,BK[k][0]+' '+BK[k][1],F.bk.includes(k))).join('')}</div></div>
+  <div class="frow"><span>Brand</span><div class="chips">${ch('br','','All',!F.br.length)}${brs.map(b=>ch('br',b,b,F.br.includes(b))).join('')}</div></div>
+  <div class="frow"><span>Firm</span><div class="chips">${ch('ent','','All',!F.ent.length)}${ch('ent','Sanya','Sanya',F.ent.includes('Sanya'))}${ch('ent','Shivit','Shivit',F.ent.includes('Shivit'))}</div><span>CreditQ</span><div class="chips">${ch('cq','','All',!F.cq)}${ch('cq','y','Marked',F.cq==='y')}${ch('cq','n','Not marked',F.cq==='n')}${ch('cq','r','Review: confirmed',F.cq==='r')}</div></div>
+  <div class="frow"><span>Amount</span><label>Min ₹ <input id="min" type="number" value="${F.min}" style="width:110px"></label><label>Idle days ≥ <input id="idle" type="number" value="${F.idle}" style="width:90px"></label><input id="q" placeholder="Search party / code / GST / mobile" value="${esc(F.q)}" style="width:260px"><label><input type="checkbox" id="int" ${F.int?'checked':''}> Include sister firms &amp; staff</label><label><input type="checkbox" id="grp" ${F.grp?'checked':''}> Multi-brand view (group by party)</label></div>
+  <div class="acts"><button class="btn" id="xl">Download list (.xlsx)</button><button class="btn" id="pdfm">Ledger PDFs – marked (${cq.length})</button><button class="btn o" id="pdff">Ledger PDFs – filtered (${L.length})</button></div>
+  <div class="tw"><table><thead><tr><th>CreditQ</th><th>Bucket</th><th>Party</th><th>Brand</th><th class="n">Claim ₹</th><th class="n">Book balance</th><th class="n">Write / waive off</th><th>Last entry</th><th>Last receipt</th><th class="n">Idle days</th><th>Mobile</th><th>GST / PAN</th><th>Review</th><th>Remarks</th><th>Ledger</th></tr></thead><tbody>
+  ${(F.grp?groups(L).flatMap(g=>g.rs.length>1?[{sep:1,g},...g.rs]:g.rs):L).map(r=>r.sep?`<tr><td colspan="15" style="background:var(--pn);font-weight:800">${esc(r.g.rs[0].name)} – ${r.g.rs.length} brands · total ${inr(r.g.claim)}</td></tr>`:`<tr class="${r.mk.cq?'cq':''}"><td><input type="checkbox" data-cq="${r.id}" ${r.mk.cq?'checked':''} aria-label="Mark for CreditQ"></td><td><span class="b b${r.bk}">${r.bk}</span>${r.bfdiff&&r.bfdiff.length?'<br><span class="note">b/f differs '+esc(r.bfdiff.join(', '))+'</span>':''}</td>
+   <td class="nm"><b>${esc(r.name)}</b> <span class="note">${esc(r.code)} · ${esc(r.city)}</span><br><span class="note">${esc((r.kyc.addr||'').slice(0,90))}</span></td><td>${esc(r.book)}<br><span class="note">${esc(r.ent)}</span></td>
+   <td class="n"><b>${n2(r.claim)}</b></td><td class="n">${n2(r.bal)}</td><td class="n">${r.wo+r.wv?n2(r.wo+r.wv):''}</td><td>${dd(r.last)}</td><td>${dd(r.lastrc)||'—'}</td><td class="n">${r.idle>9000?'':r.idle}</td>
+   <td>${esc(r.kyc.mob||'')}</td><td>${esc(r.kyc.gst||'')}<br><span class="note">${esc(r.kyc.pan||'')}</span></td>
+   <td><select data-rv="${r.id}"><option value="">—</option>${['Confirm','Not for CreditQ','Check'].map(o=>`<option ${r.mk.rev===o?'selected':''}>${o}</option>`).join('')}</select></td><td><input type="text" data-rm="${r.id}" value="${esc(r.mk.rem||'')}"></td><td><button class="lk" data-pdf="${r.id}">PDF</button></td></tr>`).join('')||'<tr><td colspan="15">No parties for these filters</td></tr>'}
+  </tbody></table></div>`;
+  $('#app').onclick=e=>{const c=e.target.closest('[data-k]');if(c){const k=c.dataset.k,v=c.dataset.v;if(k==='cq')F.cq=v;else if(!v)F[k]=[];else F[k]=F[k].includes(v)?F[k].filter(x=>x!==v):[...F[k],v];draw();return}
+    const p=e.target.closest('[data-pdf]');if(p){ledgerPDF([R[p.dataset.pdf]&&{id:p.dataset.pdf,...R[p.dataset.pdf]}]);return}
+    if(e.target.id==='xl')xl(filt());if(e.target.id==='pdff')ledgerPDF(filt());if(e.target.id==='pdfm')ledgerPDF(rows().filter(r=>r.mk.cq))};
+  $('#app').onchange=e=>{const t=e.target,set=(id,o)=>{MK[id]={...(MK[id]||{}),...o,by:who,at:new Date().toISOString()};if(!LOCAL&&ref)ref.child('marks/'+id).set(MK[id]).catch(x=>toast(x.message))};
+    if(t.dataset.cq){set(t.dataset.cq,{cq:t.checked});draw()}else if(t.dataset.rv){set(t.dataset.rv,{rev:t.value})}else if(t.dataset.rm){set(t.dataset.rm,{rem:t.value.trim()})}
+    else if(t.id==='min'){F.min=+t.value||0;draw()}else if(t.id==='idle'){F.idle=+t.value||0;draw()}else if(t.id==='int'){F.int=t.checked;draw()}else if(t.id==='grp'){F.grp=t.checked;draw()}};
+  $('#q').oninput=e=>{F.q=e.target.value;clearTimeout(draw.t);draw.t=setTimeout(()=>{draw();const x=$('#q');x.focus();x.setSelectionRange(x.value.length,x.value.length)},350)}}
+
+async function xl(L){if(!window.XLSX)await lib('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
+  const H=['Bucket','Firm','Brand','Party code','Party name','City','Address','Contact person','Mobile','Email','GST No.','PAN No.','Claim (without write-off)','Book balance','Write-off','Waive-off','Last entry','Last receipt','Idle days','CreditQ','Review','Remarks'];
+  const A=[H,...L.map(r=>[r.bk,r.ent,r.book,r.code,r.name,r.city,r.kyc.addr||'',r.kyc.person||'',r.kyc.mob||'',r.kyc.email||'',r.kyc.gst||'',r.kyc.pan||'',r.claim,r.bal,r.wo,r.wv,dd(r.last),dd(r.lastrc),r.idle>9000?'':r.idle,r.mk.cq?'Yes':'',r.mk.rev||'',r.mk.rem||''])];
+  const ws=XLSX.utils.aoa_to_sheet(A);ws['!cols']=H.map((h,i)=>({wch:[7,7,14,10,34,12,40,16,14,22,17,12,14,12,10,10,11,11,8,7,12,24][i]}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Old OS');XLSX.writeFile(wb,'Old OS recovery list '+new Date().toISOString().slice(0,10)+'.xlsx')}
+
+async function ledgerPDF(L){L=L.filter(Boolean);if(!L.length)return toast('No parties selected');if(L.length>60&&!confirm(L.length+' ledgers – this may take a minute. Continue?'))return;
+  if(!window.jspdf)await lib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');if(!window.jspdf.jsPDF.API.autoTable)await lib('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js');
+  const doc=new jspdf.jsPDF({unit:'pt',format:'a4'});const W=doc.internal.pageSize.getWidth();
+  for(let i=0;i<L.length;i++){const r=L[i];let T=TX[r.id];if(!T&&!LOCAL&&ref)T=TX[r.id]=(await ref.child('tx/'+r.id).once('value')).val()||[];T=T||[];
+    if(i)doc.addPage();const firm=r.ent==='Shivit'?'SHIVIT CORPORATION':'SANYA PHARMA';
+    doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text(firm,40,40);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('1st Floor, Lalji Tola (Eastern Side), Near Loha Godown, Pirmohani, Patna - 800001',40,54);
+    doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('Ledger account: '+r.name+' ('+r.code+') – '+r.book,40,76);doc.setFont('helvetica','normal');doc.setFontSize(9);
+    const k=r.kyc||{};doc.text([(k.addr||r.city||''),'GST: '+(k.gst||'—')+'   PAN: '+(k.pan||'—')+'   Mobile: '+(k.mob||'—'),'Period: from '+(T[0]?dd(T[0][1]):'')+' till date (as on '+asOf+')'].map(s=>doc.splitTextToSize(s,W-80)[0]),40,90);
+    const body=[];let fy='';for(const t of T){if(t[7])continue;if(t[0]!==fy){fy=t[0];body.push([{content:'FY '+fy,colSpan:6,styles:{fontStyle:'bold',fillColor:[240,242,245]}}])}
+      const b=t[6];body.push([dd(t[1]),t[2],t[3],t[4]?n2(t[4]):'',t[5]?n2(t[5]):'',n2(Math.abs(b))+(b>=0?' Dr':' Cr')])}
+    doc.autoTable({startY:124,head:[['Date','V.No.','Particulars','Debit','Credit','Balance']],body,showHead:'everyPage',styles:{fontSize:8,cellPadding:3},headStyles:{fillColor:[16,20,24]},columnStyles:{0:{cellWidth:58},1:{cellWidth:62},3:{halign:'right',cellWidth:66},4:{halign:'right',cellWidth:66},5:{halign:'right',cellWidth:78}},margin:{left:40,right:40}});
+    const y=doc.lastAutoTable.finalY+18;doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('Balance due: Rs '+n2(r.claim)+' Dr',W-40,y,{align:'right'})}
+  doc.save(L.length===1?'Ledger '+L[0].code+' '+L[0].name.slice(0,30)+'.pdf':'Ledgers '+L.length+' parties '+new Date().toISOString().slice(0,10)+'.pdf')}
+
+(async()=>{let ok='';try{who=localStorage.getItem('salonos_who')||'';ok=localStorage.getItem('salonos_ok')||''}catch(e){}
+  if(LOCAL){$('#pv').hidden=false;who='Test';const d=await (await fetch('./data.json')).json();R=d.recs;TX=d.tx;asOf=d.asOf;draw();return}
+  if(!ok||!USERS.includes(who)){$('#app').innerHTML='<p class="msg">Please log in to Sanya OS as Nihit or Manish, then open this page from the portal.</p>';return}
+  try{await lib('https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js');await lib('https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js');firebase.initializeApp(FB_CONFIG);ref=firebase.database().ref(PATH);
+    const[r,m,a]=await Promise.all([ref.child('recs').once('value'),ref.child('marks').once('value'),ref.child('asOf').once('value')]);R=r.val()||{};MK=m.val()||{};asOf=a.val()||'';
+    if(!Object.keys(R).length){$('#app').innerHTML='<p class="msg">No ledger data loaded yet.</p>';return}draw()}catch(e){$('#app').innerHTML='<p class="msg">Could not load: '+esc(e.message)+'</p>'}})();
+</script></body></html>
